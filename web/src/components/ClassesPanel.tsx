@@ -1,7 +1,8 @@
 import { SweepLi, SweepUl } from "./Sweep";
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { ChevronDown, GraduationCap, MapPin, Plus, Trash2, Upload } from "lucide-react";
-import { parseIcs, type ImportedClass } from "../lib/icsImport";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { CalendarDays, ChevronDown, GraduationCap, MapPin, Plus, Trash2, Upload } from "lucide-react";
+import { parseIcs, type IcsResult, type ImportedClass } from "../lib/icsImport";
+import { googleCalendarReady, importFromGoogle, loadGoogle } from "../lib/googleCalendar";
 import { DAY_LETTERS, DAY_NAMES, WEEK_ORDER, classActions, clockLabel, useClasses } from "../lib/classes";
 import { undo } from "../lib/undo";
 import { notice } from "../lib/notice";
@@ -29,9 +30,21 @@ export default function ClassesPanel({ startOpen = false }: { startOpen?: boolea
     if (!f) return;
     setImportNote("");
     if (f.size > 2_000_000) { setImportNote("That file is too big to be a calendar."); return; }
-    const parsed = parseIcs(await f.text());
-    if (parsed.classes.length === 0) { setImportNote(parsed.skipped > 0 ? "That calendar has no weekly repeating events, so there are no classes to import." : "That does not look like a calendar file (.ics)."); setFound(null); return; }
+    offer(parseIcs(await f.text()), "That does not look like a calendar file (.ics).");
+  }
+  /** Shows what was found, with anything already on the schedule left unticked. */
+  function offer(parsed: IcsResult, nothing: string) {
+    if (parsed.classes.length === 0) { setImportNote(parsed.skipped > 0 ? "That calendar has no weekly repeating events, so there are no classes to import." : nothing); setFound(null); return; }
     setFound({ ...parsed, keep: parsed.classes.map((c) => !classes.some((x) => x.name === c.name && x.start === c.start && x.end === c.end)) });
+  }
+  // Google's script is fetched when the panel opens, so its sign in window can open straight from the click
+  useEffect(() => { if (shown && googleCalendarReady) void loadGoogle(); }, [shown]);
+  const [asking, setAsking] = useState(false);
+  async function fromGoogle() {
+    setImportNote(""); setFound(null); setAsking(true);
+    try { offer(await importFromGoogle(), "No weekly repeating events were found in your Google Calendar."); }
+    catch (err) { setImportNote((err as Error).message); }
+    finally { setAsking(false); }
   }
   function addFound() {
     if (!found) return;
@@ -62,7 +75,8 @@ export default function ClassesPanel({ startOpen = false }: { startOpen?: boolea
         </button>
         {shown && (
           <span className="class-head-btns">
-            <button type="button" className="btn sm" onClick={() => fileRef.current?.click()}><Upload size={15} aria-hidden="true" />Import</button>
+            {googleCalendarReady && <button type="button" className="btn sm" disabled={asking} onClick={() => void fromGoogle()}><CalendarDays size={15} aria-hidden="true" />{asking ? "Reading…" : "Google Calendar"}</button>}
+            <button type="button" className="btn sm" onClick={() => fileRef.current?.click()}><Upload size={15} aria-hidden="true" />{googleCalendarReady ? "File" : "Import"}</button>
             <button type="button" className="btn sm" aria-expanded={open} onClick={() => { setOpen((v) => !v); setError(""); }}><Plus size={15} aria-hidden="true" />Add</button>
           </span>
         )}

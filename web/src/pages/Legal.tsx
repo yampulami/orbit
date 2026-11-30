@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
 const CONTACT = "orbit.app.mails@gmail.com";
-const UPDATED = "November 2026";
+const UPDATED = "November 30, 2026";
 
 /** The Terms and the Privacy Policy, written in plain words to match what Orbit actually does. This is a draft for a student project:
  *  it should be read over by someone qualified (a faculty advisor or a lawyer) before Orbit is opened to the public. When a feature that touches
@@ -122,6 +122,17 @@ function Privacy() {
         <li>Someone you have blocked cannot see your profile, posts, comments, messages or plans.</li>
       </ul>
 
+      <h2>Google Calendar (only if you use it)</h2>
+      <p>If you press "Google Calendar" in your class schedule, Google asks you to let Orbit read your calendars. Orbit can only read: it cannot add, change or delete anything.</p>
+      <ul>
+        <li><strong>What is read:</strong> the list of your calendars, and from the ones you have switched on, each event's title, time, location and how it repeats, going back about five months.</li>
+        <li><strong>What it is used for:</strong> finding your weekly classes. This happens in your browser. The calendar itself is not sent to our servers.</li>
+        <li><strong>What is kept:</strong> only the classes you tick (name, days, times and place), saved on your device. The pass Google gives is used once and not saved.</li>
+        <li><strong>Where those classes can go:</strong> if you turn on free-time sharing, friends see when you are busy, never class names. If you use Ask Orbit, your schedule can be part of what is sent to the AI company described below to answer you.</li>
+        <li><strong>Taking it back:</strong> remove any class in Orbit, and remove Orbit's access in your Google Account under Security, then Third-party access.</li>
+      </ul>
+      <p>Orbit's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements. We do not sell it, use it for ads, or use it to train AI models.</p>
+
       <h2>Ask Orbit, the assistant</h2>
       <p>When you use the assistant, your question, the recent conversation, and the Orbit information it needs to answer (for example your schedule, your upcoming events, your groups, or recent posts) are sent through our server to an AI company (Groq, unless we change providers), which writes the reply. We do not store these questions on our servers. The AI company may keep them for a short time under its own rules. Do not tell it passwords or other secrets. If the AI is unavailable, built-in answers use only what is on your device.</p>
 
@@ -134,6 +145,7 @@ function Privacy() {
         <li><strong>Vercel</strong> hosts the website.</li>
         <li><strong>Resend</strong> sends the emails we send you, like confirming your address or a password code.</li>
         <li><strong>Groq</strong> (an AI company) writes the assistant's replies when the assistant's AI is switched on, as described above.</li>
+        <li><strong>Google</strong> handles the sign in window and answers your browser when you import classes from Google Calendar.</li>
         <li><strong>OpenStreetMap</strong> provides the campus map. Your browser asks it for map pictures, and Orbit asks it for the names of buildings and places at your campus.</li>
         <li><strong>jsDelivr</strong> provides the emoji pictures. Your browser asks it for them.</li>
         <li><strong>Your browser's push service</strong> (run by Google, Apple or Mozilla, depending on your browser) delivers device alerts if you turn them on.</li>

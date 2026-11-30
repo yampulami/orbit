@@ -39,13 +39,17 @@ export function parseIcs(text: string): IcsResult {
     const name = line.slice(0, i).split(";")[0].toUpperCase();
     if (!(name in ev)) ev[name] = line.slice(i + 1);
   }
-  // The same class often appears once per weekday; combine those that match.
+  return { classes: mergeClasses(out), skipped };
+}
+
+/** The same class often appears once per weekday; combine those that match. */
+export function mergeClasses(list: ImportedClass[]): ImportedClass[] {
   const merged: ImportedClass[] = [];
-  for (const c of out) {
+  for (const c of list) {
     const same = merged.find((x) => x.name === c.name && x.start === c.start && x.end === c.end && (x.place ?? "") === (c.place ?? ""));
     if (same) same.days = [...new Set([...same.days, ...c.days])].sort(); else merged.push({ ...c, days: [...c.days].sort() });
   }
-  return { classes: merged, skipped };
+  return merged;
 }
 
 function toClass(ev: Record<string, string>): ImportedClass | null {
