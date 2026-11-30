@@ -3,7 +3,7 @@ import Avatar from "./Avatar";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ease } from "../lib/motion";
 import { useNavigate } from "react-router-dom";
-import { Bell, CalendarClock, ChevronRight, CalendarDays, Coffee, ListChecks, MapPin, Megaphone, MessageSquare, Newspaper, NotebookText, Search, Sofa, ShoppingBasket, Store, UserRound, Users, X, type LucideIcon } from "lucide-react";
+import { Bell, CalendarClock, ChevronRight, CalendarDays, Coffee, GraduationCap, ListChecks, MapPin, Megaphone, MessageSquare, Newspaper, NotebookText, Search, Sofa, ShoppingBasket, Store, UserRound, Users, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { feedApi, type Row } from "../lib/feedData";
 import { friendsLive, useFriends } from "../lib/friends";
@@ -12,11 +12,14 @@ import { longEnough, parseQuery, searchPeople, type PersonHit } from "../lib/peo
 import { fromYmd, useReminders } from "../lib/reminders";
 import { useSpace } from "../lib/roommates";
 import { useCampusOrgs } from "../lib/campusOrgs";
+import { useAlumniList } from "../lib/alumni";
+import { alumniLine, findAlumni, parseAlumniQuery } from "../lib/alumniSearch";
+import { clubsByPerson } from "../lib/alumniClubs";
 import { isOpen, useCampusEvents } from "../lib/campusEvents";
 
 type Hit = { id: string; kind: string; Icon: LucideIcon; title: string; sub: string; to: string; state?: Record<string, unknown> };
 /** One row in the results, whichever section it is in. */
-type Option = { section: "top" | "people" | "pages"; id: string; label: string; go: () => void };
+type Option = { section: "top" | "people" | "pages" | "alumni"; id: string; label: string; go: () => void };
 /** Pages you can jump to by typing their name. */
 const PAGES: { id: string; title: string; sub: string; to: string; Icon: LucideIcon; words?: string }[] = [
   { id: "feed", title: "Feed", sub: "What is happening on campus", to: "/app/feed", Icon: Newspaper },
@@ -30,11 +33,12 @@ const PAGES: { id: string; title: string; sub: string; to: string; Icon: LucideI
   { id: "map", title: "Map", sub: "Places around campus", to: "/app/campus?tab=map", Icon: MapPin },
 ];
 /** The four things people look for most, and everything. Pick one and the search looks only there. */
-type Scope = "all" | "posts" | "people" | "campus" | "plans";
+type Scope = "all" | "posts" | "people" | "alumni" | "campus" | "plans";
 const SCOPES: { id: Scope; label: string; Icon?: LucideIcon }[] = [
   { id: "all", label: "Everything" },
   { id: "posts", label: "Posts", Icon: Newspaper },
   { id: "people", label: "People", Icon: UserRound },
+  { id: "alumni", label: "Alumni", Icon: GraduationCap },
   { id: "campus", label: "Clubs and events", Icon: Megaphone },
   { id: "plans", label: "Groups and plans", Icon: Users },
 ];
@@ -79,7 +83,13 @@ export default function GlobalSearch() {
       else if (e.key === "Escape" && open) { e.preventDefault(); closeSearch(); }
     };
     const away = (e: MouseEvent) => { if (open && !box.current?.contains(e.target as Node)) closeSearch(false); };
-    const ask = () => openSearch();
+    // another part of the app can open the search ready filled, for example a club's "Alumni from this club"
+    const ask = (e: Event) => {
+      openSearch();
+      const d = (e as CustomEvent<{ q?: string; scope?: Scope } | undefined>).detail;
+      if (d?.scope) setScope(d.scope);
+      if (d?.q !== undefined) { setQ(d.q); setActive(0); }
+    };
     window.addEventListener("keydown", onKey);
     document.addEventListener("mousedown", away);
     window.addEventListener("orbit-search-open", ask);
@@ -104,7 +114,7 @@ export default function GlobalSearch() {
 
   const limit = scoped ? 8 : 4;
   const things = useMemo<Hit[]>(() => {
-    if (usernameOnly || scope === "people") return [];
+    if (usernameOnly || scope === "people" || scope === "alumni") return [];
     if (!scoped && term.length < 2) return [];
     const has = (...s: (string | undefined)[]) => term.length < 2 || s.some((x) => x?.toLowerCase().includes(term));
     const out: Hit[] = [];
@@ -136,10 +146,17 @@ export default function GlobalSearch() {
     return out.filter((h) => { const f = family(h.id); taken[f] = (taken[f] ?? 0) + 1; return taken[f] <= 2; }).sort((a, b) => order.indexOf(family(a.id)) - order.indexOf(family(b.id)));
   }, [term, usernameOnly, scope, scoped, limit, hangouts, reminders, space, groups, posts, orgs, events]);
 
+  // Graduates: the Alumni button, or words like "alumni", "graduates" or "class of 2026". Nobody else is searched for until then.
+  const alumQuery = !usernameOnly && (scope === "all" || scope === "alumni") ? parseAlumniQuery(q, scope === "alumni") : null;
+  const alumni = useAlumniList(open && !!alumQuery, me);
+  const byPerson = useMemo(() => clubsByPerson(orgs), [orgs]);
+  const shownAlumni = alumQuery ? findAlumni(alumni.list, alumQuery, byPerson).slice(0, scope === "alumni" ? 12 : 5) : [];
+
   // Typing a page name offers that page.
   const pages = scope === "all" && q.trim() && !usernameOnly ? PAGES.filter((p) => `${p.title} ${p.words ?? ""}`.toLowerCase().includes(q.trim().toLowerCase())) : [];
   const options: Option[] = [
     ...pages.map((p): Option => ({ section: "pages", id: p.id, label: p.title, go: () => { closeSearch(false); nav(p.to); } })),
+    ...shownAlumni.map((a): Option => ({ section: "alumni", id: `alum-${a.id}`, label: a.name, go: () => { closeSearch(false); nav(`/app/people/${a.id}`); } })),
     ...things.map((h): Option => ({ section: "top", id: h.id, label: h.title, go: () => { closeSearch(false); nav(h.to, { state: h.state }); } })),
     ...shownPeople.map((p): Option => ({ section: "people", id: `person-${p.id}`, label: p.name, go: () => { closeSearch(false); nav(`/app/people/${p.id}`); } })),
   ];
@@ -160,8 +177,10 @@ export default function GlobalSearch() {
   const showResults = typed || scoped;
   const idx = (section: Option["section"], id: string) => options.findIndex((o) => o.section === section && o.id === id);
   const label = scoped ? SCOPES.find((s) => s.id === scope)!.label : "";
-  const placeholder = scoped ? `Search ${label.toLowerCase()}` : friendsLive ? "Search, or @username" : "Search";
-  const noneText = scoped && term.length < 2 ? (scope === "people" ? "Type a name or @username." : `Nothing in ${label.toLowerCase()} yet.`) : `Nothing found for “${q.trim()}”.`;
+  const placeholder = scope === "alumni" ? "Company, field, club or year" : scoped ? `Search ${label.toLowerCase()}` : friendsLive ? "Search, or @username" : "Search";
+  const noneText = alumQuery && !alumni.ready ? "Looking for graduates…"
+    : scope === "alumni" ? (alumni.failed ? "Graduates did not load. Check your connection." : q.trim() ? `No graduates match “${q.trim()}”.` : "No graduates yet.")
+    : scoped && term.length < 2 ? (scope === "people" ? "Type a name or @username." : `Nothing in ${label.toLowerCase()} yet.`) : `Nothing found for “${q.trim()}”.`;
 
   const row = (o: Option, i: number, icon: React.ReactNode, title: string, sub: string, kind?: string) => (
     <li key={`${o.section}-${o.id}`} id={`${listId}-${i}`} role="option" aria-selected={i === active} className={i === active ? "on" : ""} onMouseEnter={() => setActive(i)} onClick={() => o.go()}>
@@ -213,6 +232,8 @@ export default function GlobalSearch() {
                     <>
                       {pages.length > 0 && <li className="gs-head" role="presentation">Go to</li>}
                       {pages.map((p) => { const i = idx("pages", p.id); return row(options[i], i, <span className="gs-ico"><p.Icon size={18} strokeWidth={1.7} aria-hidden="true" /></span>, p.title, p.sub); })}
+                      {shownAlumni.length > 0 && <li className="gs-head" role="presentation">Alumni</li>}
+                      {shownAlumni.map((a) => { const i = idx("alumni", `alum-${a.id}`); return row(options[i], i, <Avatar name={a.name} id={a.id} size={32} className="gs-ico gs-av" />, a.name, alumniLine(a, byPerson.get(a.id) ?? [])); })}
                       {things.length > 0 && <li className="gs-head" role="presentation">{scoped ? (longEnough(q) ? "Results" : "Closest") : "Top results"}</li>}
                       {things.map((h) => { const i = idx("top", h.id); return row(options[i], i, <span className="gs-ico"><h.Icon size={18} strokeWidth={1.7} aria-hidden="true" /></span>, h.title, h.sub, h.kind); })}
                       {shownPeople.length > 0 && <li className="gs-head" role="presentation">{scope === "people" && !longEnough(q) ? "Your friends" : "People"}</li>}

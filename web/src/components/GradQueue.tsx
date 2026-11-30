@@ -63,7 +63,7 @@ export default function GradQueue() {
       <h3 role="heading" aria-level={2}><GraduationCap size={15} aria-hidden="true" /> Graduates to confirm {waiting.length > 0 && <span className="rem-count">{waiting.length}</span>}</h3>
       {waiting.length === 0 ? <p className="muted">No one is waiting.</p> : (
         <>
-          <p className="muted">Check the major and name against your records before confirming. Confirming gives the Alumni badge and lets them be listed.</p>
+          <p className="muted">Check the major and name against your records before confirming. Confirming gives the Alumni badge and shows them when people search alumni.</p>
           <ul>
             {waiting.map((c) => (
               <li key={c.id} className="htools-org">

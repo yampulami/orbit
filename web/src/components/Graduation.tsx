@@ -71,7 +71,7 @@ function ClaimForm({ api, onCancel }: { api: Api; onCancel: () => void }) {
 const STEPS = ["Graduation date", "You confirm", "Coordinator checks", "Alumni"] as const;
 const stepOf = (g: Graduation | null) => (!g ? 0 : g.status === "verified" ? 3 : g.status === "claimed" ? 2 : 1);
 
-/** Where you are on the way to the Alumni badge, and the one thing to do next. Used on the Alumni page and in Profile settings. */
+/** Where you are on the way to the Alumni badge, and the one thing to do next. Used in Profile settings. */
 export function GraduationPanel({ userId, headingLevel = 2, compact = false }: { userId: string; headingLevel?: 2 | 3; compact?: boolean }) {
   const [opened, setOpened] = useState(false);
   const api = useGraduation(userId);
@@ -156,7 +156,7 @@ export function GraduationPrompt({ userId }: { userId: string }) {
         {!g && <><h2>When do you graduate?</h2><p className="muted">Or when did you? We will check in that month, and graduates get an Alumni badge.</p><DateForm start={null} api={api} /></>}
         {due && <><h2>Have you graduated?</h2><p className="muted">You said {gradLabel(g)}. Confirm it to get the Alumni badge. You keep everything on Orbit.</p>
           {claiming ? <ClaimForm api={api} onCancel={() => setClaiming(false)} />
-            : <div className="al-actions"><button type="button" className="btn sm primary" onClick={() => setClaiming(true)}>Yes, I graduated</button><Link className="btn sm" to="/app/alumni">Not yet, change the date</Link><button type="button" className="link-btn" onClick={later}>Remind me later</button></div>}</>}
+            : <div className="al-actions"><button type="button" className="btn sm primary" onClick={() => setClaiming(true)}>Yes, I graduated</button><Link className="btn sm" to="/app/profile?tab=settings">Not yet, change the date</Link><button type="button" className="link-btn" onClick={later}>Remind me later</button></div>}</>}
         {g && !due && needsEmail && <><h2>Keep your way in</h2><p className="muted">Your school email will be deleted after you leave. Add a personal email so you keep your account and the people you know here.</p>
           <div className="al-actions"><Link className="btn sm primary" to="/app/profile?tab=settings">Add a personal email</Link></div></>}
       </div>

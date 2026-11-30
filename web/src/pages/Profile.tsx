@@ -14,6 +14,7 @@ import { haptic, setHaptics, useHaptics } from "../lib/haptics";
 import { setShowActive, useShowActive } from "../lib/active";
 import { install, useInstall } from "../lib/install";
 import AboutEditor from "../components/AboutEditor";
+import AlumniDetails from "../components/AlumniDetails";
 import { disableDeviceAlerts, enableDeviceAlerts, notifyDevice, useDeviceAlerts } from "../lib/deviceAlerts";
 import { setNudge, useNudges } from "../lib/nudges";
 import { notice } from "../lib/notice";
@@ -194,6 +195,7 @@ export default function Profile() {
       )}
 
       {session && <AboutEditor userId={session.user.id} />}
+      {session && <AlumniDetails userId={session.user.id} />}
 
         </>
       )}
@@ -202,7 +204,7 @@ export default function Profile() {
         <div className="settings-grid">
       {email && !email.endsWith("@guest.orbit") && <AccountCard email={email} username={shownUsername} />}
       {email && !email.endsWith("@guest.orbit") && supabase && <PersonalEmail schoolEmail={email} />}
-      {uid && email && !email.endsWith("@guest.orbit") && supabase && <GraduationPanel userId={uid} />}
+      {uid && email && !email.endsWith("@guest.orbit") && supabase && <GraduationPanel userId={uid} compact />}
 
       <section className="track">
         <div>
