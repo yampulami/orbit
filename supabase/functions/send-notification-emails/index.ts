@@ -42,8 +42,8 @@ function item(r: Row, who: Map<string, string>): Item {
   if (r.kind === "message") path = "/app/chats";
   else if (r.kind === "group_add") path = "/app/chats?tab=groups";
   else if (r.kind === "friend_request" || r.kind === "friend_accept") path = r.actor_id ? `/app/people/${r.actor_id}` : "/app/chats";
-  else if (r.kind === "intro") path = "/app/alumni?tab=requests";
-  else if (r.kind === "alumni") path = body.startsWith("says they graduated") ? "/app/campus?view=review" : "/app/alumni";
+  else if (r.kind === "intro") path = "/app/chats";
+  else if (r.kind === "alumni") path = body.startsWith("says they graduated") ? "/app/campus?view=review" : "/app/profile?tab=settings";
   else if (r.kind === "event" || r.kind === "hangout" || r.kind === "place") path = "/app/campus";
   else if (r.post_id) path = `/app/feed?post=${r.post_id}`;
   else if (r.kind === "like" || r.kind === "comment" || r.kind === "reply") path = "/app/feed";
@@ -119,7 +119,7 @@ async function graduationEmails(now: number): Promise<number> {
     if ((prefs.data?.nudges as Prefs | null)?.email === false) { await mark(); continue; }
     const a = await addressesOf(user);
     const lines: Item[] = [
-      { text: "Confirm you graduated to get the Alumni badge. You keep everything on Orbit.", url: `${APP}/app/alumni` },
+      { text: "Confirm you graduated to get the Alumni badge. You keep everything on Orbit.", url: `${APP}/app/profile?tab=settings` },
       a.personal
         ? { text: `Your personal email ${a.personal} will keep you signed in after your school email is gone.`, url: `${APP}/app/profile?tab=settings` }
         : { text: "Add a personal email now, before your school deletes your school email.", url: `${APP}/app/profile?tab=settings` },

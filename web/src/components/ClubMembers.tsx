@@ -118,7 +118,7 @@ export default function ClubMembers({ org, here, canRoles, canMembers, reviewer,
         <div className="cm-scroll"><RolesPanel org={org} reviewer={reviewer} embedded /></div>
       ) : (
         <>
-          {grads > 0 && <Link className="cp-alumni" to={`/app/alumni?club=${org.id}`}><GraduationCap size={15} aria-hidden="true" /> Alumni from this {org.kind === "circle" ? "circle" : "club"}</Link>}
+          {grads > 0 && <button type="button" className="cp-alumni" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent("orbit-search-open", { detail: { scope: "alumni", q: org.name } })); }}><GraduationCap size={15} aria-hidden="true" /> Alumni from this {org.kind === "circle" ? "circle" : "club"}</button>}
           {canMembers && org.requests.length > 0 && <JoinRequests org={org} />}
           <label className="cm-search"><Search size={14} aria-hidden="true" /><input value={q} placeholder="Search people or roles" maxLength={40} aria-label="Search people" onChange={(e) => setQ(e.target.value)} /></label>
           {canAdd && !adding && <button type="button" className="btn sm cp-addbtn" onClick={() => setAdding(true)}><UserPlus size={15} aria-hidden="true" /> Add people</button>}

@@ -96,7 +96,7 @@ export default function Person() {
           </div>
         </div>
       </section>
-      <ProfileAlumni id={id} />
+      <ProfileAlumni id={id} friends={relation === "friends"} />
 
       {(profile.hobbies.length > 0 || profile.interests.length > 0) && (
         <div className="pv-groups">
