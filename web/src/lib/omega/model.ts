@@ -55,7 +55,7 @@ export async function loadOmega(base: string, renderer: THREE.WebGLRenderer): Pr
   const tex = (name: string, srgb: boolean) => new Promise<THREE.Texture>((res, rej) => tl.load(name, (t) => {
     t.flipY = false; // the model's coordinates follow glTF, where the picture starts at its top
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.anisotropy = renderer.capabilities.getMaxAnisotropy(); // sharp even on faces seen at an angle
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     res(t);
   }, undefined, rej));
   const [gltf, dif, emi, orm, eyes1001, eyes1003] = await Promise.all([
@@ -63,8 +63,8 @@ export async function loadOmega(base: string, renderer: THREE.WebGLRenderer): Pr
     tex("omega_dif.webp", true), tex("omega_emi.webp", true), tex("omega_orm.webp", false), tex("omega_eyes1001.webp", true), tex("omega_eyes1003.webp", true),
   ]);
 
-  const shell = new THREE.MeshPhysicalMaterial({ map: dif, emissiveMap: emi, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 1, roughness: 0.42, metalness: 0, // glossy painted plastic, as in the Blender render: soft highlights that still read on a very large screen
-    alphaMap: orm, alphaTest: 0.5, side: THREE.DoubleSide, clearcoat: 0.65, clearcoatRoughness: 0.2, specularIntensity: 0.45, envMapIntensity: 0.85 });
+  const shell = new THREE.MeshPhysicalMaterial({ map: dif, emissiveMap: emi, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 1, roughness: 0.92, metalness: 0, // matte, like paper or painted plastic: no hot highlights, so he sits with the flat UI
+    alphaMap: orm, alphaTest: 0.5, side: THREE.DoubleSide, clearcoat: 0, specularIntensity: 0.18, envMapIntensity: 0.8 });
   shell.alphaToCoverage = true;
   let baseEmissive = 1;
   const tintColor = { value: new THREE.Color(1, 1, 1) }, tintMix = { value: 0 };
@@ -78,11 +78,9 @@ export async function loadOmega(base: string, renderer: THREE.WebGLRenderer): Pr
         diffuseColor.rgb = mix(diffuseColor.rgb, uTint, uTintMix);`)
       .replace("#include <alphamap_fragment>", "#ifdef USE_ALPHAMAP\n diffuseColor.a *= texture2D( alphaMap, vAlphaMapUv ).r;\n#endif");
   };
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, transparent: true, opacity: 0.5, depthWrite: false, envMapIntensity: 1.5 }); // a shiny visor that catches the light
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, roughness: 0.5, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.6, transparent: true, opacity: 0.62, depthWrite: false, envMapIntensity: 0.9 });
   const glowFor = (map: THREE.Texture) => new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false, depthWrite: false, side: THREE.DoubleSide });
   const eyeMats = { 1001: glowFor(eyes1001), 1003: glowFor(eyes1003) };
-  // the eyes glow like lamps: brighter than the picture they are painted from, towards the pale blue of the Blender render
-  Object.values(eyeMats).forEach((m) => m.color.setRGB(2.6, 3.4, 3.2));
 
   // The eyes ride on the head bone, so "right" and "up" on screen are some other directions in their own space. Worked out once, in the rest pose.
   gltf.scene.updateMatrixWorld(true);
@@ -135,7 +133,7 @@ export async function loadOmega(base: string, renderer: THREE.WebGLRenderer): Pr
         const eyeCol = new THREE.Color(1, 1, 1).lerp(new THREE.Color(eye), p);
         exprMeshes.forEach((m) => { (m.material as THREE.MeshBasicMaterial).color.copy(eyeCol); });
       },
-      setDark: (dark) => { baseEmissive = dark ? 1 : 0.85; shell.emissiveIntensity = baseEmissive; glass.envMapIntensity = dark ? 1.6 : 1.3; },
+      setDark: (dark) => { baseEmissive = dark ? 1 : 0.85; shell.emissiveIntensity = baseEmissive; glass.envMapIntensity = dark ? 0.9 : 0.7; },
       dispose: () => { [dif, emi, orm, eyes1001, eyes1003].forEach((t) => t.dispose()); shell.dispose(); glass.dispose(); exprMeshes.forEach((m) => (m.material as THREE.Material).dispose()); },
     },
   };
