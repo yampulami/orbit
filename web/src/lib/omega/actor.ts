@@ -134,10 +134,6 @@ export class Actor {
     Object.assign(this.key.shadow.camera, { left: -1.3, right: 1.3, top: 1.3, bottom: -1.3, near: 0.5, far: 12 });
     this.key.shadow.radius = 6; this.key.shadow.bias = -0.0008;
     this.scene.add(this.key, this.key.target);
-    // a light from behind that draws a bright edge round him, so he stands out from a dark page across a room
-    const rim = new THREE.DirectionalLight(0xffe3cf, 1.5);
-    rim.position.set(-3, 3.5, -3.5);
-    this.scene.add(rim);
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.4 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.receiveShadow = true;
     this.heading.add(this.lean);
@@ -167,7 +163,7 @@ export class Actor {
     ]);
     if (this.dead) { model.dispose(); return; }
     this.model = model;
-    this.scene.environment = env; this.scene.environmentIntensity = 0.55;
+    this.scene.environment = env; this.scene.environmentIntensity = 0.3;
     this.lean.add(model.root);
     this.mixer = new THREE.AnimationMixer(model.root);
     for (const c of model.clips) {
@@ -208,8 +204,8 @@ export class Actor {
   setDark(d: boolean) {
     this.dark = d;
     (this.ground.material as THREE.ShadowMaterial).opacity = d ? 0.6 : 0.38;
-    this.key.intensity = d ? 1.9 : 2.1;
-    if (this.renderer) this.renderer.toneMappingExposure = d ? 0.95 : 0.97;
+    this.key.intensity = d ? 1.6 : 1.8;
+    if (this.renderer) this.renderer.toneMappingExposure = d ? 0.85 : 0.92;
     this.model?.setDark(d);
   }
   setVisible(v: boolean) { this.visible = v; if (this.cvs) this.cvs.style.display = v ? "" : "none"; }
