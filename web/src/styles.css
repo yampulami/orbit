@@ -6464,3 +6464,10 @@ p,li{text-wrap:pretty}
 .al-form label{display:grid;gap:6px;font-size:var(--t-meta);color:var(--ink-soft)}
 .al-form input,.al-form textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:var(--t-ui)}
 button.cp-alumni{border:0;background:none;padding:0;font:inherit;font-weight:600;cursor:pointer;justify-self:start}
+
+/* people lists: the name gets the room it needs, and the Alumni badge drops to the next line instead of cutting it off */
+.cp-who .cm-name{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;white-space:normal;overflow:visible}
+.cp-who .cm-name>.who-link,.cp-who .cm-name>.person-link,.cp-who .cm-name>span:first-child{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.cp-who .cm-name .alum-badge{flex:none;margin-left:0}
+/* the hover ring is drawn just inside the picture, so a scrolling list cannot cut it off */
+.cf-avlink:hover .av,.cf-avlink:focus-visible .av{outline-offset:-2px}
