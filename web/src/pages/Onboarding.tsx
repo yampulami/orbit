@@ -220,7 +220,7 @@ export default function Onboarding() {
           ? <button type="button" className="onb-out" onClick={async () => { await signOut(); nav("/login", { replace: true }); }}>Sign out</button>
           : <Link to="/login" className="onb-out">Sign in</Link>}
       </header>
-      <div className={"ob-bar" + (saving ? " saving" : "")} aria-hidden="true">{steps.map((s, n) => <span key={s} style={{ "--i": n } as CSSProperties} className={n < i ? "done" : n === i ? "cur" : ""} />)}</div>
+      <div className={"ob-bar" + (saving ? " saving" : "")} style={{ gridTemplateColumns: `repeat(${steps.length}, 1fr)` }} aria-hidden="true">{steps.map((s, n) => <span key={s} style={{ "--i": n } as CSSProperties} className={n < i ? "done" : n === i ? "cur" : ""} />)}</div>
       </div>
       <Signals step={step} ok={can[step]} taken={availability === "taken"} />
       <div className={"ob-main" + (step === "life" ? " wide" : "")} key={step}>
