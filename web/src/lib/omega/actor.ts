@@ -123,7 +123,7 @@ export class Actor {
   private mid: HTMLCanvasElement[] = [];
   private dpr = 0;
   private visW = 1; private visH = 1;          // the size of what the page shows, in CSS pixels
-  private sCap = 8;                            // the most times larger than the screen he is drawn; lowered if the computer cannot keep up
+  private sCap = 2;                            // the most times larger than the screen he is drawn; lowered if the computer cannot keep up
   private ema = 0; private slow = 0;           // how long frames are taking, to know when to lower it
 
   constructor(o: ActorOptions) {
@@ -387,7 +387,7 @@ export class Actor {
     this.last = now;
     if (!document.hidden && this.visible && raw > 0 && raw < 500) {
       this.ema = this.ema ? this.ema * 0.9 + raw * 0.1 : raw;
-      if (this.ema > 26) { if (++this.slow > 90 && this.sCap > 2) { this.sCap /= 2; this.slow = 0; this.ema = 0; } } else this.slow = 0;
+      if (this.ema > 26) { if (++this.slow > 90 && this.sCap > 1) { this.sCap /= 2; this.slow = 0; this.ema = 0; } } else this.slow = 0;
     }
     if (this.visible) this.frame(dt); // hidden (scrolled away, or his box is off screen): no work
     this.raf = requestAnimationFrame((t) => this.loop(t));
