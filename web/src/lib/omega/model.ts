@@ -58,9 +58,11 @@ export async function loadOmega(base: string, renderer: THREE.WebGLRenderer, sma
     t.anisotropy = renderer.capabilities.getMaxAnisotropy(); // sharp even on faces seen at an angle
     res(t);
   }, undefined, rej));
+  // Twice the texture detail (8192 px) on computers that can hold it: a desktop with a mouse and enough memory. Phones and small laptops keep the 4096 px set.
+  const hd = typeof matchMedia !== "undefined" && matchMedia("(pointer: fine)").matches && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) >= 8 && renderer.capabilities.maxTextureSize >= 8192;
   const [gltf, dif, emi, orm, eyes1001, eyes1003] = await Promise.all([
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(base + (small ? "omega_small.glb" : "omega.glb")),
-    tex("omega_dif.webp", true), tex("omega_emi.webp", true), tex("omega_orm.webp", false), tex("omega_eyes1001.webp", true), tex("omega_eyes1003.webp", true),
+    tex(hd ? "omega_dif_hd.webp" : "omega_dif.webp", true), tex("omega_emi.webp", true), tex(hd ? "omega_orm_hd.webp" : "omega_orm.webp", false), tex("omega_eyes1001.webp", true), tex("omega_eyes1003.webp", true),
   ]);
 
   const shell = new THREE.MeshPhysicalMaterial({ map: dif, emissiveMap: emi, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 1, roughness: 0.92, metalness: 0, // matte, like paper or painted plastic: no hot highlights, so he sits with the flat UI
