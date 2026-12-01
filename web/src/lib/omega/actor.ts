@@ -209,7 +209,8 @@ export class Actor {
     r.setPixelRatio(1); // the 3D layer is sized in render(), to just the box around him
     if (this.cvs) {
       this.cvs.width = Math.max(1, Math.round(w * dpr)); this.cvs.height = Math.max(1, Math.round(h * dpr));
-      if (!this.opts.inline) { this.cvs.style.width = w + "px"; this.cvs.style.height = h + "px"; }
+      // the picture's CSS size is exactly its pixels divided by the density, so every pixel lands on one screen pixel (a box of 96.4 px would otherwise be stretched a little, which blurs everything)
+      this.cvs.style.width = this.cvs.width / dpr + "px"; this.cvs.style.height = this.cvs.height / dpr + "px";
     }
     this.mid = [];
     this.cam.left = -w / 2 / K; this.cam.right = w / 2 / K; this.cam.top = H / 2 / K; this.cam.bottom = -H / 2 / K;
