@@ -117,7 +117,11 @@ export class Actor {
   private visible = true;
   private lastLean = { x: 0, z: 0 };
   private dark = false;
-  private cvs: HTMLCanvasElement | null = null;
+  private cvs: HTMLCanvasElement | null = null; // what the page shows: a plain 2D canvas at the screen's own pixels
+  private gl: HTMLCanvasElement | null = null;   // where the 3D is drawn, several times larger and never shown
+  private out: CanvasRenderingContext2D | null = null;
+  private mid: HTMLCanvasElement[] = [];
+  private dpr = 0;
 
   constructor(o: ActorOptions) {
     this.opts = o;
@@ -147,7 +151,12 @@ export class Actor {
     cv.setAttribute("aria-hidden", "true");
     cv.style.cssText = this.opts.inline ? "position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none" : "position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:100000";
     this.cvs = cv;
-    const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: "high-performance" });
+    this.out = cv.getContext("2d");
+    // He is drawn 4 times as large as the screen needs (less when the window is huge) on a canvas nobody sees, then blended down in exact halves.
+    // Drawing a little bigger and letting the browser shrink it by 1.5 or 3 leaves stair-steps on his edges; whole halves do not.
+    const gl = document.createElement("canvas");
+    this.gl = gl;
+    const r = new THREE.WebGLRenderer({ canvas: gl, antialias: true, alpha: true, powerPreference: "high-performance" });
     r.setClearColor(0x000000, 0);
     r.toneMapping = THREE.NeutralToneMapping; // keeps the orange saturated
     r.toneMappingExposure = 0.9;
@@ -156,6 +165,8 @@ export class Actor {
     this.renderer = r;
     this.resize();
     window.addEventListener("resize", this.onResize);
+    // moving the window to another screen, or zooming, changes the screen's pixel density
+    try { this.dprQuery = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`); this.dprQuery.addEventListener?.("change", this.onResize); } catch { /* older browsers: the resize event still covers zoom */ }
     if (this.opts.inline && typeof ResizeObserver !== "undefined") { this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.opts.parent); }
     const [{ model, env }, json] = await Promise.all([
       loadOmega(this.base, r),
@@ -178,7 +189,7 @@ export class Actor {
     this.weight.set("idle", 1); this.actions.get("idle")?.setEffectiveWeight(1);
     this.mixer.addEventListener("finished", (e) => { const ev = e as unknown as { action: THREE.AnimationAction }; if (this.one && this.one.action === ev.action) this.one.done = true; });
     this.setDark(this.dark);
-    r.domElement.style.display = this.visible ? "" : "none";
+    cv.style.display = this.visible ? "" : "none";
     this.opts.parent.appendChild(cv);
     if (this.opts.still) { this.pos = { x: this.vw() * 0.82, y: this.vh() * 0.8 }; this.frame(0); return; }
     this.raf = requestAnimationFrame((t) => this.loop(t));
@@ -189,10 +200,19 @@ export class Actor {
     const r = this.renderer;
     if (!r) return;
     const w = this.vw(), H = this.vh(), h = !this.opts.inline && this.bandH ? Math.min(Math.ceil(this.bandH), H) : H;
-    // sharp at any browser zoom or screen density: the pixel ratio follows the window every time it changes (zooming fires a resize)
-    r.setPixelRatio(Math.min(Math.max((window.devicePixelRatio || 1) * 1.5, 2), 4)); // at least 2x, and half as much again on dense screens: he is small, so this is cheap, and it makes his edges crisp
+    // sharp at any browser zoom or screen density: this runs every time the window or its density changes (zooming fires a resize)
+    const dpr = window.devicePixelRatio || 1;
+    const maxSide = Math.min(8192, r.capabilities.maxTextureSize);
+    let s = 4;
+    while (s > 1 && (Math.max(w, h) * dpr * s > maxSide || w * h * (dpr * s) ** 2 > 25e6)) s /= 2; // 4, then 2, then 1 on very large windows
+    this.dpr = dpr;
+    r.setPixelRatio(dpr * s);
     r.setSize(w, h, false);
-    if (this.cvs && !this.opts.inline) { this.cvs.style.width = w + "px"; this.cvs.style.height = h + "px"; }
+    if (this.cvs) {
+      this.cvs.width = Math.max(1, Math.round(w * dpr)); this.cvs.height = Math.max(1, Math.round(h * dpr));
+      if (!this.opts.inline) { this.cvs.style.width = w + "px"; this.cvs.style.height = h + "px"; }
+    }
+    this.mid = [];
     this.cam.left = -w / 2 / K; this.cam.right = w / 2 / K; this.cam.top = H / 2 / K; this.cam.bottom = -H / 2 / K;
     this.cam.setViewOffset(w, H, 0, 0, w, h);
     this.cam.updateProjectionMatrix();
@@ -210,9 +230,10 @@ export class Actor {
   }
   setVisible(v: boolean) { this.visible = v; if (this.cvs) this.cvs.style.display = v ? "" : "none"; }
   private ro: ResizeObserver | null = null;
+  private dprQuery: MediaQueryList | null = null;
   destroy() {
     this.ro?.disconnect();
-    this.dead = true; cancelAnimationFrame(this.raf); window.removeEventListener("resize", this.onResize);
+    this.dead = true; cancelAnimationFrame(this.raf); window.removeEventListener("resize", this.onResize); this.dprQuery?.removeEventListener?.("change", this.onResize);
     this.cancel();
     this.model?.dispose();
     this.renderer?.dispose();
@@ -523,7 +544,29 @@ export class Actor {
     const r = this.renderer;
     if (!r || !this.visible) return;
     r.render(this.scene, this.cam);
+    this.present();
     this.occlude();
+  }
+
+  /** Copy what was just drawn to the visible canvas, halving it each time until it is the size of the screen's own pixels. A halving blends each
+   *  2 by 2 block exactly, so edges come out smooth; this is the step that makes him look as sharp as the flat shapes around him. */
+  private present() {
+    const gl = this.gl, cv = this.cvs, out = this.out;
+    if (!gl || !cv || !out) return;
+    let src: HTMLCanvasElement = gl;
+    for (let i = 0; src.width > cv.width * 1.5; i++) {
+      let c = this.mid[i];
+      const w = Math.max(cv.width, Math.round(src.width / 2)), h = Math.max(cv.height, Math.round(src.height / 2));
+      if (!c) { c = this.mid[i] = document.createElement("canvas"); }
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const x = c.getContext("2d")!;
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "low";
+      x.clearRect(0, 0, w, h); x.drawImage(src, 0, 0, w, h);
+      src = c;
+    }
+    out.imageSmoothingEnabled = true; out.imageSmoothingQuality = "low";
+    out.clearRect(0, 0, cv.width, cv.height);
+    out.drawImage(src, 0, 0, cv.width, cv.height);
   }
 
   /** Cut out of the canvas the pieces of the page that are nearer to the viewer than he is (their bottom edge is lower on the screen than his feet), so he
