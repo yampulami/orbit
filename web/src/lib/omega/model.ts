@@ -50,7 +50,7 @@ export type OmegaModel = {
 
 const loader = (base: string) => new THREE.TextureLoader().setPath(base);
 
-export async function loadOmega(base: string, renderer: THREE.WebGLRenderer): Promise<{ model: OmegaModel; env: THREE.Texture }> {
+export async function loadOmega(base: string, renderer: THREE.WebGLRenderer, small = false): Promise<{ model: OmegaModel; env: THREE.Texture }> {
   const tl = loader(base);
   const tex = (name: string, srgb: boolean) => new Promise<THREE.Texture>((res, rej) => tl.load(name, (t) => {
     t.flipY = false; // the model's coordinates follow glTF, where the picture starts at its top
@@ -59,7 +59,7 @@ export async function loadOmega(base: string, renderer: THREE.WebGLRenderer): Pr
     res(t);
   }, undefined, rej));
   const [gltf, dif, emi, orm, eyes1001, eyes1003] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(base + "omega.glb"),
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(base + (small ? "omega_small.glb" : "omega.glb")),
     tex("omega_dif.webp", true), tex("omega_emi.webp", true), tex("omega_orm.webp", false), tex("omega_eyes1001.webp", true), tex("omega_eyes1003.webp", true),
   ]);
 
