@@ -55,7 +55,7 @@ export async function loadOmega(base: string, renderer: THREE.WebGLRenderer): Pr
   const tex = (name: string, srgb: boolean) => new Promise<THREE.Texture>((res, rej) => tl.load(name, (t) => {
     t.flipY = false; // the model's coordinates follow glTF, where the picture starts at its top
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy(); // sharp even on faces seen at an angle
     res(t);
   }, undefined, rej));
   const [gltf, dif, emi, orm, eyes1001, eyes1003] = await Promise.all([
