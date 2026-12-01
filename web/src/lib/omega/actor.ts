@@ -172,7 +172,7 @@ export class Actor {
     try { this.dprQuery = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`); this.dprQuery.addEventListener?.("change", this.onResize); } catch { /* older browsers: the resize event still covers zoom */ }
     if (this.opts.inline && typeof ResizeObserver !== "undefined") { this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.opts.parent); }
     const [{ model, env }, json] = await Promise.all([
-      loadOmega(this.base, r),
+      loadOmega(this.base, r, this.scaleAt(this.vh() / 2) * K * 0.37 < 110), // a leaner copy of him when he is only ~100 px tall: the full one has detail finer than a pixel there
       fetch(this.base + "omega_clips.json").then((x) => x.json() as Promise<{ clips: Record<string, Meta> }>),
     ]);
     if (this.dead) { model.dispose(); return; }
