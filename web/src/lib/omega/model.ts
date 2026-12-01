@@ -77,11 +77,12 @@ export async function loadOmega(base: string, renderer: THREE.WebGLRenderer, sma
       .replace("#include <map_fragment>", `vec4 sampledDiffuseColor = texture2D( map, vMapUv );
         float omegaLum = dot(sampledDiffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
         diffuseColor.rgb *= omegaRamp(omegaLum);
+${small ? "        diffuseColor.rgb = clamp(pow(diffuseColor.rgb, vec3(0.8)) * 1.18, 0.0, 1.0); // small on screen: bolder, cleaner colour so the paint reads like the flat shapes around him" : ""}
         diffuseColor.rgb = mix(diffuseColor.rgb, uTint, uTintMix);`)
       .replace("#include <alphamap_fragment>", "#ifdef USE_ALPHAMAP\n diffuseColor.a *= texture2D( alphaMap, vAlphaMapUv ).r;\n#endif");
   };
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, roughness: 0.5, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.6, transparent: true, opacity: 0.62, depthWrite: false, envMapIntensity: 0.9 });
-  const glowFor = (map: THREE.Texture) => new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false, depthWrite: false, side: THREE.DoubleSide });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, roughness: 0.5, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.6, transparent: true, opacity: small ? 0.42 : 0.62, depthWrite: false, envMapIntensity: 0.9 });
+  const glowFor = (map: THREE.Texture) => new THREE.MeshBasicMaterial({ map, color: small ? new THREE.Color(1.7, 1.7, 1.7) : new THREE.Color(1, 1, 1), transparent: true, toneMapped: false, depthWrite: false, side: THREE.DoubleSide });
   const eyeMats = { 1001: glowFor(eyes1001), 1003: glowFor(eyes1003) };
 
   // The eyes ride on the head bone, so "right" and "up" on screen are some other directions in their own space. Worked out once, in the rest pose.
