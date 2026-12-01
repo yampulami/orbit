@@ -122,6 +122,9 @@ export class Actor {
   private out: CanvasRenderingContext2D | null = null;
   private mid: HTMLCanvasElement[] = [];
   private dpr = 0;
+  private visW = 1; private visH = 1;          // the size of what the page shows, in CSS pixels
+  private sCap = 8;                            // the most times larger than the screen he is drawn; lowered if the computer cannot keep up
+  private ema = 0; private slow = 0;           // how long frames are taking, to know when to lower it
 
   constructor(o: ActorOptions) {
     this.opts = o;
@@ -202,19 +205,14 @@ export class Actor {
     const w = this.vw(), H = this.vh(), h = !this.opts.inline && this.bandH ? Math.min(Math.ceil(this.bandH), H) : H;
     // sharp at any browser zoom or screen density: this runs every time the window or its density changes (zooming fires a resize)
     const dpr = window.devicePixelRatio || 1;
-    const maxSide = Math.min(8192, r.capabilities.maxTextureSize);
-    let s = 4;
-    while (s > 1 && (Math.max(w, h) * dpr * s > maxSide || w * h * (dpr * s) ** 2 > 25e6)) s /= 2; // 4, then 2, then 1 on very large windows
-    this.dpr = dpr;
-    r.setPixelRatio(dpr * s);
-    r.setSize(w, h, false);
+    this.dpr = dpr; this.visW = w; this.visH = h;
+    r.setPixelRatio(1); // the 3D layer is sized in render(), to just the box around him
     if (this.cvs) {
       this.cvs.width = Math.max(1, Math.round(w * dpr)); this.cvs.height = Math.max(1, Math.round(h * dpr));
       if (!this.opts.inline) { this.cvs.style.width = w + "px"; this.cvs.style.height = h + "px"; }
     }
     this.mid = [];
     this.cam.left = -w / 2 / K; this.cam.right = w / 2 / K; this.cam.top = H / 2 / K; this.cam.bottom = -H / 2 / K;
-    this.cam.setViewOffset(w, H, 0, 0, w, h);
     this.cam.updateProjectionMatrix();
   }
   /** Draw only the top `h` pixels of the window. */
@@ -384,8 +382,13 @@ export class Actor {
 
   private loop(now: number) {
     if (this.dead) return;
-    const dt = Math.min((now - this.last) / 1000, 0.05);
+    const raw = now - this.last;
+    const dt = Math.min(raw / 1000, 0.05);
     this.last = now;
+    if (!document.hidden && this.visible && raw > 0 && raw < 500) {
+      this.ema = this.ema ? this.ema * 0.9 + raw * 0.1 : raw;
+      if (this.ema > 26) { if (++this.slow > 90 && this.sCap > 2) { this.sCap /= 2; this.slow = 0; this.ema = 0; } } else this.slow = 0;
+    }
     if (this.visible) this.frame(dt); // hidden (scrolled away, or his box is off screen): no work
     this.raf = requestAnimationFrame((t) => this.loop(t));
   }
@@ -541,22 +544,36 @@ export class Actor {
   }
 
   private render() {
-    const r = this.renderer;
-    if (!r || !this.visible) return;
+    const r = this.renderer, gl = this.gl, cv = this.cvs;
+    if (!r || !gl || !cv || !this.visible) return;
+    // Only the box around him is drawn: him, his legs and his shadow. A window-sized 3D layer would have to be drawn at a low multiple to stay inside
+    // the browser's size limits; a box this small can be drawn 4 to 8 times larger than the screen needs, which is what makes his edges and details crisp.
+    const dpr = this.dpr || 1, sc = this.scaleAt(this.pos.y) * K;
+    const q = (v: number) => Math.ceil(v / 32) * 32; // steps, so the box does not change size every frame
+    const rw = Math.min(this.visW, q(5.4 * sc)), rh = Math.min(this.visH, q(3.8 * sc + 80));
+    const rwd = Math.max(1, Math.round(rw * dpr)), rhd = Math.max(1, Math.round(rh * dpr));
+    const dx = clamp(Math.round((this.pos.x - rw / 2) * dpr), 0, Math.max(0, cv.width - rwd));
+    const dy = clamp(Math.round((this.pos.y - 2.4 * sc - this.elev) * dpr), 0, Math.max(0, cv.height - rhd));
+    const maxSide = Math.min(8192, r.capabilities.maxTextureSize);
+    let s = this.sCap;
+    while (s > 1 && (Math.max(rwd, rhd) * s > maxSide || rwd * rhd * s * s > 13e6)) s /= 2;
+    if (gl.width !== rwd * s || gl.height !== rhd * s) { r.setSize(rwd * s, rhd * s, false); this.mid = []; }
+    this.cam.setViewOffset(this.visW, this.vh(), dx / dpr, dy / dpr, rwd / dpr, rhd / dpr);
+    this.cam.updateProjectionMatrix();
     r.render(this.scene, this.cam);
-    this.present();
+    this.present(dx, dy, rwd, rhd);
     this.occlude();
   }
 
   /** Copy what was just drawn to the visible canvas, halving it each time until it is the size of the screen's own pixels. A halving blends each
    *  2 by 2 block exactly, so edges come out smooth; this is the step that makes him look as sharp as the flat shapes around him. */
-  private present() {
+  private present(dx: number, dy: number, rwd: number, rhd: number) {
     const gl = this.gl, cv = this.cvs, out = this.out;
     if (!gl || !cv || !out) return;
     let src: HTMLCanvasElement = gl;
-    for (let i = 0; src.width > cv.width * 1.5; i++) {
+    for (let i = 0; src.width > rwd * 1.5; i++) {
       let c = this.mid[i];
-      const w = Math.max(cv.width, Math.round(src.width / 2)), h = Math.max(cv.height, Math.round(src.height / 2));
+      const w = Math.max(rwd, Math.round(src.width / 2)), h = Math.max(rhd, Math.round(src.height / 2));
       if (!c) { c = this.mid[i] = document.createElement("canvas"); }
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
       const x = c.getContext("2d")!;
@@ -566,7 +583,7 @@ export class Actor {
     }
     out.imageSmoothingEnabled = true; out.imageSmoothingQuality = "low";
     out.clearRect(0, 0, cv.width, cv.height);
-    out.drawImage(src, 0, 0, cv.width, cv.height);
+    out.drawImage(src, dx, dy, rwd, rhd);
   }
 
   /** Cut out of the canvas the pieces of the page that are nearer to the viewer than he is (their bottom edge is lower on the screen than his feet), so he
