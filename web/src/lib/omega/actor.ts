@@ -124,6 +124,7 @@ export class Actor {
   private dpr = 0;
   private visW = 1; private visH = 1;          // the size of what the page shows, in CSS pixels
   private sCap = 2;                            // the most times larger than the screen he is drawn; lowered if the computer cannot keep up
+  private small = false;                    // drawn about 100 px tall or less: a leaner, bolder-looking version
   private ema = 0; private slow = 0;           // how long frames are taking, to know when to lower it
 
   constructor(o: ActorOptions) {
@@ -172,12 +173,12 @@ export class Actor {
     try { this.dprQuery = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`); this.dprQuery.addEventListener?.("change", this.onResize); } catch { /* older browsers: the resize event still covers zoom */ }
     if (this.opts.inline && typeof ResizeObserver !== "undefined") { this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.opts.parent); }
     const [{ model, env }, json] = await Promise.all([
-      loadOmega(this.base, r, this.scaleAt(this.vh() / 2) * K * 0.37 < 110), // a leaner copy of him when he is only ~100 px tall: the full one has detail finer than a pixel there
+      loadOmega(this.base, r, (this.small = this.scaleAt(this.vh() / 2) * K * 0.37 < 110)), // a leaner copy of him when he is only ~100 px tall: the full one has detail finer than a pixel there
       fetch(this.base + "omega_clips.json").then((x) => x.json() as Promise<{ clips: Record<string, Meta> }>),
     ]);
     if (this.dead) { model.dispose(); return; }
     this.model = model;
-    this.scene.environment = env; this.scene.environmentIntensity = 0.3;
+    this.scene.environment = env; this.scene.environmentIntensity = this.small ? 0.55 : 0.3; // small: more even light, so no part of him sinks into black
     this.lean.add(model.root);
     this.mixer = new THREE.AnimationMixer(model.root);
     for (const c of model.clips) {
