@@ -550,10 +550,11 @@ export class Actor {
     // the browser's size limits; a box this small can be drawn 4 to 8 times larger than the screen needs, which is what makes his edges and details crisp.
     const dpr = this.dpr || 1, sc = this.scaleAt(this.pos.y) * K;
     const q = (v: number) => Math.ceil(v / 32) * 32; // steps, so the box does not change size every frame
-    const rw = Math.min(this.visW, q(5.4 * sc)), rh = Math.min(this.visH, q(3.8 * sc + 80));
+    const el = Math.max(0, this.elev); // he measures about 1 world unit wide and half that tall; the box leaves room for his legs, hops and shadow
+    const rw = Math.min(this.visW, q(2.4 * sc + 24)), rh = Math.min(this.visH, q(1.5 * sc + el + 40));
     const rwd = Math.max(1, Math.round(rw * dpr)), rhd = Math.max(1, Math.round(rh * dpr));
     const dx = clamp(Math.round((this.pos.x - rw / 2) * dpr), 0, Math.max(0, cv.width - rwd));
-    const dy = clamp(Math.round((this.pos.y - 2.4 * sc - this.elev) * dpr), 0, Math.max(0, cv.height - rhd));
+    const dy = clamp(Math.round((this.pos.y - 1.0 * sc - el - 20) * dpr), 0, Math.max(0, cv.height - rhd));
     const maxSide = Math.min(8192, r.capabilities.maxTextureSize);
     let s = this.sCap;
     while (s > 1 && (Math.max(rwd, rhd) * s > maxSide || rwd * rhd * s * s > 13e6)) s /= 2;
