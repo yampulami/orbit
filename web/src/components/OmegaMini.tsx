@@ -28,6 +28,7 @@ export default function OmegaMini({ width = 96, height = 84, scale = 0.46, mode 
   width?: number; height?: number; scale?: number; mode?: "stand" | "peek"; fallback?: ReactNode; className?: string; label?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const pad = mode === "peek" ? 0 : 48; // room above the box for him to stretch up in: the picture is only as big as the box, so without this his top was cut off
   const theme = useTheme();
   const actorRef = useRef<Actor | null>(null);
   const [failed, setFailed] = useState(() => reducedMotion() || live >= MAX_LIVE);
@@ -38,8 +39,8 @@ export default function OmegaMini({ width = 96, height = 84, scale = 0.46, mode 
     live++;
     const actor = new Actor({ parent: el, baseUrl: "/omega/", scale, dark: document.documentElement.dataset.theme === "dark", flat: true, inline: true });
     let run = 0, gone = false, hidden = false, reacting = false;
-    const down = mode === "peek" ? height + 62 : height - 8; // where his feet are when he is ducked down / standing
-    const up = mode === "peek" ? height + Math.min(34, height * 0.9) : height - 8;
+    const down = mode === "peek" ? height + 62 : height - 8 + pad; // where his feet are when he is ducked down / standing
+    const up = mode === "peek" ? height + Math.min(34, height * 0.9) : height - 8 + pad;
     let targetY = mode === "peek" ? down : up;
     let tween = 0;
     const glide = () => { actor.pos.y += (targetY - actor.pos.y) * 0.16; tween = requestAnimationFrame(glide); };
@@ -111,11 +112,11 @@ export default function OmegaMini({ width = 96, height = 84, scale = 0.46, mode 
       window.removeEventListener("pointermove", onMove); window.removeEventListener("omega:poke", onWake); el.removeEventListener("pointerdown", onTap);
       actor.destroy(); actorRef.current = null; live--;
     };
-  }, [failed, mode, scale, height]);
+  }, [failed, mode, scale, height, pad]);
 
   useEffect(() => { actorRef.current?.setDark(theme === "dark"); }, [theme]);
 
   if (failed) return <>{fallback ?? null}</>;
-  const style: CSSProperties = { position: "relative", width, height, overflow: mode === "peek" ? "hidden" : "visible", pointerEvents: mode === "peek" ? "none" : "auto", cursor: mode === "peek" ? undefined : "pointer", flex: "none" };
+  const style: CSSProperties = { position: "relative", width, height: height + pad, marginTop: pad ? -pad : undefined, overflow: mode === "peek" ? "hidden" : "visible", pointerEvents: mode === "peek" ? "none" : "auto", cursor: mode === "peek" ? undefined : "pointer", flex: "none" };
   return <div ref={box} className={className} style={style} role="img" aria-label={label ?? "Omega, Orbit's little robot"} />;
 }
