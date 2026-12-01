@@ -546,6 +546,7 @@ export class Actor {
   private render() {
     const r = this.renderer, gl = this.gl, cv = this.cvs;
     if (!r || !gl || !cv || !this.visible) return;
+    if ((window.devicePixelRatio || 1) !== this.dpr) this.resize(); // zoomed or moved to another screen: redraw at the new density straight away
     // Only the box around him is drawn: him, his legs and his shadow. A window-sized 3D layer would have to be drawn at a low multiple to stay inside
     // the browser's size limits; a box this small can be drawn 4 to 8 times larger than the screen needs, which is what makes his edges and details crisp.
     const dpr = this.dpr || 1, sc = this.scaleAt(this.pos.y) * K;
