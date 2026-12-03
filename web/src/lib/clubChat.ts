@@ -7,10 +7,12 @@ import { notice } from "./notice";
 /** Club chat: channels like a small Discord server. Every running club has #general; people with the "manage channels" permission add more, including
  *  team-only ones. Only the club's own people can read and write (the database enforces it). Unread dots come from a per-person read marker. */
 export type RawChannel = { id: string; org_id: string; name: string; description: string; team_only: boolean; is_default: boolean; position: number; pod_id?: string | null; announce_only?: boolean };
-export type RawMsg = { id: string; channel_id: string; org_id: string; author_id: string; body: string; created_at: string };
+export type RawMsg = { id: string; channel_id: string; org_id: string; author_id: string; body: string; created_at: string; reply_to?: string | null };
 export type RawRead = { channel_id: string; last_read_at: string };
 export type Channel = { id: string; name: string; description: string; teamOnly: boolean; isDefault: boolean; /** Only people who may announce can post; everyone else reads and reacts. */ announceOnly: boolean; podId?: string; unread: number; lastAt?: string };
-export type Message = { id: string; authorId: string; author: string; body: string; at: string; mine: boolean };
+/** The message being answered, cut to one line. No author means it is no longer here to show. */
+export type Quote = { id: string; author?: string; text: string };
+export type Message = { id: string; authorId: string; author: string; body: string; at: string; mine: boolean; replyTo?: Quote };
 
 /** Pure: what the user typed, as a channel name (lower case, letters, numbers and dashes). */
 export function channelSlug(input: string): string {
@@ -37,9 +39,20 @@ export function buildChannels(channels: RawChannel[], messages: RawMsg[], reads:
       };
     });
 }
+/** Pure: a message as one short line, with pictures named rather than drawn. */
+export function quoteText(body: string): string {
+  const line = body.replace(/\[\[img:[A-Za-z0-9_\-./]+\]\]/g, " Photo ").replace(/\s+/g, " ").trim();
+  return line.length > 90 ? `${line.slice(0, 89).trimEnd()}…` : line;
+}
 export function buildMessages(messages: RawMsg[], channelId: string, names: Record<string, string>, me: string): Message[] {
-  return messages.filter((m) => m.channel_id === channelId).sort((a, b) => a.created_at.localeCompare(b.created_at))
-    .map((m) => ({ id: m.id, authorId: m.author_id, author: m.author_id === me ? "You" : names[m.author_id] ?? "Member", body: m.body, at: m.created_at, mine: m.author_id === me }));
+  const inChannel = messages.filter((m) => m.channel_id === channelId).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const byId = new Map(inChannel.map((m) => [m.id, m]));
+  const who = (id: string) => (id === me ? "You" : names[id] ?? "Member");
+  const quote = (id: string): Quote => {
+    const o = byId.get(id);
+    return o ? { id, author: who(o.author_id), text: quoteText(o.body) } : { id, text: "The original message is not here any more." };
+  };
+  return inChannel.map((m) => ({ id: m.id, authorId: m.author_id, author: who(m.author_id), body: m.body, at: m.created_at, mine: m.author_id === me, ...(m.reply_to ? { replyTo: quote(m.reply_to) } : {}) }));
 }
 
 /* ---------- store ---------- */
@@ -61,7 +74,7 @@ const demoStart = (): Demo => ({
     { id: "m1", channel_id: "ch1", org_id: "o1", author_id: "demo-riley", body: "Welcome to the club chat! Say hi.", created_at: ago(30 * 3600_000) },
     { id: "m2", channel_id: "ch1", org_id: "o1", author_id: "demo-sam", body: "Build night is Thursday this week, same room.", created_at: ago(5 * 3600_000) },
     { id: "m3", channel_id: "ch2", org_id: "o1", author_id: "demo-maya", body: "I can bring the soldering kit.", created_at: ago(3 * 3600_000) },
-    { id: "m4", channel_id: "ch2", org_id: "o1", author_id: "demo-sam", body: "Perfect. I will grab extra batteries.", created_at: ago(2 * 3600_000) },
+    { id: "m4", channel_id: "ch2", org_id: "o1", author_id: "demo-sam", body: "Perfect. I will grab extra batteries.", created_at: ago(2 * 3600_000), reply_to: "m3" },
     { id: "m5", channel_id: "ch3", org_id: "o1", author_id: "demo-sam", body: "Budget check before Thursday?", created_at: ago(4 * 3600_000) },
   ],
   reads: [{ channel_id: "ch1", last_read_at: ago(24 * 3600_000) }],
@@ -92,6 +105,7 @@ export function useClubChat(orgId: string, enabled = true) {
   const [reads, setReads] = useState<RawRead[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [ready, setReady] = useState(false);
+  const [canReply, setCanReply] = useState(!live);
   const mount = useRef(0);
   const me = currentUserId() ?? "";
 
@@ -116,13 +130,23 @@ export function useClubChat(orgId: string, enabled = true) {
       if (ch.error) { if (id === mount.current) { setChannels([]); setMessages([]); setReady(true); } return; }
       const chans = (ch.data ?? []) as RawChannel[];
       const ids = chans.map((c) => c.id);
+      const recent = (cols: string) => supabase!.from("campus_club_messages").select(cols).eq("org_id", orgId).order("created_at", { ascending: false }).limit(400);
+      // Before the replies migration is applied the reply_to column is missing: ask without it, and offer no Reply.
+      let replies = true;
+      const readMessages = async () => {
+        const first = await recent("id,channel_id,org_id,author_id,body,created_at,reply_to");
+        if (!first.error) return first;
+        replies = false;
+        return recent("id,channel_id,org_id,author_id,body,created_at");
+      };
       const [m, r] = await Promise.all([
-        ids.length ? supabase!.from("campus_club_messages").select("id,channel_id,org_id,author_id,body,created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(400) : Promise.resolve({ data: [], error: null }),
+        ids.length ? readMessages() : Promise.resolve({ data: [], error: null }),
         ids.length ? supabase!.from("campus_club_channel_reads").select("channel_id,last_read_at").in("channel_id", ids) : Promise.resolve({ data: [], error: null }),
       ]);
-      const msgs = (m.data ?? []) as RawMsg[];
+      const msgs = (m.data ?? []) as unknown as RawMsg[];
       const nm = await loadNames(msgs.map((x) => x.author_id)).catch(() => ({}));
       if (id !== mount.current) return;
+      setCanReply(replies && ids.length > 0);
       setChannels(chans); setMessages(msgs); setReads((r.data ?? []) as RawRead[]); setNames(nm); setReady(true);
     } catch { /* keep what is on screen */ }
   }, [orgId]);
@@ -158,14 +182,14 @@ export function useClubChat(orgId: string, enabled = true) {
   };
 
   const actions = {
-    send: async (channelId: string, body: string) => {
+    send: async (channelId: string, body: string, replyTo?: string) => {
       const text = body.trim().slice(0, 2000);
       if (!text) return null;
       // Shown at once for the sender; the live feed then confirms it (a duplicate is ignored by id).
-      const row: RawMsg = { id: crypto.randomUUID(), channel_id: channelId, org_id: orgId, author_id: me, body: text, created_at: new Date().toISOString() };
+      const row: RawMsg = { id: crypto.randomUUID(), channel_id: channelId, org_id: orgId, author_id: me, body: text, created_at: new Date().toISOString(), ...(replyTo && canReply ? { reply_to: replyTo } : {}) };
       if (!live) { const d = readDemo(); d.messages.push(row); writeDemo(d); setMessages((l) => [...l, row]); return null; }
       setMessages((l) => [...l, row]);
-      const { error } = await supabase!.from("campus_club_messages").insert({ id: row.id, channel_id: channelId, author_id: me, body: text });
+      const { error } = await supabase!.from("campus_club_messages").insert({ id: row.id, channel_id: channelId, author_id: me, body: text, ...(row.reply_to ? { reply_to: row.reply_to } : {}) });
       if (error) { setMessages((l) => l.filter((x) => x.id !== row.id)); return fail(error.message); }
       return null;
     },
@@ -186,5 +210,5 @@ export function useClubChat(orgId: string, enabled = true) {
   };
 
   const list = buildChannels(channels, messages, reads, me);
-  return { reload: load, channels: list, messagesIn: (channelId: string) => buildMessages(messages, channelId, names, me), unread: list.reduce((n, c) => n + c.unread, 0), ready, actions };
+  return { reload: load, channels: list, messagesIn: (channelId: string) => buildMessages(messages, channelId, names, me), unread: list.reduce((n, c) => n + c.unread, 0), ready, canReply, actions };
 }

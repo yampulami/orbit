@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { AttachButton, AttachPreview, useAttachment } from "./Attach";
-import { Hash, Lock, Megaphone, MessageSquare, Plus, Send, Trash2, X } from "lucide-react";
+import { CornerUpLeft, Hash, Lock, Megaphone, MessageSquare, Plus, Send, Trash2, X } from "lucide-react";
 import { undo } from "../lib/undo";
 import type { Org } from "../lib/campusOrgs";
-import type { useClubChat } from "../lib/clubChat";
+import { quoteText, type Message, type useClubChat } from "../lib/clubChat";
 import type { Pod } from "../lib/clubPods";
 import EmojiButton from "./EmojiButton";
 import EmptyState from "./EmptyState";
@@ -55,6 +55,18 @@ export default function ClubChat({ org, reviewer, chat, pods = [], focusId = "",
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const msgs = active ? chat.messagesIn(active.id) : [];
+  // The message being answered; it belongs to one channel, so changing channel drops it.
+  const [answering, setAnswering] = useState<Message | null>(null);
+  useEffect(() => { setAnswering(null); }, [active?.id]);
+  const reply = answering && msgs.some((m) => m.id === answering.id) && !gone.includes(answering.id) ? answering : null;
+  const mayReply = chat.canReply && !!active && (!active.announceOnly || canAnnounce);
+  const [found, setFound] = useState("");
+  const showOriginal = (id: string) => {
+    const row = scroller.current?.querySelector(`[data-msg="${CSS.escape(id)}"]`);
+    if (!row) return;
+    row.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    setFound(id); window.setTimeout(() => setFound((f) => (f === id ? "" : f)), 1600);
+  };
 
   // Keep the newest message in view, and mark the channel you are looking at as read.
   useEffect(() => {
@@ -71,9 +83,10 @@ export default function ClubChat({ org, reviewer, chat, pods = [], focusId = "",
     e.preventDefault();
     const t = att.compose(text);
     if (!active || !t.trim()) return;
-    setText(""); att.clear();
-    const err = await chat.actions.send(active.id, t);
-    if (err) setText(text);
+    const to = reply;
+    setText(""); att.clear(); setAnswering(null);
+    const err = await chat.actions.send(active.id, t, to?.id);
+    if (err) { setText(text); setAnswering(to); }
     input.current?.focus();
   }
   async function make(e: React.FormEvent) {
@@ -120,26 +133,30 @@ export default function ClubChat({ org, reviewer, chat, pods = [], focusId = "",
                 const day = dayOf(m.at);
                 const at = new Date(m.at).getTime();
                 const showDay = day !== lastDay;
-                const joined = !showDay && m.authorId === lastAuthor && at - lastAt < 5 * 60_000;
+                const joined = !showDay && !m.replyTo && m.authorId === lastAuthor && at - lastAt < 5 * 60_000;
                 lastDay = day; lastAuthor = m.authorId; lastAt = at;
                 const title = org.members.find((x) => x.id === m.authorId)?.title;
                 return (
                   <div key={m.id} className="cc-row">
                     {showDay && <p className="cc-day"><span>{day}</span></p>}
-                    <div className={"cc-msg" + (joined ? " joined" : "") + (m.mine ? " mine" : "")}>
+                    <div data-msg={m.id} className={"cc-msg" + (joined ? " joined" : "") + (m.mine ? " mine" : "") + (found === m.id ? " found" : "")}>
                       {!joined && <PersonLink id={m.authorId} className="cf-avlink" decorative><Avatar name={m.author} id={m.authorId} size={32} /></PersonLink>}
                       <div className="cc-body">
                         {!joined && <p className="cc-meta"><PersonLink id={m.authorId} className="who-link"><strong>{m.author}</strong></PersonLink><AlumBadge id={m.authorId} />{title && <span className="cf-title-chip">{title}</span>}<span className="muted">{clock(m.at)}</span></p>}
+                        {m.replyTo && (m.replyTo.author
+                          ? <button type="button" className="cc-quote" aria-label={`In reply to ${m.replyTo.author}: ${m.replyTo.text}. Show it`} onClick={() => showOriginal(m.replyTo!.id)}><CornerUpLeft size={12} aria-hidden="true" /><b>{m.replyTo.author}</b><span>{m.replyTo.text}</span></button>
+                          : <p className="cc-quote gone"><CornerUpLeft size={12} aria-hidden="true" /><span>{m.replyTo.text}</span></p>)}
                         <p className="cc-text"><RichText text={m.body} /></p>
                       </div>
+                      {mayReply && <button type="button" className="link-btn cc-reply" aria-label={`Reply to ${m.mine ? "your message" : m.author}`} title="Reply" onClick={() => { setAnswering(m); input.current?.focus(); }}><CornerUpLeft size={14} aria-hidden="true" /></button>}
                       {(m.mine || canModerate) && <button type="button" className="link-btn cc-del" aria-label="Delete message" onClick={() => removeMessage(m.id)}><X size={13} aria-hidden="true" /></button>}
                     </div>
                   </div>
                 );
               })}
             </div>
-            {active.announceOnly && !canAnnounce ? <p className="muted cc-readonly"><Megaphone size={14} aria-hidden="true" /> Only officers post here.</p> : <><AttachPreview a={att} /><form className="cc-compose" onSubmit={send}>
-              <input ref={input} aria-label={`Message #${active.name}`} value={text} maxLength={2000} placeholder={`Message #${active.name}`} onChange={(e) => setText(e.target.value)} />
+            {active.announceOnly && !canAnnounce ? <p className="muted cc-readonly"><Megaphone size={14} aria-hidden="true" /> Only officers post here.</p> : <>{reply && <div className="cc-replying" role="status"><CornerUpLeft size={14} aria-hidden="true" /><p>Replying to <b>{reply.mine ? "yourself" : reply.author}</b><span>{quoteText(reply.body)}</span></p><button type="button" className="link-btn" aria-label="Cancel reply" onClick={() => { setAnswering(null); input.current?.focus(); }}><X size={14} aria-hidden="true" /></button></div>}<AttachPreview a={att} /><form className="cc-compose" onSubmit={send}>
+              <input ref={input} aria-label={`Message #${active.name}`} value={text} maxLength={2000} placeholder={`Message #${active.name}`} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape" && reply) { e.preventDefault(); setAnswering(null); } }} />
               <EmojiButton value={text} onChange={setText} inputRef={input} max={2000} />
               <AttachButton a={att} />
               <button className="btn primary" disabled={!text.trim() && !att.has} aria-label="Send"><Send size={16} aria-hidden="true" /></button>
