@@ -70,7 +70,7 @@ export default function FreeTimePanel({ preselect }: { /** Friends to start with
                           title="Who can see it"
                           subtitle={who.allowed.length === 0 ? "nobody yet · tick friends" : `${who.allowed.length} of ${friends.length} friends`}
                           icon={<UserCheck size={18} />}
-                          people={friends.filter((f) => who.allowed.includes(f.id)).map((f) => ({ name: f.name }))}
+                          people={friends.filter((f) => who.allowed.includes(f.id)).map((f) => ({ name: f.name, id: f.id }))}
                           items={friends}
                           getKey={(f) => f.id}
                           itemText={(f) => `${f.name} ${f.username ?? ""}`}

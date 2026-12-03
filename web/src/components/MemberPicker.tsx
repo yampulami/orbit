@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Check, Plus } from "lucide-react";
+import Avatar from "./Avatar";
 import { useFriends } from "../lib/friends";
 import { useHang, YOU } from "../lib/hangouts";
 import { useSpace } from "../lib/roommates";
@@ -13,6 +14,8 @@ const paint = (name: string) => {
   return `hsl(${a} 42% 36%)`;
 };
 const initial = (n: string) => n.trim().slice(0, 1).toUpperCase() || "?";
+
+const isProfileId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(id);
 
 /** Friends, dorm mates, circles and hangout groups, ready to pick from. */
 export function usePeopleSets(exclude: string[] = []): PeopleSet[] {
@@ -80,7 +83,7 @@ export default function MemberPicker({ label = "Participants", people, sets = []
             <li key={p.id}>
               <button type="button" className="mp-person" aria-pressed={on} disabled={fixed} data-on={on ? "" : undefined} title={fixed ? `${p.name} is in already` : on ? `Take ${p.name} out` : `Add ${p.name}`} onClick={() => onToggle(p)}>
                 <span className="mp-face" style={{ background: paint(p.name) }}>
-                  <b aria-hidden="true">{initial(p.name)}</b>
+                  {isProfileId(p.id) ? <Avatar name={p.name} id={p.id} size={56} /> : <b aria-hidden="true">{initial(p.name)}</b>}
                   {!on && <i className="mp-plus" aria-hidden="true"><Plus size={12} strokeWidth={3} /></i>}
                   {on && !fixed && <i className="mp-tick" aria-hidden="true"><Check size={11} strokeWidth={3.4} /></i>}
                 </span>

@@ -4,6 +4,8 @@ import { undo } from "../lib/undo";
 import { slide } from "../lib/motion";
 import { progress, useProgress } from "../lib/progress";
 import PinButton from "./PinButton";
+import Avatar from "./Avatar";
+import { useAuth } from "../lib/auth";
 import { usePins } from "../lib/pins";
 import { hangActions, YOU, type Hangout } from "../lib/hangouts";
 
@@ -14,6 +16,7 @@ export const fmtWhen = (iso: string) => {
 
 /** A planned hangout with a Yes / No answer for the current person. */
 export default function HangoutCard({ h, group, tone = 0, plain = false }: { h: Hangout; group: string; tone?: number; plain?: boolean }) {
+  const myId = useAuth().session?.user.id;
   const mine = h.rsvps[YOU];
   const pinned = usePins().some((p) => p.kind === "hangout" && p.id === h.id);
   const { enabled, checkins } = useProgress();
@@ -43,7 +46,7 @@ export default function HangoutCard({ h, group, tone = 0, plain = false }: { h: 
         : <span className="hang-went ghost" aria-hidden="true">I went</span>)}
       <div className="hang-foot">
         <div className="hang-people">
-          {going.length > 0 && <span className="avatars" aria-hidden="true">{going.slice(0, 4).map((n) => <span key={n}>{n.slice(0, 1).toUpperCase()}</span>)}</span>}
+          {going.length > 0 && <span className="avatars" aria-hidden="true">{going.slice(0, 4).map((n) => <Avatar key={n} name={n} id={n === YOU ? myId : h.ids?.[n]} size={28} />)}</span>}
           <span className="hang-count">{going.length} going</span>
         </div>
         <div className="rsvp" role="group" aria-label={`Are you going to ${h.title}?`}>

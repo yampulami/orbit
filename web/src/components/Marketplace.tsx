@@ -1,3 +1,4 @@
+import Avatar from "./Avatar";
 import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
@@ -204,7 +205,7 @@ function Detail({ l, onClose, onSave, onStatus, onReport }: { l: Listing; onClos
         <div><dt>Posted</dt><dd>{ago(l.createdAt)}</dd></div>
       </dl>
       <div className="mk-who">
-        <b aria-hidden="true">{(l.sellerName || "?").slice(0, 1).toUpperCase()}</b>
+        <Avatar name={l.sellerName || "?"} id={l.sample ? undefined : l.sellerId} size={40} />
         <span>{l.kind === "wanted" ? "Asked by" : l.kind === "free" ? "Given by" : "Sold by"}{l.mine ? <strong>You</strong> : l.sample ? <strong>{l.sellerName}<span className="mk-sample">Sample</span></strong> : <Link to={`/app/people/${l.sellerId}`} onClick={onClose}>{l.sellerName}</Link>}</span>
       </div>
       {!l.mine && l.status === "active" && !reporting && (

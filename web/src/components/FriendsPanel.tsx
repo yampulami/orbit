@@ -63,7 +63,7 @@ export default function FriendsPanel() {
         <StackedList
           title="Your friends"
           subtitle={`${friends.length} ${friends.length === 1 ? "friend" : "friends"}`}
-          people={friends.map((f) => ({ name: f.name }))}
+          people={friends.map((f) => ({ name: f.name, id: f.id }))}
           items={friends}
           getKey={(f) => f.id}
           itemText={(f) => `${f.name} ${f.username ?? ""}`}

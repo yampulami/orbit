@@ -2,6 +2,8 @@ import AlumBadge from "./AlumBadge";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import PersonName from "./PersonName";
 import Avatar from "./Avatar";
+import { useAuth } from "../lib/auth";
+import { loadProfile } from "../lib/profile";
 import { AttachButton, AttachPreview, useAttachment } from "./Attach";
 import EmojiButton from "./EmojiButton";
 import RichText from "./RichText";
@@ -16,14 +18,6 @@ import { useVerified } from "../lib/verified";
 import SafetyMenu from "./SafetyMenu";
 import { ago } from "../lib/dayWords";
 
-/** A round avatar painted with a gradient taken from the name, so everyone keeps their own colours. */
-const paint = (name: string) => {
-  let h = 0;
-  for (const ch of name.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const a = [12, 32, 150, 185, 212, 345][h % 6];
-  return `hsl(${a} 42% 36%)`;
-};
-const Face = ({ name, size = 40 }: { name: string; size?: number }) => <i className="ct-av" aria-hidden="true" style={{ width: size, height: size, background: paint(name) }} />;
 
 type Props = {
   /** The post these comments are on (so a report can point at it). */
@@ -41,6 +35,7 @@ type Props = {
 export default function CommentThread({ postId, comments, onComment, onReply }: Props) {
   const isVerified = useVerified();
   const reduce = useReducedMotion();
+  const myId = useAuth().session?.user.id;
   const [focusId, setFocusId] = useState<string | null>(null);
   const [text, setText] = useState("");
   const att = useAttachment();
@@ -92,7 +87,7 @@ export default function CommentThread({ postId, comments, onComment, onReply }: 
 
   const composer = (
     <form className="ct-compose" onSubmit={submit}>
-      <Face name="You" />
+      <Avatar name={(myId && loadProfile(myId)?.name) || "You"} id={myId} size={40} className="ct-av" />
       <div className="ct-box">
         <textarea ref={commentInput} rows={2} aria-label={focus ? `Reply to ${focus.author_name}` : "Write a reply"} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void submit(e as unknown as FormEvent); } else if (e.key === "Escape") { e.currentTarget.blur(); } }} placeholder={focus ? `Reply to ${focus.author_name}…` : "Write a reply"} />
         <EmojiButton value={text} onChange={setText} inputRef={commentInput} max={500} />

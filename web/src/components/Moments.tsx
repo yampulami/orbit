@@ -92,7 +92,7 @@ export function MomentCard({ m, row = false }: { m: Moment; /** A compact line i
       <h3>{headline(m)}</h3>
       <p className="moment-when"><b>{whenLabel(m)}</b> <span>· {lengthLabel(m)}</span>{m.event?.place && <span className="moment-place"><MapPin size={12} aria-hidden="true" /> {m.event.place}</span>}</p>
       <div className="moment-who">
-        <AvatarStack people={m.people.map((p) => ({ name: p.name }))} max={4} size={24} />
+        <AvatarStack people={m.people} links={false} max={4} size={24} />
         <small>{m.why.slice(0, 2).join(" · ")}</small>
       </div>
 

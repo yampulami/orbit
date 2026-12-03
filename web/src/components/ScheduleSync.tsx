@@ -175,7 +175,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
         <StackedList
           title={title}
           subtitle={picked.length ? `with ${picked.map((id) => friends.find((f) => f.id === id)?.name.split(" ")[0]).filter(Boolean).slice(0, 3).join(", ")}${picked.length > 3 ? ` +${picked.length - 3}` : ""}` : "just you · pick friends"}
-          people={chosen.map((f) => ({ name: f.name }))}
+          people={chosen.map((f) => ({ name: f.name, id: f.id }))}
           items={friends}
           getKey={(f) => f.id}
           itemText={(f) => `${f.name} ${f.username ?? ""}`}
