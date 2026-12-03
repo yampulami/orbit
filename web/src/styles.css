@@ -6508,3 +6508,12 @@ button.cp-alumni{border:0;background:none;padding:0;font:inherit;font-weight:600
 .faces .av.face{margin-left:-7px;border:2px solid var(--bg)}
 .faces .av.face:first-child{margin-left:0}
 .mk-who>.av{flex:none}
+
+/* roommates: the house chat sits with the other house actions, with the last thing said beside it */
+.rm-doors{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.rm-doors .btn{display:inline-flex;align-items:center;gap:8px}
+.rm-last{flex:1 1 200px;min-width:0;margin:0;font-size:var(--t-meta);color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rm-last strong{color:var(--ink);font-weight:600}
+
+/* a chat with little in it: the header and actions stay together at the top, the messages take the free room */
+@media (min-width:901px){.chats .convo:has(>.bubbles){display:flex;flex-direction:column}.chats .convo:has(>.bubbles)>.bubbles{flex:1}}
