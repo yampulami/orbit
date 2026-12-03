@@ -8,9 +8,10 @@ export type StackPerson = { name: string; /** Their profile id, when they have o
 
 /** Overlapping round faces with "+N" for the rest. Point at the stack and the faces spread apart; point at a face and it lifts, with its name in a pill above.
  *  A face with a profile id takes you to that person's profile when you click it. People who are online get a small green dot. */
-export default function AvatarStack({ names = [], people, max = 4, size = 28, online = [], label, expandable = false }: {
+export default function AvatarStack({ names = [], people, max = 4, size = 28, online = [], label, expandable = false, links = true }: {
   names?: string[]; people?: StackPerson[]; max?: number; size?: number; online?: string[]; label?: string;
   /** Tapping the +N bubble opens the whole row, and a dash closes it again. */ expandable?: boolean;
+  /** Off where the stack sits inside something already clickable: the pictures show, the faces are not links. */ links?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const myId = useAuth().session?.user.id;
@@ -29,7 +30,7 @@ export default function AvatarStack({ names = [], people, max = 4, size = 28, on
             {on.has(p.name) && <span className="avs-on" aria-hidden="true" />}
           </>
         );
-        return p.id
+        return p.id && links
           ? <Link key={p.name + i} to={p.id === myId ? "/app/profile" : `/app/people/${p.id}`} className={cls + " avs-link"} data-name={p.name} style={style} aria-label={`${p.name}, open profile`}>{inner}</Link>
           : <i key={p.name + i} className={cls} data-name={p.name} style={style}>{inner}</i>;
       })}

@@ -190,7 +190,7 @@ export default function Groups() {
         ) : group && (
           <div className="convo card">
             <div className="convo-head">
-              <div><h2><span className="thread-mark big" aria-hidden="true"><ClubGlyph icon={group.icon} name={group.name} /></span>{group.name}</h2><div className="convo-people"><AvatarStack people={group.members.filter((m) => m !== YOU).map((m) => ({ name: m, id: friendIds.get(m) }))} max={5} size={30} expandable /><span className="muted">{group.members.length} {group.members.length === 1 ? "person" : "people"}</span></div></div>
+              <div><h2><span className="thread-mark big" aria-hidden="true"><ClubGlyph icon={group.icon} name={group.name} /></span>{group.name}</h2><div className="convo-people"><AvatarStack people={group.members.filter((m) => m !== YOU).map((m) => ({ name: m, id: group.ids?.[m] ?? friendIds.get(m) }))} max={5} size={30} expandable /><span className="muted">{group.members.length} {group.members.length === 1 ? "person" : "people"}</span></div></div>
               <button type="button" className="convo-fold" aria-expanded={barOpen} aria-label={barOpen ? "Hide group actions" : "Show group actions"} title={barOpen ? "Hide actions" : "Show actions"} onClick={toggleBar}><ChevronUp size={18} aria-hidden="true" className={barOpen ? "" : "flip"} /></button>
             </div>
             {barOpen && (

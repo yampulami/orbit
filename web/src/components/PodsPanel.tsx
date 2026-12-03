@@ -1,3 +1,4 @@
+import Avatar from "./Avatar";
 import { useState } from "react";
 import { CalendarPlus, Check, MapPin, MessageSquare, Plus, Shapes, Trash2 } from "lucide-react";
 import type { Org } from "../lib/campusOrgs";
@@ -5,7 +6,6 @@ import type { Meetup, Pod, useClubPods } from "../lib/clubPods";
 import DateTimeField from "./DateTimeField";
 import EmptyState from "./EmptyState";
 
-const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
 
 /** The club's pods: small groups for a shared interest inside the club. Join one and its private chat opens for you. */
 export default function PodsPanel({ org, pods, openChat }: { org: Org; pods: ReturnType<typeof useClubPods>; openChat: (channelId: string) => void }) {
@@ -50,7 +50,7 @@ export default function PodsPanel({ org, pods, openChat }: { org: Org; pods: Ret
               {p.description && <p className="muted">{p.description}</p>}
               {(p.mine || org.mine) && <PodMeetups pod={p} pods={pods} canJoin={p.mine} canModerate={org.myPerms.includes("moderate")} />}
               <div className="pod-foot">
-                <span className="faces" aria-hidden="true">{p.members.slice(0, 4).map((m) => <i key={m.id}>{initials(m.name)}</i>)}</span>
+                <span className="faces" aria-hidden="true">{p.members.slice(0, 4).map((m) => <Avatar key={m.id} name={m.name} id={m.id} size={28} className="face" />)}</span>
                 <span className="muted">{p.members.length} {p.members.length === 1 ? "member" : "members"}</span>
                 <span className="pod-actions">
                   {p.mine && p.channelId && <button type="button" className="btn" onClick={() => openChat(p.channelId!)}><MessageSquare size={14} aria-hidden="true" /> Open chat</button>}

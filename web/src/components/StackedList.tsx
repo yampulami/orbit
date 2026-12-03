@@ -52,7 +52,7 @@ export default function StackedList<T>({ title, subtitle, icon, people, items, g
       >
         <span className="sl-ic" aria-hidden="true">{icon ?? <Users size={18} />}</span>
         <span className="sl-t"><b>{title}</b>{subtitle && <small>{subtitle}</small>}</span>
-        {!open && people && people.length > 0 && <span className="sl-faces"><AvatarStack people={people.map((p) => ({ name: p.name }))} max={maxFaces} size={28} /></span>}
+        {!open && people && people.length > 0 && <span className="sl-faces"><AvatarStack people={people} links={false} max={maxFaces} size={28} /></span>}
         {open
           ? <button type="button" className="sl-x" aria-label={`Close ${title}`} tabIndex={-1} onClick={(e) => { e.stopPropagation(); setOpen(false); setQ(""); }}><X size={16} aria-hidden="true" /></button>
           : <ChevronDown size={16} className="sl-chev" aria-hidden="true" />}

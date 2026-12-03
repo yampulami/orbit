@@ -39,15 +39,16 @@ export function buildState(raw: Raw): HangState {
       .map((m) => (m.hangout_id
         ? { id: m.id, author: label(m.sender_id), hangoutId: m.hangout_id, at: m.created_at }
         : { id: m.id, author: label(m.sender_id), text: m.body, at: m.created_at }));
-    return { id: g.id, name: g.name, icon: g.icon || undefined, members, messages, code: raw.codes.find((c) => c.group_id === g.id)?.code, mine: g.created_by === raw.me };
+    return { id: g.id, name: g.name, ids: Object.fromEntries(mine.map((id) => [label(id), id])), icon: g.icon || undefined, members, messages, code: raw.codes.find((c) => c.group_id === g.id)?.code, mine: g.created_by === raw.me };
   });
 
   const hangouts = raw.hangouts.map((h) => {
     const rsvps: Record<string, Rsvp> = {};
-    raw.rsvps.filter((r) => r.hangout_id === h.id).forEach((r) => { rsvps[label(r.user_id)] = r.answer; });
+    const ids: Record<string, string> = {};
+    raw.rsvps.filter((r) => r.hangout_id === h.id).forEach((r) => { rsvps[label(r.user_id)] = r.answer; ids[label(r.user_id)] = r.user_id; });
     return {
       id: h.id, groupId: h.group_id ?? "", title: h.title, place: h.place_name, when: h.starts_at, by: label(h.created_by),
-      rsvps, canceled: !!h.canceled_at, visibility: h.visibility, len: h.duration_minutes,
+      rsvps, ids, canceled: !!h.canceled_at, visibility: h.visibility, len: h.duration_minutes,
     };
   });
   return { groups, hangouts };
@@ -118,7 +119,7 @@ export function applyHangChange(state: HangState, nameOf: (id: string) => string
     const by = nameOf(r.created_by);
     if (!r.id || by === undefined) return null;
     const before = state.hangouts.find((h) => h.id === r.id);
-    const next = { id: r.id, groupId: r.group_id ?? "", title: r.title, place: r.place_name, when: r.starts_at, by, rsvps: before?.rsvps ?? {}, canceled: !!r.canceled_at, visibility: r.visibility, len: r.duration_minutes };
+    const next = { id: r.id, groupId: r.group_id ?? "", title: r.title, place: r.place_name, when: r.starts_at, by, rsvps: before?.rsvps ?? {}, ids: before?.ids, canceled: !!r.canceled_at, visibility: r.visibility, len: r.duration_minutes };
     const list = before ? state.hangouts.map((h) => (h.id === r.id ? next : h)) : [...state.hangouts, next];
     return { ...state, hangouts: list.sort((a, b) => a.when.localeCompare(b.when)) };
   }
@@ -131,7 +132,7 @@ export function applyHangChange(state: HangState, nameOf: (id: string) => string
     if (!h || who === undefined) return null;
     const rsvps = { ...h.rsvps };
     if (e.type === "DELETE") delete rsvps[who]; else if (r.answer) rsvps[who] = r.answer; else return null;
-    return { ...state, hangouts: state.hangouts.map((x) => (x.id === h.id ? { ...x, rsvps } : x)) };
+    return { ...state, hangouts: state.hangouts.map((x) => (x.id === h.id ? { ...x, rsvps, ids: { ...x.ids, [who]: r.user_id! } } : x)) };
   }
   return null;
 }

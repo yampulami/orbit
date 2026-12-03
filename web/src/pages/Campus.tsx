@@ -257,7 +257,7 @@ function ClubRow({ o }: { o: Org }) {
         </span>
         <span className="club-meta">
           {o.status === "active"
-            ? <>{(people > 0 || !!soon) && <span className={"act " + act.level} title={act.line || undefined}><i aria-hidden="true" />{act.label}</span>}<span className="club-count"><AvatarStack names={[...o.members.map((m) => m.name), ...o.clubMembers.map((m) => m.name)].filter((n, i, l) => l.indexOf(n) === i)} max={3} size={22} />{people} {people === 1 ? "person" : "people"}</span></>
+            ? <>{(people > 0 || !!soon) && <span className={"act " + act.level} title={act.line || undefined}><i aria-hidden="true" />{act.label}</span>}<span className="club-count"><AvatarStack people={[...o.members, ...o.clubMembers].filter((m, i, l) => l.findIndex((x) => x.id === m.id) === i).map((m) => ({ name: m.name, id: m.id }))} links={false} max={3} size={22} />{people} {people === 1 ? "person" : "people"}</span></>
             : <span className={"ebadge " + (o.status === "paused" ? "no" : "wait")}>{o.status === "pending" ? "Waiting for approval" : o.status === "paused" ? "Paused" : "Not approved"}</span>}
         </span>
       </Link>
