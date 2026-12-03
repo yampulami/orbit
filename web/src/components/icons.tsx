@@ -77,3 +77,47 @@ export function MapIcon({ size = 24, strokeWidth: _s, ...props }: IconProps) {
     </svg>
   );
 }
+
+/** Megaphone. The horn lifts as if calling out and the handle swings after it. */
+export function CampusIcon({ size = 24, strokeWidth: _s, ...props }: IconProps) {
+  void _s;
+  return (
+    <svg width={size} height={size} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g className="ic-horn">
+        <path {...line} d="M3 11l18-5v12L3 14v-3z" />
+        <path className="ic-grip" {...line} d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+      </g>
+    </svg>
+  );
+}
+
+/** Shop front. The awning bounces and the door pops up. */
+export function MarketIcon({ size = 24, strokeWidth: _s, ...props }: IconProps) {
+  void _s;
+  return (
+    <svg width={size} height={size} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path {...line} d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+      <path className="ic-door" {...line} d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4" />
+      <g className="ic-awning">
+        <path {...line} d="M2 7l4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7" />
+        <path {...line} d="M2 7h20" />
+        <path {...line} d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7" />
+      </g>
+    </svg>
+  );
+}
+
+/** Sofa. The seat gives as if someone sat down and the back bounces up behind it. */
+export function SofaIcon({ size = 24, strokeWidth: _s, ...props }: IconProps) {
+  void _s;
+  return (
+    <svg width={size} height={size} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <g className="ic-sofa-back">
+        <path {...line} d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3" />
+        <path {...line} d="M12 4v9" />
+      </g>
+      <path className="ic-sofa-seat" {...line} d="M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z" />
+      <path {...line} d="M4 18v2M20 18v2" />
+    </svg>
+  );
+}

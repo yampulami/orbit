@@ -3,8 +3,8 @@ import Avatar from "./Avatar";
 import { useDisplayName } from "../lib/displayName";
 import { motion } from "framer-motion";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Check, Keyboard, LayoutGrid, LogOut, Megaphone, MoreHorizontal, Moon, PanelLeft, Sofa, SquarePen, Store, Sun } from "lucide-react";
-import { HomeIcon, MessagesIcon, PlansIcon } from "./icons";
+import { Check, Keyboard, LayoutGrid, LogOut, MoreHorizontal, Moon, PanelLeft, SquarePen, Sun } from "lucide-react";
+import { CampusIcon, HomeIcon, MarketIcon, MessagesIcon, PlansIcon, SofaIcon } from "./icons";
 import { prefetchIdle, prefetchRoute } from "../lib/prefetch";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
@@ -42,12 +42,12 @@ const base = [
   { to: "/app/feed", label: "Home", icon: HomeIcon },
   { to: "/app/chats", label: "Chats", icon: MessagesIcon },
   { to: "/app/plans", label: "Plans", icon: PlansIcon },
-  { to: "/app/campus", label: "Campus", icon: Megaphone },
+  { to: "/app/campus", label: "Campus", icon: CampusIcon },
 ];
 /** On the bar for everyone: any group of housemates can share a household, in residence or off campus. */
-const roommates = { to: "/app/roommates", label: "Roommates", icon: Sofa };
+const roommates = { to: "/app/roommates", label: "Roommates", icon: SofaIcon };
 /** Things students sell, give away or look for, on its own page: it is a place people come back to, not part of Campus. */
-const market = { to: "/app/marketplace", label: "Marketplace", icon: Store };
+const market = { to: "/app/marketplace", label: "Marketplace", icon: MarketIcon };
 /** The student's own picture is the icon for their profile. */
 function YouIcon({ size = 22 }: { size?: number; strokeWidth?: number }) {
   const { session } = useAuth();

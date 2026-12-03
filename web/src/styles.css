@@ -407,6 +407,20 @@ button.hang-went:hover{background:#fff}
 @keyframes ic-drop{0%{transform:translateY(0)}35%{transform:translateY(2px)}100%{transform:translateY(0)}}
 @keyframes ic-draw{0%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
 .navlink svg .home-house,.navlink svg .home-door{transform-origin:center bottom}
+/* campus megaphone, marketplace shop and roommates sofa */
+.navlink svg .ic-horn{transform-origin:30% 60%}
+.navlink svg .ic-grip{transform-origin:center top}
+.navlink:hover .ic-horn,.navlink.active .ic-horn{animation:ic-shout .6s var(--ease)}
+.navlink:hover .ic-grip,.navlink.active .ic-grip{animation:ic-swing .6s var(--ease)}
+.navlink:hover .ic-awning,.navlink.active .ic-awning{animation:ic-hop .6s var(--ease)}
+.navlink svg .ic-door,.navlink svg .ic-sofa-seat{transform-origin:center bottom}
+.navlink:hover .ic-door,.navlink.active .ic-door{animation:ic-rise .6s var(--ease)}
+.navlink:hover .ic-sofa-seat,.navlink.active .ic-sofa-seat{animation:ic-sit .6s var(--ease)}
+.navlink:hover .ic-sofa-back,.navlink.active .ic-sofa-back{animation:ic-hop .6s var(--ease) .08s}
+@keyframes ic-shout{0%{transform:rotate(0) scale(1)}30%{transform:rotate(-14deg) scale(1.08)}65%{transform:rotate(6deg) scale(1)}100%{transform:rotate(0) scale(1)}}
+@keyframes ic-swing{0%{transform:rotate(0)}35%{transform:rotate(18deg)}70%{transform:rotate(-9deg)}100%{transform:rotate(0)}}
+@keyframes ic-rise{0%{transform:scaleY(1)}30%{transform:scaleY(.4)}70%{transform:scaleY(1.15)}100%{transform:scaleY(1)}}
+@keyframes ic-sit{0%{transform:scale(1,1)}30%{transform:scale(1.08,.84)}65%{transform:scale(.97,1.05)}100%{transform:scale(1,1)}}
 
 /* themed picker (replaces the native select list) */
 .picker{position:relative}
