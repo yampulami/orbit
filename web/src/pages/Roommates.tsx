@@ -1,7 +1,8 @@
 import { siteUrl } from "../lib/siteUrl";
 import { useEffect, useState, type FormEvent } from "react";
-import { useLocation } from "react-router-dom";
-import { CalendarClock, Copy } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { CalendarClock, Copy, MessagesSquare } from "lucide-react";
+import { previewOf } from "../lib/media";
 import { hangActions, hangLive, useHang, YOU } from "../lib/hangouts";
 import { notice } from "../lib/notice";
 import { money, netBalances, roomActions, useSpace, useSpaceReady, workload } from "../lib/roommates";
@@ -29,7 +30,10 @@ export default function Roommates() {
   const space = useSpace();
   const ready = useSpaceReady();
   const { groups } = useHang();
-  const code = groups.find((g) => g.id === space?.groupId)?.code;
+  const house = groups.find((g) => g.id === space?.groupId); // the private group chat made along with the household
+  const code = house?.code;
+  const lastSaid = house ? [...house.messages].reverse().find((m) => m.text) : undefined;
+  const nav = useNavigate();
   const [joinCode, setJoinCode] = useState("");
   const [joining, setJoining] = useState(false);
   const loc = useLocation();
@@ -170,10 +174,14 @@ export default function Roommates() {
         )
       )}
 
-      {space.groupId && hangLive && (
+      {house && (
         <div className="rm-sync">
-          <button type="button" className="btn" aria-expanded={syncing} onClick={() => setSyncing((v) => !v)}><CalendarClock size={18} aria-hidden="true" />Find a time for the house</button>
-          {syncing && <div className="plan-form"><GroupSync groupId={space.groupId} title="When are we all free?" /></div>}
+          <div className="rm-doors">
+            <button type="button" className="btn" onClick={() => nav("/app/chats?tab=groups", { state: { group: house.id } })}><MessagesSquare size={18} aria-hidden="true" />House chat</button>
+            {hangLive && <button type="button" className="btn" aria-expanded={syncing} onClick={() => setSyncing((v) => !v)}><CalendarClock size={18} aria-hidden="true" />Find a time for the house</button>}
+            {lastSaid?.text && <p className="rm-last"><strong>{lastSaid.author === YOU ? "You" : lastSaid.author.split(" ")[0]}:</strong> {previewOf(lastSaid.text)}</p>}
+          </div>
+          {syncing && hangLive && <div className="plan-form"><GroupSync groupId={house.id} title="When are we all free?" /></div>}
         </div>
       )}
 

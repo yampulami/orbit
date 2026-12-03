@@ -5,7 +5,7 @@ import { AttachButton, AttachPreview, useAttachment } from "../components/Attach
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, CalendarPlus, ChevronUp, Clock, Copy, KeyRound, MoreHorizontal, Plus, Send, UserPlus, Users } from "lucide-react";
+import { ArrowLeft, CalendarPlus, ChevronUp, Clock, Copy, House, KeyRound, MoreHorizontal, Plus, Send, UserPlus, Users } from "lucide-react";
 import ConfirmButton from "../components/ConfirmButton";
 import GroupSync from "../components/GroupSync";
 import { GroupMoment } from "../components/Moments";
@@ -24,6 +24,7 @@ import { threadKeys } from "../lib/threadKeys";
 import { notice } from "../lib/notice";
 import { useMapPlaces } from "../lib/mapPlaces";
 import { enter, slide } from "../lib/motion";
+import { useSpace } from "../lib/roommates";
 
 export default function Groups() {
   // the row of group actions can be folded away to give the chat room; the choice is remembered on this device
@@ -33,6 +34,7 @@ export default function Groups() {
   const status = useHangStatus();
   const loc = useLocation();
   const nav = useNavigate();
+  const household = useSpace()?.groupId; // that group gets a way back to its chores and bills
   const { live: campusPlaces } = useMapPlaces();
   const phone = useIsPhone();
   const [paneOpen, setPaneOpen] = useState(false); // phone: false shows the list of groups, true shows one group full screen
@@ -198,6 +200,7 @@ export default function Groups() {
                 <button type="button" className="btn" onClick={() => { setAdding((v) => !v); setPlanning(false); setSyncing(false); setIconing(false); setError(""); }} aria-expanded={adding}><UserPlus size={16} aria-hidden="true" />{hangLive ? "Add people" : "Add friends"}</button>
                 <button type="button" className="btn" onClick={() => { setPlanning((v) => !v); setAdding(false); setSyncing(false); setError(""); }} aria-expanded={planning}><CalendarPlus size={16} aria-hidden="true" />Plan a hangout</button>
                 <button type="button" className="btn" onClick={() => { setSyncing((v) => !v); setAdding(false); setPlanning(false); setError(""); }} aria-expanded={syncing}><Clock size={16} aria-hidden="true" />Find a free time</button>
+                {group.id === household && <button type="button" className="btn" onClick={() => nav("/app/roommates")}><House size={16} aria-hidden="true" />Chores and bills</button>}
                 <details className="convo-more">
                   <summary aria-label="More options"><MoreHorizontal size={20} aria-hidden="true" /></summary>
                   <div className="convo-menu">
