@@ -181,6 +181,8 @@ const sync = (what: string, job: () => PromiseLike<{ error: { message: string } 
 };
 const gid = () => state.space?.groupId ?? "";
 const userOf = (name: string) => (name === YOU ? who : ids[name]) ?? null;
+/** The profile behind a name on the household screens, for their picture. Unknown in the demo, which has no accounts. */
+export const profileIdOf = (name: string): string | undefined => userOf(name) ?? undefined;
 const table = (name: string) => supabase!.from(name);
 const TABLES: Record<Kind, string> = { tasks: "household_tasks", groceries: "household_groceries", expenses: "household_expenses", notes: "household_notes", payments: "household_payments" };
 const idList = (names: string[]) => names.map(userOf).filter((x): x is string => !!x);
