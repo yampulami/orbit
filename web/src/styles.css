@@ -6270,8 +6270,12 @@ p,li{text-wrap:pretty}
 /* phone fixes from the Campus critique: the People drawer is solid, the Events page cannot be wider than the screen, the chat Send button stays inside */
 .campus-main,.cevents,.clubs{grid-template-columns:minmax(0,1fr)}
 .cevents>*,.campus-main>*{min-width:0;max-width:100%}
-@media (max-width:700px){
+/* the People drawer covers the window up to 900px: it needs a solid face, and the page must not keep the entrance transform, which would pin the drawer to the page instead of the window */
+.main>.club-page{animation-fill-mode:backwards}
+@media (max-width:900px){
   .cmem-panel{background:var(--surface);border-left:1px solid var(--line);padding:calc(14px + env(safe-area-inset-top)) 16px calc(88px + env(safe-area-inset-bottom)) 16px;box-shadow:-18px 0 40px -20px rgba(0,0,0,.6)}
+}
+@media (max-width:700px){
   .cc-compose{min-width:0}
   .cc-compose .btn{width:44px;min-width:44px;padding:0;justify-content:center}
 }
