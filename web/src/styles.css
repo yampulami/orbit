@@ -593,12 +593,12 @@ input[type=datetime-local]{accent-color:var(--accent);min-height:44px}
 .rm-fair-name{display:flex;align-items:center;gap:8px;min-width:0}
 .rm-bar-track{display:flex;height:16px;border-radius:999px;background:var(--panel);overflow:hidden}
 .rm-bar-done{background:var(--accent);transition:width .4s var(--ease)}
-.rm-bar-open{background:repeating-linear-gradient(45deg,var(--lav) 0 6px,transparent 6px 12px);transition:width .4s var(--ease)}
+.rm-bar-open{background:color-mix(in srgb,var(--ink-soft) 45%,transparent);transition:width .4s var(--ease)}
 .rm-fair-num{font-size:.82rem;color:var(--ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 .rm-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.8rem;color:var(--ink-soft)}
 .rm-legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .rm-legend i.d{background:var(--accent)}
-.rm-legend i.o{background:var(--lav)}
+.rm-legend i.o{background:color-mix(in srgb,var(--ink-soft) 45%,transparent)}
 .rm-nudge{background:var(--butter);border-radius:18px;padding:12px 16px;font-size:.9rem}
 .rm-notes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .rm-notes li{background:var(--butter);border-radius:24px;padding:16px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
@@ -4944,9 +4944,7 @@ body.chat-open .asst-fab,body.chat-open .asst-sphere{display:none}
 .rm-head+.plan-form .rm-setup-actions{display:flex;align-items:center;gap:18px}
 .rm-lbl{font-size:var(--t-micro);color:var(--ink-soft);align-self:center;margin-right:2px}
 .rm-bar-track{border-radius:4px;height:12px}
-.rm-bar-open{background:repeating-linear-gradient(45deg,var(--ink-soft) 0 2px,transparent 2px 7px);opacity:.5}
 .rm-legend i{border-radius:2px}
-.rm-legend i.o{background:repeating-linear-gradient(45deg,var(--ink-soft) 0 2px,transparent 2px 5px)}
 .rm-nudge{background:none;border:0;border-left:1px solid var(--accent);border-radius:0;padding:2px 0 2px 12px}
 .rm-notes{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 .rm-notes textarea{font-size:var(--t-ui);border-radius:8px}
