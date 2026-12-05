@@ -10,11 +10,13 @@
 // Optional:
 //   AI_MODELS      a JSON array that replaces the list of models below, since services rename and retire models:
 //                  [{"id":"fast","label":"Fast","provider":"groq","model":"llama-3.1-8b-instant","note":"quick answers","paid":false}]
-//   AI_ALLOW_PAID  set to 1 to let students pick models marked "paid": true (they cost money per use). Off by default.
+//   AI_ALLOW_PAID  set to 1 to use models marked "paid": true as a backup when the free ones cannot answer. Students never pick them. Off by default.
+//   AI_DAY_LIMIT   requests one student can make in a day (default 50)
+//   AI_PAID_DAILY  requests the paid backup may answer in a day for the whole app (default 200)
 //   AI_DEFAULT     the id of the model used when the student has not picked one.
 //
 // What this adds on top of passing the request along:
-//   * the student can pick a model; only ones in the list (never a free-form name) and only ones whose key is set,
+//   * the student can pick a free model; only ones in the list (never a free-form name) and only ones whose key is set,
 //   * if the chosen model is down or rate limited, the next one is tried (and the reply says which answered),
 //   * a service that fails several times in a row is skipped for a minute (a circuit breaker) so the app does not wait on it,
 //   * per-student limits kept in the database (rate_limit_hit), so they hold across restarts and across copies of this function,
@@ -22,6 +24,7 @@
 //
 // The app runs the tools (it already has the student's own data and permissions); this function only talks to the model.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { defaultModels, pickable, restKey, routingFor, tryNext, tryOrder, type ModelDef } from "../_shared/aiRoute.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const cors = {
@@ -40,13 +43,7 @@ const PROVIDERS: Record<string, Provider> = {
 // The old way (AI_BASE_URL with AI_API_KEY) keeps working: it becomes the "groq" entry's address.
 if (env("AI_BASE_URL")) PROVIDERS.groq.base = env("AI_BASE_URL").replace(/\/$/, "");
 
-type ModelDef = { id: string; label: string; provider: string; model: string; note?: string; paid?: boolean };
-const DEFAULT_MODELS: ModelDef[] = [
-  { id: "groq-llama-70b", label: "Llama 3.3 70B (Groq)", provider: "groq", model: env("AI_MODEL") || "llama-3.3-70b-versatile", note: "Best all-rounder" },
-  { id: "groq-llama-8b", label: "Llama 3.1 8B (Groq)", provider: "groq", model: "llama-3.1-8b-instant", note: "Fastest, simpler answers" },
-  { id: "cerebras-gpt-oss", label: "GPT-OSS 120B (Cerebras)", provider: "cerebras", model: "gpt-oss-120b", note: "Strong reasoning, very fast" },
-  { id: "openrouter-free", label: "Llama 3.3 70B (OpenRouter, free)", provider: "openrouter", model: "meta-llama/llama-3.3-70b-instruct:free", note: "Free, limited per day" },
-];
+const DEFAULT_MODELS = defaultModels(env("AI_MODEL"));
 function loadModels(): ModelDef[] {
   try {
     const custom = JSON.parse(env("AI_MODELS") || "null");
@@ -54,6 +51,7 @@ function loadModels(): ModelDef[] {
   } catch { /* fall back to the built-in list */ }
   return DEFAULT_MODELS;
 }
+const limit = (k: string, d: number) => { const n = Number(env(k)); return Number.isInteger(n) && n > 0 ? n : d; };
 const available = () => loadModels().filter((m) => PROVIDERS[m.provider]?.key && (!m.paid || env("AI_ALLOW_PAID") === "1"));
 
 // Circuit breaker, per service: three failures in a row and it is skipped for a minute. (Per copy of the function; that is enough to stop piling on.)
@@ -85,14 +83,14 @@ async function callModel(m: ModelDef, payload: { messages: unknown[]; tools: unk
     res = await fetch(`${p.base}/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${p.key}` },
-      body: JSON.stringify({ model: m.model, messages: payload.messages, ...(payload.tools.length ? { tools: payload.tools, tool_choice: "auto" } : {}), temperature: 0.4, max_tokens: 2500 }),
+      body: JSON.stringify({ model: m.model, ...routingFor(m), messages: payload.messages, ...(payload.tools.length ? { tools: payload.tools, tool_choice: "auto" } : {}), temperature: 0.4, max_tokens: 2500 }),
       signal: AbortSignal.timeout(25_000),
     });
   } catch (e) { return { ok: false, status: 0, detail: String(e).slice(0, 200), retry: true }; }
   if (!res.ok) {
     const detail = (await res.text().catch(() => "")).slice(0, 400);
-    // Rate limits, outages and a retired model name are worth trying the next model for; a rejected key is too (that service is no use right now).
-    return { ok: false, status: res.status, detail, retry: res.status === 429 || res.status >= 500 || res.status === 404 || res.status === 401 || res.status === 403 || res.status === 400 };
+    // Rate limits, outages, a retired model name, a rejected key and used-up credit are all worth trying the next model for.
+    return { ok: false, status: res.status, detail, retry: tryNext(res.status) };
   }
   const data = await res.json().catch(() => null);
   const message = data?.choices?.[0]?.message;
@@ -115,18 +113,20 @@ Deno.serve(async (req) => {
   let body: { messages?: unknown; tools?: unknown; context?: Record<string, string>; model?: string; action?: string };
   try { body = await req.json(); } catch { return reply({ error: "bad_request" }, 400); }
 
-  // The list of models a student may pick from (no keys, no addresses).
+  // The list of models a student may pick from (no keys, no addresses). The paid backup is not on it.
   if (body.action === "models") {
-    const def = models.find((m) => m.id === env("AI_DEFAULT"))?.id ?? models[0].id;
-    return reply({ models: models.map((m) => ({ id: m.id, label: m.label, note: m.note ?? "", paid: !!m.paid, up: !open(m.provider) })), default: def });
+    const free = pickable(models);
+    const def = free.find((m) => m.id === env("AI_DEFAULT"))?.id ?? free[0]?.id;
+    return reply({ models: free.map((m) => ({ id: m.id, label: m.label, note: m.note ?? "", paid: false, up: !open(restKey(m)) })), default: def });
   }
 
-  // Limits that hold across restarts: 30 questions in 10 minutes and 300 a day per student. (If the counter is unavailable, the request goes on.)
+  // Limits that hold across restarts: 30 requests in 10 minutes and AI_DAY_LIMIT (50) a day per student. (If the counter is unavailable, the request goes on
+  // to the free models; the paid backup has its own check below and stays shut.)
   const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
   const short = await admin.rpc("rate_limit_hit", { p_key: "ai:" + who.user.id, p_max: 30, p_window_seconds: 600 });
   if (short.data === false) return reply({ error: "slow_down" }, 429);
-  const day = await admin.rpc("rate_limit_hit", { p_key: "ai-day:" + who.user.id, p_max: 300, p_window_seconds: 86400 });
-  if (day.data === false) return reply({ error: "slow_down" }, 429);
+  const day = await admin.rpc("rate_limit_hit", { p_key: "ai-day:" + who.user.id, p_max: limit("AI_DAY_LIMIT", 50), p_window_seconds: 86400 });
+  if (day.data === false) return reply({ error: "day_limit" }, 429);
 
   const raw = Array.isArray(body.messages) ? body.messages.slice(-30) : [];
   if (raw.length === 0) return reply({ error: "bad_request" }, 400);
@@ -141,28 +141,34 @@ Deno.serve(async (req) => {
   const tools = Array.isArray(body.tools) ? body.tools.slice(0, 40) : [];
   const payload = { messages: [{ role: "system", content: system(body.context ?? {}) }, ...messages], tools };
 
-  // The chosen model first (only if it is in the list), then the others in order. Services that are tripped are skipped unless nothing else is left.
-  const wanted = typeof body.model === "string" ? models.find((m) => m.id === body.model) : undefined;
-  const first = wanted ?? models.find((m) => m.id === env("AI_DEFAULT")) ?? models[0];
-  const order = [first, ...models.filter((m) => m.id !== first.id)];
-  const live = order.filter((m) => !open(m.provider));
-  const tryList = (live.length ? live : order).slice(0, 3);
+  // The student's free choice first, then the other free ones, then the paid backup. Services that are resting are skipped unless nothing else is left.
+  const wanted = typeof body.model === "string" ? body.model : undefined;
+  const tryList = tryOrder(models, wanted, env("AI_DEFAULT"), open);
+  if (tryList.length === 0) return reply({ error: "busy" }, 429);
+  const first = tryList[0];
 
   let last: Outcome | null = null;
+  const started = Date.now();
   for (const m of tryList) {
+    if (last && Date.now() - started > 27_000) break; // the app gives up at 30 seconds, so a later answer would be paid for and never seen
+    if (m.paid) {
+      // The whole app's daily ceiling on paid answers. Only a clear yes spends money.
+      const room = await admin.rpc("rate_limit_hit", { p_key: "ai-paid-all", p_max: limit("AI_PAID_DAILY", 200), p_window_seconds: 86400 });
+      if (room.data !== true) { last ??= { ok: false, status: 429, detail: "paid ceiling", retry: false }; break; }
+    }
     const t0 = Date.now();
     const out = await callModel(m, payload);
     console.log(JSON.stringify({ at: "assistant", model: m.id, ok: out.ok, status: out.ok ? 200 : out.status, ms: Date.now() - t0, tokens: out.ok ? out.usage : undefined, fellBack: m.id !== first.id }));
     if (out.ok) {
-      worked(m.provider);
+      worked(restKey(m));
       const msg = out.message as { content?: string | null; tool_calls?: unknown };
       return reply({ message: { role: "assistant", content: msg.content ?? null, tool_calls: msg.tool_calls ?? undefined }, model: { id: m.id, label: m.label, fellBack: m.id !== first.id } });
     }
-    failed(m.provider);
+    failed(restKey(m));
     last = out;
     if (!out.retry) break;
   }
   const l = last as Extract<Outcome, { ok: false }> | null;
-  if (l?.status === 429) return reply({ error: "busy" }, 429);
+  if (l?.status === 429 || l?.status === 402) return reply({ error: "busy" }, 429);
   return reply({ error: l?.status === 0 ? "unreachable" : "model_error", status: l?.status ?? 0, detail: l?.detail ?? "" }, 502);
 });
