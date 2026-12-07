@@ -17,15 +17,26 @@ type Mark = "pending" | "yes" | "no";
 type Block = { id: string; kind: "hangout" | "reminder" | "class" | "event" | "group"; title: string; place?: string; start: number; len: number; mark?: Mark; done?: boolean; going?: string[]; lane: number; lanes: number; /** For a group: the things happening at once, listed in one block. */ items?: Block[] };
 type Chip = { id: string; kind: "chore" | "reminder" | "event"; title: string; done: boolean; hint?: string };
 
-/** Side-by-side lanes for events that overlap in time, so none hides another. */
+/** Events that overlap in time are stacked like shingles: each later one sits a little to the right of the one before and the first keeps the whole column, so every title has room to read. */
+const LANE_STEP = 24;
+/** Minutes between two overlapping starts that leaves the earlier title uncovered (about three lines of text). */
+const SHINGLE_GAP = 45;
+
+/** Lanes for events that overlap in time, so none hides another. */
 function layout(list: Omit<Block, "lane" | "lanes">[]): Block[] {
   const sorted = [...list].sort((a, b) => a.start - b.start || b.len - a.len);
   const out: Block[] = [];
   let cluster: Block[] = [], clusterEnd = -1;
   const close = () => {
     const n = Math.max(1, ...cluster.map((b) => b.lane + 1));
-    if (n >= 3) {
-      // Three or more at once cannot sit side by side in a narrow column and still be read, so they become one block that lists them.
+    // Two that overlap are stacked like shingles, but only when the earlier one starts well before the later one, so its title is not covered.
+    let gap = Infinity;
+    for (let i = 0; i < cluster.length; i++) for (let j = i + 1; j < cluster.length; j++) {
+      const p = cluster[i], q = cluster[j];
+      if (p.start < q.start + q.len && q.start < p.start + p.len) gap = Math.min(gap, Math.abs(p.start - q.start));
+    }
+    if (n >= 3 || gap < SHINGLE_GAP) {
+      // Three or more at once, or two that start together, cannot be read side by side in a narrow column, so they become one block that lists them.
       const begin = Math.min(...cluster.map((b) => b.start)), end = Math.max(...cluster.map((b) => b.start + b.len));
       const items = [...cluster].sort((a, b) => a.start - b.start).map((b) => ({ ...b, lane: 0, lanes: 1 }));
       out.push({ id: `group-${cluster[0].id}`, kind: "group", title: `${cluster.length} at the same time`, start: begin, len: end - begin, lane: 0, lanes: 1, items, mark: items.some((b) => b.mark === "pending") ? "pending" : undefined });
@@ -191,8 +202,8 @@ export default function WeekBoard({ day, onDay }: { day: string | null; onDay: (
                       );
                     }
                     return (
-                      <button key={b.id} type="button" className={`wb-ev ${b.kind}` + (b.mark ? ` m-${b.mark}` : "") + (b.done ? " done" : "") + (compact ? " compact" : "") + (b.lanes >= 3 ? " tight" : "")}
-                        style={{ top, height: h, ["--h" as string]: `${h}px`, left: `calc(${(b.lane / b.lanes) * 100}% + 3px)`, width: `calc(${100 / b.lanes}% - 6px)` }}
+                      <button key={b.id} type="button" className={`wb-ev ${b.kind}` + (b.mark ? ` m-${b.mark}` : "") + (b.done ? " done" : "") + (compact ? " compact" : "") + (b.lanes >= 3 ? " tight" : "") + (b.lane > 0 ? " over" : "")}
+                        style={{ top, height: h, ["--h" as string]: `${h}px`, left: `calc(${b.lane * LANE_STEP}% + 3px)`, width: `calc(${100 - b.lane * LANE_STEP}% - 6px)`, zIndex: b.lane + 1 }}
                         onClick={() => onDay(k)}
                         title={`${b.title}, ${clock(b.start)}${b.place ? `, ${b.place}` : ""}`}>
                         <strong>{b.title}</strong>
