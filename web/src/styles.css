@@ -6564,3 +6564,13 @@ button.cp-alumni{border:0;background:none;padding:0;font:inherit;font-weight:600
 .mc-send:active:not(:disabled){transform:scale(.92)}
 .mc-send:disabled{cursor:default}
 @media (prefers-reduced-motion:reduce){.mc,.rb-side,.mc-mic[data-on],.mc-wave i,.rb[data-light=listen] .rb-side{transition:none;animation:none}}
+/* Overlapping events overlap a little, like shingles; a thin ring in the page colour keeps their edges apart. */
+.wb-ev.over{box-shadow:0 0 0 2px var(--bg),0 6px 14px -8px rgba(16,20,18,.45)}
+.plans2 .wb-ev.over{box-shadow:inset 0 0 0 1px var(--line),0 0 0 2px var(--bg)!important}
+/* A block that lists events at the same time: the time sits above each title, so the title gets the whole width and can use two lines. */
+.wb-ev.group ul{gap:5px}
+.wb-ev.group li{display:block}
+.wb-ev.group li span{display:block;font-size:.66rem;line-height:1.15}
+.wb-ev.group li strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:break-word;line-height:1.15;font-size:.74rem}
+/* The one on top must hide what is under it, even for the kinds drawn without a fill. */
+.plans2 .wb-ev.over{background:var(--panel)}
