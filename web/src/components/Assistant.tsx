@@ -27,7 +27,6 @@ import { useAuth } from "../lib/auth";
 import { answerFor, type AssistantCtx, type Reply } from "../lib/assistant";
 import { makeMsg, useChatHistory, type Msg } from "../lib/assistantChats";
 import AssistantChat from "./AssistantChat";
-import MorphOrb from "./MorphOrb";
 import OrbAvatar from "./OrbAvatar";
 
 /** Where the launcher sits, as a share of the room it can move in, so it stays put when the window changes size. */
@@ -50,10 +49,10 @@ function readPos(): Frac | null {
   } catch { return null; }
 }
 
-type Mode = "closed" | "morph" | "chat";
+type Mode = "closed" | "chat";
 
 /** The floating Orbit assistant. A small orb waits in the corner of every page and can be dragged anywhere. Tap it and the assistant grows out of the orb:
- *  the first question plays out as the morphing pill, then the conversation opens as a chat with history and a New chat button. It answers from what Orbit knows
+ *  the conversation opens as a chat with history and a New chat button. It answers from what Orbit knows
  *  (events, clubs, your classes, reminders, unread counts) and can open a page for you. Nothing you ask leaves the app. */
 export default function Assistant() {
   const [mode, setMode] = useState<Mode>("closed");
@@ -72,7 +71,6 @@ export default function Assistant() {
   const [freshId, setFreshId] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
   const timers = useRef<number[]>([]);
-  const lastReply = useRef<(Reply & { pending?: Pending }) | null>(null);
   const deciding = useRef(new Set<string>());
   const { groups, hangouts } = useHang();
   const { friends } = useFriends();
@@ -145,8 +143,7 @@ export default function Assistant() {
     if (!at && justDragged.current) return;
     const r = fab.current?.getBoundingClientRect();
     setOrigin(at ?? (r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: window.innerWidth / 2, y: 120 }));
-    // Someone who has chatted before goes straight to their chats; the pill is for the very first question.
-    setMode(history.chats.some((c) => c.messages.length > 0) ? "chat" : "morph");
+    setMode("chat");
   };
 
   // "Ask Orbit" on the Feed opens it from the middle of the page.
@@ -165,17 +162,14 @@ export default function Assistant() {
   }, []);
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
-  // Stop the page scrolling behind it; Escape closes the pill while it is waiting (the chat handles its own).
+  // Stop the page scrolling behind it (the chat handles Escape itself).
   useEffect(() => {
     if (mode === "closed") return;
     const lock = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => { if (mode === "morph" && e.key === "Escape" && document.querySelector('.mo-root[data-phase="idle"]')) close(); };
-    window.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = lock; window.removeEventListener("keydown", onKey); };
-  }, [mode, close]);
+    return () => { document.body.style.overflow = lock; };
+  }, [mode]);
 
-  /* ── the first question, in the morphing pill ── */
   /** The assistant's own answer: the AI when it is switched on (with Orbit's data as tools), otherwise the built-in rules. */
   const think = async (history: Msg[], q: string): Promise<AiTurn> => {
     const nowD = new Date();
@@ -198,24 +192,6 @@ export default function Assistant() {
       return { text: why + r.text, go: r.go, goLabel: r.goLabel };
     } finally { setStep(""); }
   };
-  const ask = async (q: string) => {
-    const t = await think([], q);
-    lastReply.current = t;
-    return t.text;
-  };
-  // Once the answer has settled, give it a moment to be read, then open the conversation around it.
-  const answered = (q: string, a: string) => {
-    if (!q) return;
-    const r = lastReply.current;
-    const t = window.setTimeout(() => {
-      if (!document.querySelector('.mo-root[data-phase="answered"]')) return; // they went back to the pill
-      const id = history.startWith(q, a, { ...(r?.go ? { go: r.go, goLabel: r.goLabel } : {}), ...(r?.pending ? { pending: r.pending } : {}) });
-      setActiveId(id);
-      setMode("chat");
-    }, calm ? 600 : 1500);
-    timers.current.push(t);
-  };
-
   /* ── the conversation ── */
   const send = (text: string) => {
     let id = activeId;
@@ -348,16 +324,9 @@ export default function Assistant() {
               initial={{ clipPath: circle(size() / 2) }}
               animate={{ clipPath: circle(radius), transition: reveal }}
               exit={{ clipPath: circle(size() / 2), opacity: 0, transition: calm ? { duration: 0 } : { duration: 0.42, ease: [0.5, 0, 0.75, 0] } }}
-              onMouseDown={(e) => { if ((e.target as HTMLElement).classList.contains("mo-bg") && document.querySelector('.mo-root[data-phase="idle"]')) close(); }}
             >
               <div className="asst-scrim" aria-hidden="true" />
               <AnimatePresence>
-                {mode === "morph" && (
-                  <motion.div key="morph" className="asst-stage" exit={{ opacity: 0, scale: 1.06, filter: "blur(6px)", transition: { duration: calm ? 0 : 0.35 } }}>
-                    <MorphOrb onSubmit={ask} onAnswered={answered} />
-                    <button type="button" className="asst-x" aria-label="Close the assistant" onClick={close}><X size={20} aria-hidden="true" /></button>
-                  </motion.div>
-                )}
                 {mode === "chat" && (
                   <motion.div
                     key="chat"

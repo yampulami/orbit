@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import AiModelPicker from "./AiModelPicker";
+import MascotComposer, { Robot } from "./AssistantMascot";
 import { ArrowRight, ArrowUp, Menu, Plus, Trash2, X } from "lucide-react";
 import { groupChats, NEW_TITLE, type Chat, type Msg } from "../lib/assistantChats";
 import Orb from "./Orb";
 import { ThinkingOrb, type OrbState } from "thinking-orbs";
+import { AnimatePresence, motion } from "framer-motion";
 
 /** Which animation says what the assistant is doing: looking things up, getting something ready, or just thinking. */
 const orbFor = (step?: string): OrbState => (!step ? "solving" : /event|club|people|feed|notification|inbox/i.test(step) ? "searching" : /schedule|reminder|group/i.test(step) ? "listening" : "composing");
@@ -63,14 +64,6 @@ export default function AssistantChat({ chats, activeId, freshId, thinking, step
   useLayoutEffect(toEnd, [messages.length, thinking, activeId]);
   useEffect(() => { field.current?.focus({ preventScroll: true }); }, [activeId]);
   useEffect(() => { setConfirmClear(false); }, [chats.length]);
-  // The composer grows with what is typed, up to a few lines.
-  useLayoutEffect(() => {
-    const el = field.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = Math.min(el.scrollHeight, 132) + "px";
-  }, [draft]);
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -127,7 +120,6 @@ export default function AssistantChat({ chats, activeId, freshId, thinking, step
         <header className="ac-head">
           <button type="button" className="ac-icon ac-menu" aria-label="Show chat history" onClick={() => setDrawer(true)}><Menu size={18} aria-hidden="true" /></button>
           <span className="ac-head-t">{active && active.title !== NEW_TITLE ? active.title : "Orbit assistant"}</span>
-          <AiModelPicker />
           <button type="button" className="ac-icon" aria-label="New chat" title="New chat" onClick={onNew}><Plus size={18} aria-hidden="true" /></button>
           <button type="button" className="ac-icon" aria-label="Close the assistant" title="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button>
         </header>
@@ -135,7 +127,13 @@ export default function AssistantChat({ chats, activeId, freshId, thinking, step
         <div className="ac-scroll" ref={scroller}>
           {messages.length === 0 ? (
             <div className="ac-empty">
-              <ThinkingOrb state="breathing" size={64} />
+              <AnimatePresence>
+                {!draft && !thinking && (
+                  <motion.div key="hello" className="ac-hello" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.2 } }}>
+                    <Robot emotion="reading" />
+                  </motion.div>
+                )}
+              </AnimatePresence>
               <h2>How can I help?</h2>
               <p>Ask about tonight, a club, your classes or your reminders. I can also take you to a page.</p>
               <div className="ac-chips">
@@ -174,19 +172,7 @@ export default function AssistantChat({ chats, activeId, freshId, thinking, step
           )}
         </div>
 
-        <form className="ac-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-          <textarea
-            ref={field}
-            rows={1}
-            value={draft}
-            maxLength={300}
-            placeholder="Ask Orbit anything"
-            aria-label="Message Orbit"
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
-          />
-          <button type="submit" className="ac-send" aria-label="Send" data-ready={draft.trim() && !thinking ? "" : undefined} disabled={!draft.trim() || thinking}><ArrowUp size={18} aria-hidden="true" /></button>
-        </form>
+        <MascotComposer draft={draft} setDraft={setDraft} onSend={() => send()} thinking={thinking} field={field} showRobot={messages.length > 0} />
       </section>
     </div>
   );
