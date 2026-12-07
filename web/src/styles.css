@@ -6574,3 +6574,5 @@ button.cp-alumni{border:0;background:none;padding:0;font:inherit;font-weight:600
 .wb-ev.group li strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:break-word;line-height:1.15;font-size:.74rem}
 /* The one on top must hide what is under it, even for the kinds drawn without a fill. */
 .plans2 .wb-ev.over{background:var(--panel)}
+/* The lift shadow while a club is dragged belongs to the wrapper, so the wrapper takes the tile's rounded corners; otherwise a square box shows behind the tile. */
+.crail .rail-item{border-radius:8px}
