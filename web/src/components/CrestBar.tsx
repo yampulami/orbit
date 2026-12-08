@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { NavLink } from "react-router-dom";
 
 /**
- * The phone's bottom bar. Adapted from "Crest", a free liquid tab bar by Code and Chill (https://21st.dev/@codeandchill/components/crest-liquid-tab-bar).
+ * The phone's bottom bar (700px and narrower; tablets keep the flat bar in Shell). Adapted from "Crest", a free liquid tab bar by Code and Chill (https://21st.dev/@codeandchill/components/crest-liquid-tab-bar).
  * A body of liquid lies along the bar's bottom edge: change page and its crest runs to the new tab, pinches off a bead, and the bead floods the icon
  * from underneath. Here the page decides which tab is on (links and the More button), and the colours come from Orbit's theme (see styles.css).
  */
@@ -74,7 +74,7 @@ export default function CrestBar({ items, active }: { items: CrestItem[]; active
     bead.setAttribute("r", s.br.toFixed(2));
   }, []);
 
-  /* Measure the bar; false when nothing changed (or the bar is not on screen, as on a computer). */
+  /* Measure the bar; false when nothing changed (or the bar is not on screen, as when a chat is open). */
   const measure = useCallback(() => {
     const s = sim.current, bar = barRef.current, svg = svgRef.current;
     if (!bar || !svg) return false;
@@ -216,8 +216,8 @@ export default function CrestBar({ items, active }: { items: CrestItem[]; active
   }, []);
 
   return (
-    <nav ref={barRef} className={"tabbar" + (booted ? " boot" : "")} aria-label="Main">
-      <div className="tab-liquid" aria-hidden="true">
+    <nav ref={barRef} className={"crestbar" + (booted ? " boot" : "")} aria-label="Main">
+      <div className="crest-liquid" aria-hidden="true">
         <svg ref={svgRef} preserveAspectRatio="none" focusable="false">
           <path ref={bodyRef} d="" />
           <circle ref={beadRef} r="0" />
@@ -226,10 +226,10 @@ export default function CrestBar({ items, active }: { items: CrestItem[]; active
       {items.map((item, i) => {
         const inner = (
           <>
-            <span className="tab-ico" ref={(el) => { iconRefs.current[i] = el; }}>
-              <span className="tab-glyph" aria-hidden="true">
-                <span className="tab-line">{item.outline}</span>
-                <span className="tab-solid">{item.solid}</span>
+            <span className="ctab-ico" ref={(el) => { iconRefs.current[i] = el; }}>
+              <span className="ctab-glyph" aria-hidden="true">
+                <span className="ctab-line">{item.outline}</span>
+                <span className="ctab-solid">{item.solid}</span>
               </span>
               {item.badge}
             </span>
@@ -238,7 +238,7 @@ export default function CrestBar({ items, active }: { items: CrestItem[]; active
         );
         const shared = {
           ref: (el: HTMLElement | null) => { itemRefs.current[i] = el; },
-          className: "tab" + (active === i ? " active" : ""),
+          className: "ctab" + (active === i ? " active" : ""),
           "data-on": flooded === i ? "1" : "0",
           onClick: () => { knock(i); item.onClick?.(); },
         };
