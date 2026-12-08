@@ -21,6 +21,9 @@ type Chip = { id: string; kind: "chore" | "reminder" | "event"; title: string; d
 const LANE_STEP = 24;
 /** Minutes between two overlapping starts that leaves the earlier title uncovered (about three lines of text). */
 const SHINGLE_GAP = 45;
+/** The shortest a block is drawn (44px), in minutes. Anything starting inside that would be drawn over it, so it counts as the same time. */
+const MIN_LEN = 49;
+const endOf = (b: { start: number; len: number }) => b.start + Math.max(b.len, MIN_LEN);
 
 /** Lanes for events that overlap in time, so none hides another. */
 function layout(list: Omit<Block, "lane" | "lanes">[]): Block[] {
@@ -33,11 +36,11 @@ function layout(list: Omit<Block, "lane" | "lanes">[]): Block[] {
     let gap = Infinity;
     for (let i = 0; i < cluster.length; i++) for (let j = i + 1; j < cluster.length; j++) {
       const p = cluster[i], q = cluster[j];
-      if (p.start < q.start + q.len && q.start < p.start + p.len) gap = Math.min(gap, Math.abs(p.start - q.start));
+      if (p.start < endOf(q) && q.start < endOf(p)) gap = Math.min(gap, Math.abs(p.start - q.start));
     }
     if (n >= 3 || gap < SHINGLE_GAP) {
       // Three or more at once, or two that start together, cannot be read side by side in a narrow column, so they become one block that lists them.
-      const begin = Math.min(...cluster.map((b) => b.start)), end = Math.max(...cluster.map((b) => b.start + b.len));
+      const begin = Math.min(...cluster.map((b) => b.start)), end = Math.max(...cluster.map(endOf));
       const items = [...cluster].sort((a, b) => a.start - b.start).map((b) => ({ ...b, lane: 0, lanes: 1 }));
       out.push({ id: `group-${cluster[0].id}`, kind: "group", title: `${cluster.length} at the same time`, start: begin, len: end - begin, lane: 0, lanes: 1, items, mark: items.some((b) => b.mark === "pending") ? "pending" : undefined });
     } else { cluster.forEach((b) => { b.lanes = n; }); out.push(...cluster); }
@@ -45,10 +48,10 @@ function layout(list: Omit<Block, "lane" | "lanes">[]): Block[] {
   };
   for (const e of sorted) {
     if (cluster.length && e.start >= clusterEnd) close();
-    const taken = new Set(cluster.filter((b) => b.start + b.len > e.start).map((b) => b.lane));
+    const taken = new Set(cluster.filter((b) => endOf(b) > e.start).map((b) => b.lane));
     let lane = 0; while (taken.has(lane)) lane++;
     cluster.push({ ...e, lane, lanes: 1 });
-    clusterEnd = Math.max(clusterEnd, e.start + e.len);
+    clusterEnd = Math.max(clusterEnd, endOf(e));
   }
   close();
   return out;
@@ -192,17 +195,20 @@ export default function WeekBoard({ day, onDay }: { day: string | null; onDay: (
                     const h = Math.max(44, (b.len / 60) * ROW - 4);
                     const compact = h < 56;
                     if (b.items) {
-                      // Several things at once: one block that lists them, tall enough for every line.
-                      const gh = Math.max(h, b.items.length * 24 + 12);
+                      // Several things at once: one block that lists as many as its hours have room for and counts the rest. It does not grow past them, or it would cover what comes next.
+                      const n = b.items.length, gh = Math.max(h, 60);
+                      const roomy = n * 50 + 8 <= gh;
+                      const fit = n * 35 + 8 <= gh ? n : Math.max(1, Math.floor((gh - 24) / 35));
                       return (
-                        <button key={b.id} type="button" className={"wb-ev group" + (b.mark ? ` m-${b.mark}` : "")} style={{ top, height: gh, ["--h" as string]: `${gh}px`, left: "3px", width: "calc(100% - 6px)" }}
+                        <button key={b.id} type="button" className={"wb-ev group" + (b.mark ? ` m-${b.mark}` : "") + (roomy ? " roomy" : "")} style={{ top, height: gh, ["--h" as string]: `${gh}px`, left: "3px", width: "calc(100% - 6px)" }}
                           onClick={() => onDay(k)} aria-label={`${b.items.length} things at the same time: ${b.items.map((x) => `${x.title}, ${clock(x.start)}`).join("; ")}`}>
-                          <ul>{b.items.map((x) => <li key={x.id} className={x.mark ? `m-${x.mark}` : undefined}><span>{clock(x.start).replace(":00", "").replace(" ", "").toLowerCase()}</span><strong>{x.title}</strong></li>)}</ul>
+                          <ul>{b.items.map((x, i) => <li key={x.id} className={[x.mark ? `m-${x.mark}` : "", i >= fit ? "extra" : ""].join(" ").trim() || undefined}><span>{clock(x.start).replace(":00", "").replace(" ", "").toLowerCase()}</span><strong>{x.title}</strong></li>)}</ul>
+                          {n > fit && <span className="wb-more">+{n - fit} more</span>}
                         </button>
                       );
                     }
                     return (
-                      <button key={b.id} type="button" className={`wb-ev ${b.kind}` + (b.mark ? ` m-${b.mark}` : "") + (b.done ? " done" : "") + (compact ? " compact" : "") + (b.lanes >= 3 ? " tight" : "") + (b.lane > 0 ? " over" : "")}
+                      <button key={b.id} type="button" className={`wb-ev ${b.kind}` + (b.mark ? ` m-${b.mark}` : "") + (b.done ? " done" : "") + (compact ? " compact" : h < 100 ? " short" : "") + (b.lanes >= 3 ? " tight" : "") + (b.lane > 0 ? " over" : "")}
                         style={{ top, height: h, ["--h" as string]: `${h}px`, left: `calc(${b.lane * LANE_STEP}% + 3px)`, width: `calc(${100 - b.lane * LANE_STEP}% - 6px)`, zIndex: b.lane + 1 }}
                         onClick={() => onDay(k)}
                         title={`${b.title}, ${clock(b.start)}${b.place ? `, ${b.place}` : ""}`}>
