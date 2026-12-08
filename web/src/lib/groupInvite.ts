@@ -6,7 +6,7 @@ import { dmActions } from "./dms";
 export async function makeGroupAndInvite(opts: {
   name: string;
   friends: { id: string; name: string }[];
-  hangout?: { title: string; place: string; when: string };
+  hangout?: { title: string; place: string; when: string; len?: number };
 }): Promise<{ id: string; error?: string; invited: string[] }> {
   const id = hangActions.createGroup(opts.name, opts.friends.map((f) => f.name));
   if (!(await groupReady(id))) return { id, error: "The group did not finish being made. Try again in a moment.", invited: [] };
