@@ -1,8 +1,9 @@
 import Avatar from "./Avatar";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, SlidersHorizontal, Star } from "lucide-react";
+import { SlidersHorizontal, Star } from "lucide-react";
 import Dropdown from "./Dropdown";
+import MemberPicker from "./MemberPicker";
 import { useFriends } from "../lib/friends";
 import { hangActions } from "../lib/hangouts";
 import { useCampusEvents } from "../lib/campusEvents";
@@ -20,8 +21,8 @@ import { haptic } from "../lib/haptics";
 import { notice } from "../lib/notice";
 import { useIsStaff } from "../lib/accountKind";
 
-/** How many faces show before "All friends". */
-const FACES = 7;
+/** How many faces sit in the row; the rest are behind Add. Everyone picked always shows. */
+const FACES = 5;
 const LENGTHS = [{ m: 30, l: "30 min" }, { m: 60, l: "1 hour" }, { m: 90, l: "1.5 hours" }, { m: 120, l: "2 hours" }, { m: 180, l: "3 hours" }];
 const WINDOWS = [{ d: 1, l: "Today" }, { d: 3, l: "Next 3 days" }, { d: 7, l: "This week" }, { d: 14, l: "Next 2 weeks" }];
 const GRID_FROM = 8 * 60, GRID_TO = 22 * 60;
@@ -84,8 +85,6 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
   const [whereId, setWhereId] = useState("");
   const [picked, setPicked] = useState<string[]>(initialPicked ?? []);
   const [free, setFree] = useState<{ key: string; sharing: Person[] }>({ key: "", sharing: [] });
-  const [allFaces, setAllFaces] = useState(false);
-  const [find, setFind] = useState("");
   const [prefs, setPrefs] = useState(false);
   const [duration, setDuration] = useState(60);
   const [days, setDays] = useState(7);
@@ -171,10 +170,6 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
     return { text: next ? `free to ${short(next[0])}` : "free now", rank: 0 };
   };
   const faces = [...everyone].sort((a, b) => status(a.id).rank - status(b.id).rank);
-  const wanted = find.trim().toLowerCase();
-  const shownFaces = given || allFaces
-    ? faces.filter((f) => !wanted || f.name.toLowerCase().includes(wanted))
-    : faces.filter((f, i) => i < FACES || picked.includes(f.id));
 
   /** A campus event on at the same time, if there is one worth mentioning. */
   const eventAt = (start: Date, end: Date) => events.find((e) => e.status === "published" && !e.canceled && new Date(e.startsAt) < end && new Date(e.endsAt ?? new Date(new Date(e.startsAt).getTime() + 2 * 3600000)) > start);
@@ -294,32 +289,19 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
 
   return (
     <div className="sync fat">
-      <h3 className="fat-title">{given ? title : "Who’s coming?"}</h3>
-
       {everyone.length === 0
         ? <p className="muted fat-hint">{given ? "Nobody else is here yet." : "Add a friend first, then find a time that works for both of you."}</p>
         : (
-          <>
-            {allFaces && everyone.length > 12 && <input type="search" className="fat-find" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search friends" aria-label="Search friends" />}
-            <ul className="fat-faces" aria-label={given ? "Who is counted" : "Pick who is coming"}>
-              {shownFaces.map((f) => {
-                const on = !!given || picked.includes(f.id);
-                const inside = (
-                  <>
-                    <span className="fat-av"><Avatar name={f.name} id={f.id} size={44} />{!given && on && <i aria-hidden="true"><Check size={11} /></i>}</span>
-                    <b>{f.name.split(" ")[0]}</b>
-                    <small data-free={status(f.id).rank === 0 ? "" : undefined}>{status(f.id).text || " "}</small>
-                  </>
-                );
-                return <li key={f.id}>{given ? <span className="fat-face">{inside}</span> : <button type="button" className="fat-face" aria-pressed={on} onClick={() => toggle(f.id)}>{inside}</button>}</li>;
-              })}
-              {!given && everyone.length > FACES && (
-                <li><button type="button" className="fat-face" aria-expanded={allFaces} onClick={() => { setAllFaces((v) => !v); setFind(""); }}>
-                  <span className="fat-av fat-all">{allFaces ? "–" : `+${everyone.length - shownFaces.length}`}</span><b>{allFaces ? "Fewer" : "All"}</b><small> </small>
-                </button></li>
-              )}
-            </ul>
-          </>
+          <MemberPicker
+            label={given ? title : "Who’s coming?"}
+            people={faces}
+            directory={!given}
+            max={FACES}
+            isOn={(p) => !!given || picked.includes(p.id)}
+            locked={given ? () => true : undefined}
+            onToggle={(p) => toggle(p.id)}
+            sub={(p) => status(p.id).text}
+          />
         )}
 
       <div className="fat-bar" role="group" aria-label="Filters">
