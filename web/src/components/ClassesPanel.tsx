@@ -4,14 +4,23 @@ import { CalendarDays, ChevronDown, GraduationCap, MapPin, Plus, Trash2, Upload 
 import { parseIcs, type IcsResult, type ImportedClass } from "../lib/icsImport";
 import { googleCalendarReady, importFromGoogle, loadGoogle } from "../lib/googleCalendar";
 import { DAY_LETTERS, DAY_NAMES, WEEK_ORDER, classActions, clockLabel, useClasses } from "../lib/classes";
+import { useIsStaff } from "../lib/accountKind";
 import { undo } from "../lib/undo";
 import { notice } from "../lib/notice";
 import TimePicker from "./TimePicker";
 import EmptyState from "./EmptyState";
 
+/** The words for the weekly schedule: classes for a student, work hours for staff. */
+const WORDS = {
+  student: { title: "Class schedule", one: "class", many: "classes", label: "Class", eg: "e.g. Calculus II", empty: "No classes yet", why: "Add your classes once and Orbit shows them on your week and reminds you what is next." },
+  staff: { title: "Work hours", one: "time", many: "times", label: "What", eg: "e.g. Office hours", empty: "No work hours yet", why: "Add the hours you work once and Orbit shows them on your week, so people only see you as free when you are." },
+};
+
 /** The weekly class schedule: what is there, and a quick way to add a class. It appears on the week board and in "Coming up". */
 export default function ClassesPanel({ startOpen = false }: { startOpen?: boolean } = {}) {
   const classes = useClasses();
+  const w = WORDS[useIsStaff() ? "staff" : "student"];
+  const count = (n: number) => `${n} ${n === 1 ? w.one : w.many}`;
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(startOpen);
   const [name, setName] = useState("");
@@ -34,7 +43,7 @@ export default function ClassesPanel({ startOpen = false }: { startOpen?: boolea
   }
   /** Shows what was found, with anything already on the schedule left unticked. */
   function offer(parsed: IcsResult, nothing: string) {
-    if (parsed.classes.length === 0) { setImportNote(parsed.skipped > 0 ? "That calendar has no weekly repeating events, so there are no classes to import." : nothing); setFound(null); return; }
+    if (parsed.classes.length === 0) { setImportNote(parsed.skipped > 0 ? "That calendar has no weekly repeating events, so there is nothing to import." : nothing); setFound(null); return; }
     setFound({ ...parsed, keep: parsed.classes.map((c) => !classes.some((x) => x.name === c.name && x.start === c.start && x.end === c.end)) });
   }
   // Google's script is fetched when the panel opens, so its sign in window can open straight from the click
@@ -50,7 +59,7 @@ export default function ClassesPanel({ startOpen = false }: { startOpen?: boolea
     if (!found) return;
     let added = 0;
     found.classes.forEach((c, i) => { if (found.keep[i] && !classActions.add({ name: c.name, place: c.place, days: c.days, start: c.start, end: c.end })) added++; });
-    notice.show({ icon: "calendar", title: `${added} ${added === 1 ? "class" : "classes"} imported`, message: "They show on your week board and in Free time.", ms: 3500 });
+    notice.show({ icon: "calendar", title: `${count(added)} imported`, message: "They show on your week board and in Free time.", ms: 3500 });
     setFound(null);
   }
 
@@ -68,10 +77,10 @@ export default function ClassesPanel({ startOpen = false }: { startOpen?: boolea
   const toggle = (d: number) => { setDays((s) => (s.includes(d) ? s.filter((x) => x !== d) : [...s, d])); setError(""); };
 
   return (
-    <section className="classes" aria-label="Class schedule">
+    <section className="classes" aria-label={w.title}>
       <header className="fold-head">
         <button type="button" className="fold-title" aria-expanded={shown} onClick={() => setShown((v) => !v)}>
-          <GraduationCap size={15} aria-hidden="true" /><b>Class schedule</b><small>{classes.length === 0 ? "none yet" : `${classes.length} ${classes.length === 1 ? "class" : "classes"}`}</small><ChevronDown size={16} className="fold-chev" aria-hidden="true" />
+          <GraduationCap size={15} aria-hidden="true" /><b>{w.title}</b><small>{classes.length === 0 ? "none yet" : count(classes.length)}</small><ChevronDown size={16} className="fold-chev" aria-hidden="true" />
         </button>
         {shown && (
           <span className="class-head-btns">
@@ -85,8 +94,8 @@ export default function ClassesPanel({ startOpen = false }: { startOpen?: boolea
       {shown && <>
       {importNote && <p className="error" role="alert">{importNote}</p>}
       {found && (
-        <div className="class-import" role="group" aria-label="Classes found in the calendar">
-          <p><b>{found.classes.length} weekly {found.classes.length === 1 ? "class" : "classes"} found.</b>{found.skipped > 0 ? ` ${found.skipped} one-off ${found.skipped === 1 ? "event was" : "events were"} left out.` : ""} Untick any you do not want.</p>
+        <div className="class-import" role="group" aria-label="Found in the calendar">
+          <p><b>{found.classes.length} weekly {found.classes.length === 1 ? w.one : w.many} found.</b>{found.skipped > 0 ? ` ${found.skipped} one-off ${found.skipped === 1 ? "event was" : "events were"} left out.` : ""} Untick any you do not want.</p>
           <SweepUl>
             {found.classes.map((c, i) => (
               <SweepLi key={i}><label><input type="checkbox" checked={found.keep[i]} onChange={() => setFound({ ...found, keep: found.keep.map((k, j) => (j === i ? !k : k)) })} /> <span><b>{c.name}</b> {WEEK_ORDER.filter((d) => c.days.includes(d)).map((d) => DAY_NAMES[d].slice(0, 3)).join(" ")} · {clockLabel(c.start)}–{clockLabel(c.end)}{c.place ? ` · ${c.place}` : ""}</span></label></SweepLi>
@@ -98,7 +107,7 @@ export default function ClassesPanel({ startOpen = false }: { startOpen?: boolea
 
       {open && (
         <form className="class-form" onSubmit={add}>
-          <label className="field">Class<input autoFocus value={name} onChange={(e) => { setName(e.target.value); setError(""); }} placeholder="e.g. Calculus II" maxLength={60} /></label>
+          <label className="field">{w.label}<input autoFocus value={name} onChange={(e) => { setName(e.target.value); setError(""); }} placeholder={w.eg} maxLength={60} /></label>
           <label className="field">Where (optional)<input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="e.g. Smith Hall 204" maxLength={60} /></label>
           <div role="group" aria-label="Days it meets" className="class-days">
             {WEEK_ORDER.map((d) => <button key={d} type="button" aria-pressed={days.includes(d)} aria-label={DAY_NAMES[d]} onClick={() => toggle(d)}>{DAY_LETTERS[d]}</button>)}
@@ -111,7 +120,7 @@ export default function ClassesPanel({ startOpen = false }: { startOpen?: boolea
       )}
 
       {classes.length === 0 && !open ? (
-        <EmptyState icon={GraduationCap} title="No classes yet">Add your classes once and Orbit shows them on your week and reminds you what is next.</EmptyState>
+        <EmptyState icon={GraduationCap} title={w.empty}>{w.why}</EmptyState>
       ) : (
         <SweepUl className="class-list">
           {[...classes].sort((a, b) => a.start.localeCompare(b.start)).map((c) => (

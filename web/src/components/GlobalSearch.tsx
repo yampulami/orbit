@@ -16,6 +16,7 @@ import { useAlumniList } from "../lib/alumni";
 import { alumniLine, findAlumni, parseAlumniQuery } from "../lib/alumniSearch";
 import { clubsByPerson } from "../lib/alumniClubs";
 import { isOpen, useCampusEvents } from "../lib/campusEvents";
+import { useIsStaff } from "../lib/accountKind";
 
 type Hit = { id: string; kind: string; Icon: LucideIcon; title: string; sub: string; to: string; state?: Record<string, unknown> };
 /** One row in the results, whichever section it is in. */
@@ -49,6 +50,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekd
  *  Results (and a short row of places to look: everything, posts, people, clubs and events, groups and plans) open in a card under it. People are found by name or by username
  *  (starting with @ looks only for usernames). Ctrl or Cmd + K, or "/", opens it; Escape or the X closes it. */
 export default function GlobalSearch() {
+  const staff = useIsStaff();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<Scope>("all");
@@ -153,7 +155,7 @@ export default function GlobalSearch() {
   const shownAlumni = alumQuery ? findAlumni(alumni.list, alumQuery, byPerson).slice(0, scope === "alumni" ? 12 : 5) : [];
 
   // Typing a page name offers that page.
-  const pages = scope === "all" && q.trim() && !usernameOnly ? PAGES.filter((p) => `${p.title} ${p.words ?? ""}`.toLowerCase().includes(q.trim().toLowerCase())) : [];
+  const pages = scope === "all" && q.trim() && !usernameOnly ? PAGES.filter((p) => !(staff && p.id === "roommates") && `${p.title} ${p.words ?? ""}`.toLowerCase().includes(q.trim().toLowerCase())) : [];
   const options: Option[] = [
     ...pages.map((p): Option => ({ section: "pages", id: p.id, label: p.title, go: () => { closeSearch(false); nav(p.to); } })),
     ...shownAlumni.map((a): Option => ({ section: "alumni", id: `alum-${a.id}`, label: a.name, go: () => { closeSearch(false); nav(`/app/people/${a.id}`); } })),

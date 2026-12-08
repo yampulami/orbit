@@ -10,6 +10,7 @@ const WeekBoard = lazy(() => import("../components/WeekBoard"));
 // "Find a time" is the other half of this page: it loads only when it is opened.
 const FindATime = lazy(() => import("./Sync"));
 import ClassesPanel from "../components/ClassesPanel";
+import { useIsStaff } from "../lib/accountKind";
 import { feedApi as api, type Row } from "../lib/feedData";
 import { isVisible, useHang, YOU } from "../lib/hangouts";
 
@@ -23,6 +24,7 @@ export default function Plans() {
   const goTab = (t: "plans" | "free") => setParams(t === "free" ? { tab: "free" } : {}, { replace: true, state: undefined });
   const wantsClasses = params.get("classes") === "1";
   const [showClasses, setShowClasses] = useState(wantsClasses);
+  const scheduleName = useIsStaff() ? "Work hours" : "Class schedule";
   // Arriving from "Add classes" opens the schedule and brings it into view, once the calendar above it has taken its space.
   useEffect(() => {
     if (!wantsClasses) return;
@@ -84,7 +86,7 @@ export default function Plans() {
         <DayStrip day={day} onDay={setDay} />
         <DayAgenda day={day} />
         <UpcomingList limit={4} />
-        <button type="button" className="btn wide-btn" aria-expanded={showClasses} onClick={() => setShowClasses((v) => !v)}>{showClasses ? "Hide class schedule" : "Class schedule"}</button>
+        <button type="button" className="btn wide-btn" aria-expanded={showClasses} onClick={() => setShowClasses((v) => !v)}>{showClasses ? `Hide ${scheduleName.toLowerCase()}` : scheduleName}</button>
         {showClasses && <ClassesPanel />}
       </div>
     );
@@ -100,7 +102,7 @@ export default function Plans() {
           <Suspense fallback={<div className="skeleton sk-card" />}><Calendar posts={posts} day={day} onDay={(k) => setDay(k ?? new Date().toDateString())} details={false} /></Suspense>
           <UpcomingList limit={3} />
           <p className="rail-links">
-            <button type="button" className="rm-link" aria-expanded={showClasses} onClick={() => setShowClasses((v) => !v)}>Class schedule</button>
+            <button type="button" className="rm-link" aria-expanded={showClasses} onClick={() => setShowClasses((v) => !v)}>{scheduleName}</button>
             {" · "}<button type="button" className="rm-link" onClick={() => goTab("free")}>Find a time with friends</button>
           </p>
           {showClasses && <ClassesPanel startOpen />}

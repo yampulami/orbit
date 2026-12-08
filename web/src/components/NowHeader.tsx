@@ -11,6 +11,7 @@ import { loadFriendFree } from "../lib/availability";
 import { busyOn, describeBusy, type BusyItem } from "../lib/myBusy";
 import { freeNow, span, type Person } from "../lib/freeTime";
 import { clock, dayWord } from "../lib/dayWords";
+import { useIsStaff } from "../lib/accountKind";
 
 /** The bar shows 7 AM to 11 PM. */
 const FROM = 7 * 60, TO = 23 * 60;
@@ -22,6 +23,7 @@ const byStart = (a: BusyItem, b: BusyItem) => a.start.getTime() - b.start.getTim
 /** The top of the Feed: what your next hour looks like, said in plain words, with the day drawn underneath (classes solid, plans and events in orange, a needle for now).
  *  From 10 PM to 6 AM it talks about the coming day instead, and always says "Tomorrow", so the word does not flip at midnight. */
 export default function NowHeader() {
+  const staff = useIsStaff();
   const { friends } = useFriends();
   const { groups, hangouts } = useHang();
   const reminders = useReminders();
@@ -77,7 +79,7 @@ export default function NowHeader() {
   } else if (confirmed.length === 0) {
     // The plans waiting for an answer are counted once, in the "need your answer" line below, not here as well.
     head = overdue > 0 ? `${overdue} overdue` : "Nothing on your schedule today";
-    sub = toAnswer > 0 ? "Plans from friends need your answer below." : overdue > 0 ? "Nothing else is confirmed for today." : "Add your classes to see your gaps.";
+    sub = toAnswer > 0 ? "Plans from friends need your answer below." : overdue > 0 ? "Nothing else is confirmed for today." : `Add your ${staff ? "work hours" : "classes"} to see your gaps.`;
     prompt = needs.length === 0;
   } else if (inside) {
     head = `${inside.label} until ${clock(inside.end)}`;
@@ -106,7 +108,7 @@ export default function NowHeader() {
   return (
     <section className="now" aria-labelledby="now-h">
       <h2 id="now-h" className="now-head">{head}</h2>
-      {sub && <p className="now-sub">{sub}{prompt && <> <Link to="/app/plans">Add classes</Link></>}</p>}
+      {sub && <p className="now-sub">{sub}{prompt && <> <Link to="/app/plans">{staff ? "Add work hours" : "Add classes"}</Link></>}</p>}
       {lead && (
         <p className="now-sub">Waiting for your answer
           <button type="button" className="now-ans yes" onClick={() => answer(lead, "yes")}>I’m in</button>
@@ -127,7 +129,7 @@ export default function NowHeader() {
       <div className="now-ticks" aria-hidden="true"><span>7 AM</span><span>Noon</span><span>5 PM</span><span>11 PM</span></div></>}
       {items.length > 0 && (
         <p className="now-key" aria-hidden="true">
-          {items.some((i) => i.kind === "class") && <span><i className="class" />Class</span>}
+          {items.some((i) => i.kind === "class") && <span><i className="class" />{staff ? "Work" : "Class"}</span>}
           {items.some((i) => i.kind !== "class" && !unanswered(i)) && <span><i className="plan" />Plan or event</span>}
           {items.some(unanswered) && <span><i className="plan pending" />Waiting for your answer</span>}
           {needle && <span><i className="needle" />Now</span>}
