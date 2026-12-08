@@ -217,6 +217,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
   const canPlan = !!groupId || (!given && chosen.length > 0);
   const canVote = canPlan && voting && !weekly;
   const firstNames = chosen.map((f) => f.name.split(" ")[0]);
+  const unknown = `Not counting ${listOf(notSharing.map((n) => n.split(" ")[0]))}, who ${notSharing.length === 1 ? "hasn’t" : "haven’t"} shared free time.`;
   const whatHappens = groupId ? "Plans a hangout in this group." : `Makes a private group, plans it, and messages ${listOf(firstNames)} a link.`;
 
   async function plan(start: Date) {
@@ -355,7 +356,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
 
       {ready && loaded && (
         <section className="fat-answer" aria-live="polite">
-          {notSharing.length > 0 && <p className="muted sync-note">{listOf(notSharing.map((n) => n.split(" ")[0]))} {notSharing.length === 1 ? "hasn’t" : "haven’t"} shared free time, so these times don’t count them.</p>}
+          {notSharing.length > 0 && (!answer || ballot) && <p className="muted sync-note">{unknown}</p>}
 
           {!answer && (weekly
             ? <p className="muted">No time repeats every week for everyone. Try a shorter length.</p>
@@ -381,6 +382,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
                 </p>
                 <p className="fat-when">{answer.when}</p>
                 {answer.note && <p className="muted fat-note">{answer.note}</p>}
+                {notSharing.length > 0 && <p className="muted fat-note">{unknown}</p>}
               </div>
               {canPlan && confirm !== answer.id && (
                 <div className="fat-act">

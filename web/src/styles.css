@@ -6755,17 +6755,26 @@ input[aria-invalid=true]{border-color:var(--accent)}
 .fat-note{font-size:var(--t-meta)}
 .fat-act{display:grid;justify-items:center;gap:4px}
 .fat-act>.btn{min-width:132px}
-.fat-times{display:grid}
-.fat-row{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
-.fat-row:first-child{border-top:0}
+.fat-times{display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px 18px}
+.fat-row{display:grid;justify-items:start;gap:6px}
 .fat-row>span{font-size:var(--t-meta);color:var(--ink-soft)}
-.fat-row>div{display:flex;flex-wrap:wrap;gap:6px}
+.fat-row>div{display:grid;gap:6px}
 .fat-time{min-width:86px;min-height:34px;padding:0 12px;border:0;border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:var(--t-meta);font-variant-numeric:tabular-nums;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line)}
 .fat-time:hover{box-shadow:inset 0 0 0 1px var(--ink-soft)}
 .fat-time[aria-pressed=true]{background:var(--accent);box-shadow:none;color:#fff;font-weight:600}
 .fat-link{justify-self:start;font-size:var(--t-meta)}
 .sync-go{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-@media (max-width:700px){.fat-time,.fat-opt,.fat-more{min-height:44px}.fat-days button{width:40px;height:40px}.fat-bar .dd{flex:1 1 40%}.fat-more{margin:0;width:100%;justify-content:center}.fat-prefs{grid-template-columns:minmax(0,1fr);gap:6px}.fat-act{width:100%}.fat-act>.btn{width:100%}.fat-row{grid-template-columns:72px minmax(0,1fr)}}
+/* Find a time page: one column; sharing and suggestion settings fold into a line */
+.freetime>.ft-line,.freetime>.ft-set,.freetime>.nowstrip{max-width:720px}
+.ft-line{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:0;border:0;background:none;color:var(--ink-soft);font:inherit;font-size:var(--t-meta);text-align:left;cursor:pointer}
+.ft-line i{flex:none;width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink-soft)}
+.ft-line i[data-on]{background:var(--accent);box-shadow:none}
+.ft-line b{margin-left:auto;color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.ft-set{display:grid;gap:0;padding:2px 16px;border-radius:14px;background:var(--panel)}
+.ft-set .ft-blk,.sync-page .ft-set .ft-blk{padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+.ft-set .ft-blk:last-child{border-bottom:0}
+.ft-set .ft-share,.ft-set .ft-aud,.ft-set .ft-how,.ft-set .moment-set{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+@media (max-width:700px){.fat-time,.fat-opt,.fat-more{min-height:44px}.fat-days button{width:40px;height:40px}.fat-bar .dd{flex:1 1 40%}.fat-more{margin:0;width:100%;justify-content:center}.fat-prefs{grid-template-columns:minmax(0,1fr);gap:6px}.fat-act{width:100%}.fat-act>.btn{width:100%}}
 
 /* Week blocks never print through each other: every block is solid, a short one keeps to one line each, and a group shows what fits. */
 .plans2 .wb-ev.reminder,.plans2 .wb-ev.class,.plans2 .wb-ev.m-pending,.plans2 .wb-ev.event.m-pending{background:var(--bg)}
