@@ -294,6 +294,9 @@ export function setDemoRole(role: Role) {
   set({ ...state, role });
 }
 
+/** The events with your own answers, as they are right now (for code that is not a screen). */
+export const eventsSnapshot = () => buildEvents(state.events, state.answers, live ? who ?? "" : DEMO_ME, state.cohosts);
+
 export function useCampusEvents() {
   const s = useSyncExternalStore((cb) => { subs.add(cb); return () => { subs.delete(cb); }; }, () => state);
   const me = live ? who ?? "" : DEMO_ME;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "./supabase";
 import { loadNames, watchTables } from "./people";
 import { currentUserId } from "./campusOrgs";
@@ -69,6 +69,42 @@ const readDemo = (): Demo => { try { const s = localStorage.getItem(DEMO_KEY); i
 const writeDemo = (d: Demo) => { try { localStorage.setItem(DEMO_KEY, JSON.stringify(d)); } catch { /* ignore */ } };
 const fail = (m: string) => { notice.show({ icon: "alert", title: "That did not work", message: m }); return m; };
 
+/* ---------- every meetup you said yes to, across your clubs, so your free time counts it ---------- */
+export type MyMeetup = { title: string; startsAt: string };
+let mineList: MyMeetup[] = [];
+let mineFor: string | null = null;
+let mineStop: (() => void) | null = null;
+const mineSubs = new Set<() => void>();
+const setMine = (next: MyMeetup[]) => { mineList = next; mineSubs.forEach((f) => f()); };
+async function loadMyMeetups() {
+  const me = mineFor;
+  if (!me) return;
+  if (!live) {
+    const d = readDemo();
+    const yes = new Set(d.rsvps.filter((r) => r.user_id === me).map((r) => r.meetup_id));
+    setMine(d.meetups.filter((m) => yes.has(m.id) && !m.canceled_at).map((m) => ({ title: m.title, startsAt: m.starts_at })));
+    return;
+  }
+  try {
+    const r = await supabase!.from("campus_club_pod_meetup_rsvps").select("campus_club_pod_meetups!inner(title,starts_at,canceled_at)").eq("user_id", me).limit(200);
+    if (r.error || mineFor !== me) return;
+    type Row = { title: string; starts_at: string; canceled_at: string | null };
+    const rows = (r.data ?? []) as unknown as { campus_club_pod_meetups: Row | Row[] }[];
+    const since = Date.now() - 24 * HOUR;
+    setMine(rows.flatMap((x) => x.campus_club_pod_meetups).filter((m) => !m.canceled_at && new Date(m.starts_at).getTime() > since).map((m) => ({ title: m.title, startsAt: m.starts_at })));
+  } catch { /* keep what we had */ }
+}
+export function bindMyMeetups(userId: string) {
+  if (mineFor === userId) return;
+  unbindMyMeetups();
+  mineFor = userId;
+  void loadMyMeetups();
+  mineStop = live ? watchTables("orbit-my-meetups", ["campus_club_pod_meetups", "campus_club_pod_meetup_rsvps"], () => void loadMyMeetups()) : null;
+}
+export function unbindMyMeetups() { mineStop?.(); mineStop = null; mineFor = null; setMine([]); }
+export const myMeetupsSnapshot = () => mineList;
+export const useMyMeetups = () => useSyncExternalStore((cb) => { mineSubs.add(cb); return () => { mineSubs.delete(cb); }; }, () => mineList);
+
 /** One club's pods, with the actions to create, join, leave and delete them. */
 export function useClubPods(orgId: string, enabled = true) {
   const [pods, setPods] = useState<Pod[]>([]);
@@ -119,9 +155,10 @@ export function useClubPods(orgId: string, enabled = true) {
 
   const run = async (demo: (d: Demo) => void, remote: () => Promise<{ error: { message: string } | null }>): Promise<string | null> => {
     if (!me) return "Sign in first.";
-    if (!live) { const d = readDemo(); demo(d); writeDemo(d); await load(); return null; }
+    if (!live) { const d = readDemo(); demo(d); writeDemo(d); await load(); void loadMyMeetups(); return null; }
     const { error } = await remote();
     if (error) return fail(error.message);
+    void loadMyMeetups();
     await load();
     return null;
   };

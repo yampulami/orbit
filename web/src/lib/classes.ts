@@ -21,6 +21,11 @@ export function problemWith(c: { name: string; days: number[]; start: string; en
   return null;
 }
 
+type When = { days: number[]; start: string; end: string };
+/** The first of `others` that meets at the same time as `c` on one of its days. One ending as the other starts is not an overlap. */
+export const overlapping = <T extends When>(c: When, others: T[]): T | undefined =>
+  others.find((o) => o.days.some((d) => c.days.includes(d)) && toMinutes(c.start) < toMinutes(o.end) && toMinutes(o.start) < toMinutes(c.end));
+
 /** The classes that meet on this date, earliest first. */
 export const classesOn = (slots: ClassSlot[], date: Date) => slots.filter((c) => c.days.includes(date.getDay())).sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
 
@@ -82,10 +87,15 @@ export function bindClasses(userId: string) {
 }
 export function unbindClasses() { owner = null; state = []; subs.forEach((f) => f()); }
 
+/** The classes as they are right now (for code that is not a screen). */
+export const classesSnapshot = () => state;
+
 export const classActions = {
   add(c: Omit<ClassSlot, "id">): string | null {
     const bad = problemWith(c);
     if (bad) return bad;
+    const clash = overlapping(c, state);
+    if (clash) return `That overlaps ${clash.name} (${WEEK_ORDER.filter((d) => clash.days.includes(d)).map((d) => DAY_NAMES[d].slice(0, 3)).join(" ")}, ${clockLabel(clash.start)}–${clockLabel(clash.end)}). Change the time or the days.`;
     set([...state, { ...c, id: crypto.randomUUID(), name: c.name.trim().slice(0, 60), place: c.place?.trim().slice(0, 60) || undefined, days: [...new Set(c.days)].sort() }]);
     return null;
   },

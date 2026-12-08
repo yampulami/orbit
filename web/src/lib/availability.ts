@@ -47,22 +47,26 @@ export const forgetAvailability = () => { asked.clear(); onForget.forEach((f) =>
 
 const toRows = (blocks: Block[]) => blocks.map((b) => ({ d: b.d, s: b.s, e: b.e }));
 
-/** Send the student's own busy blocks (from their classes, no names) to the database. Only does anything while sharing is on. */
-export async function pushBusy(classes: ClassSlot[]): Promise<string | null> {
+const MISSING = /function|does not exist|schema cache/i;
+
+/** Send the student's own busy times to the database, with no names: weekly blocks from classes, and dated ones for plans, events, meetups and reminders. Only does anything while sharing is on. */
+export async function pushBusy(classes: ClassSlot[], dated: { start: Date; end: Date }[] = []): Promise<string | null> {
   if (!supabase || !state.on) return null;
   const { error } = await supabase.rpc("set_busy_blocks", { blocks: toRows(blocksFromClasses(classes)) });
+  const d = await supabase.rpc("set_busy_dates", { items: dated.slice(0, 200).map((x) => ({ s: x.start.toISOString(), e: x.end.toISOString() })) });
   forgetAvailability();
-  return error ? error.message : null;
+  // Before the database has dated busy times, friends keep seeing the classes.
+  return error ? error.message : d.error && !MISSING.test(d.error.message) ? d.error.message : null;
 }
 
 export const availabilityActions = {
-  async setSharing(on: boolean, classes: ClassSlot[]): Promise<string | null> {
+  async setSharing(on: boolean, classes: ClassSlot[], dated: { start: Date; end: Date }[] = []): Promise<string | null> {
     if (!supabase) return "Sharing needs an account.";
     const { error } = await supabase.rpc("set_free_time_sharing", { on_: on });
     forgetAvailability();
     if (error) return error.message;
     set({ ...state, on, missing: false, ...(on ? {} : { who: DEFAULT_AUDIENCE }) });
-    if (on) return pushBusy(classes);
+    if (on) return pushBusy(classes, dated);
     return null;
   },
   /** Who may see your free time: all friends or chosen ones, housemates, and whether clubs may count you (numbers only). */
@@ -121,8 +125,19 @@ async function fetchFriendFree(friends: { id: string; name: string }[]): Promise
       rows = (b.data ?? []) as typeof rows;
     } else return { sharing: [], notSharing: friends.map((f) => f.name) }; // too many lookups, or a hiccup: show nobody rather than something wrong
   }
+  // Their dated busy times (plans, events and so on). Without that function yet, only classes are known.
+  let dates: { user_id: string; starts_at: string; ends_at: string }[] = [];
+  if (sharers.size) {
+    const d = await supabase.rpc("friend_busy_dates", { ids: [...sharers] });
+    if (!d.error) dates = (d.data ?? []) as typeof dates;
+    else if (!MISSING.test(d.error.message)) return { sharing: [], notSharing: friends.map((f) => f.name) };
+  }
   return {
-    sharing: friends.filter((f) => sharers.has(f.id)).map((f) => ({ id: f.id, name: f.name, blocks: rows.filter((r) => r.user_id === f.id).map((r) => ({ d: r.weekday, s: r.start_min, e: r.end_min })) })),
+    sharing: friends.filter((f) => sharers.has(f.id)).map((f) => ({
+      id: f.id, name: f.name,
+      blocks: rows.filter((r) => r.user_id === f.id).map((r) => ({ d: r.weekday, s: r.start_min, e: r.end_min })),
+      dated: dates.filter((r) => r.user_id === f.id).map((r) => ({ start: new Date(r.starts_at), end: new Date(r.ends_at) })),
+    })),
     notSharing: friends.filter((f) => !sharers.has(f.id)).map((f) => f.name),
   };
 }

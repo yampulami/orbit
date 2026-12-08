@@ -4002,7 +4002,7 @@ a.person-link.who-link{min-height:24px;align-items:center}
 .now-bar::before{content:"";position:absolute;inset:0;border-radius:5px;background:var(--panel)}
 .now-seg{position:absolute;top:0;bottom:0;border-radius:2px}
 .now-seg.class{background:var(--ink)}
-.now-seg.hangout,.now-seg.event{background:var(--accent)}
+.now-seg.hangout,.now-seg.event,.now-seg.meetup{background:var(--accent)}
 .now-needle{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
 .now-ticks{position:relative;height:18px;font-size:.75rem;color:var(--ink-soft)}
 .now-ticks span{position:absolute;top:2px}
@@ -6671,3 +6671,19 @@ input:-webkit-autofill,input:-webkit-autofill:focus{-webkit-text-fill-color:var(
 .field-tip{position:fixed;z-index:2000;max-width:min(300px,calc(100vw - 16px));margin:0;padding:9px 13px;border-radius:8px;background:var(--ink);color:var(--on-ink);font-size:.84rem;font-weight:600;line-height:1.4;box-shadow:0 14px 28px -14px rgba(0,0,0,.55);pointer-events:none}
 .field-tip::before{content:"";position:absolute;left:16px;top:-4px;width:8px;height:8px;background:var(--ink);transform:rotate(45deg)}
 input[aria-invalid=true]{border-color:var(--accent)}
+.class-clash{display:block;font-style:normal;font-size:var(--t-meta);color:var(--ink-soft)}
+/* Find a time: what is around each suggestion, your day listed, and checking one time */
+.sr-main .sr-yours{white-space:normal;color:var(--ink-soft)}
+.sg-mine,.sc-out ul{list-style:none;margin:6px 0 0;padding:0}
+.sg-mine li,.sc-out li{display:grid;gap:2px 10px;padding:7px 0;border-top:1px solid var(--line);font-size:var(--t-meta)}
+.sg-mine li{grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline}
+.sg-mine span,.sg-mine small{color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.sg-mine b{overflow-wrap:anywhere}
+.sg-mine li[data-maybe] b{font-weight:500}
+.sg-none{margin:6px 0 0;font-size:var(--t-meta)}
+.sc-out p{margin:0}
+.sc-out li{grid-template-columns:72px minmax(0,1fr)}
+.sc-out li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-out li span{overflow-wrap:anywhere}
+.sc-out li[data-busy] span{font-weight:600}
+.sc-out>.btn,.sc-out>.sync-confirm{margin-top:8px}

@@ -3,7 +3,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { ChevronDown, MapPin } from "lucide-react";
 import AvatarStack from "./AvatarStack";
 import { SweepDiv, SweepItem } from "./Sweep";
-import { findConflict, hangActions } from "../lib/hangouts";
+import { hangActions } from "../lib/hangouts";
+import { clashesWith } from "../lib/myBusy";
+import { busyInputNow } from "../lib/useMyBusy";
 import { headline, INTERESTS, lengthLabel, whenLabel, type Moment } from "../lib/moments";
 import { momentActions, useMomentPrefs } from "../lib/momentPrefs";
 import { useMoments } from "../lib/useMoments";
@@ -36,8 +38,8 @@ export function MomentCard({ m, row = false }: { m: Moment; /** A compact line i
 
   function send() {
     const when = toLocalInput(m.start);
-    const clash = findConflict(when);
-    if (clash) { setError(`You already have "${clash.title}" then.`); return; }
+    const clash = clashesWith(busyInputNow(), new Date(when))[0];
+    if (clash) { setError(`You already have "${clash.label}" then.`); return; }
     if (!title.trim()) { setError("Give the plan a name."); return; }
     hangActions.createHangout(m.circleId, { title: title.trim().slice(0, 80), place: place.trim().slice(0, 80) || "Pick a spot", when });
     momentActions.interested(m);

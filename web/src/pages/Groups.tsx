@@ -20,7 +20,9 @@ import GroupAddFriend from "../components/GroupAddFriend";
 import AvatarStack from "../components/AvatarStack";
 import MemberPicker, { everyone, usePeopleSets } from "../components/MemberPicker";
 import { useFriends } from "../lib/friends";
-import { findConflict, hangActions, hangLive, isVisible, useHang, useHangStatus, YOU } from "../lib/hangouts";
+import { hangActions, hangLive, isVisible, useHang, useHangStatus, YOU } from "../lib/hangouts";
+import { clashesWith } from "../lib/myBusy";
+import { busyInputNow } from "../lib/useMyBusy";
 import { threadKeys } from "../lib/threadKeys";
 import { notice } from "../lib/notice";
 import { useMapPlaces } from "../lib/mapPlaces";
@@ -126,12 +128,12 @@ export default function Groups() {
     if (!title.trim() || !place.trim() || !when) { notice.show({ title: "Almost there", message: "Add a title, a place and a time so your friends know what they are saying yes to." }); return; }
     const iso = new Date(when).toISOString();
     if (new Date(iso).getTime() < Date.now()) { notice.show({ icon: "calendar", title: "That time has passed", message: "Pick a time that is still ahead of you." }); return; }
-    const clash = findConflict(iso);
+    const clash = clashesWith(busyInputNow(), new Date(iso))[0];
     if (clash) {
-      const at = new Date(clash.when);
+      const at = clash.start;
       notice.show({
-        icon: "calendar", title: "You already have plans then",
-        message: `"${clash.title}" is on ${at.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })} at ${at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}. Pick a different time, or cancel that one first.`,
+        icon: "calendar", title: "You are not free then",
+        message: `"${clash.label}" is on ${at.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })} at ${at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}. Pick a different time.`,
         actions: [{ label: "See it on the calendar", onClick: () => nav("/app/plans", { state: { day: at.toDateString() } }) }],
       });
       return;

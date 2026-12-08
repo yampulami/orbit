@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classesOn, classesSoon, nextClass, problemWith, toMinutes, upcomingClasses, type ClassSlot } from "./classes";
+import { classesOn, classesSoon, nextClass, overlapping, problemWith, toMinutes, upcomingClasses, type ClassSlot } from "./classes";
 
 const calc: ClassSlot = { id: "a", name: "Calc II", days: [1, 3], start: "09:00", end: "10:15", place: "Smith 204" };
 const chem: ClassSlot = { id: "b", name: "Chem", days: [1], start: "08:00", end: "08:50" };
@@ -71,4 +71,11 @@ describe("upcoming classes and the one-hour alert", () => {
     const b = classesSoon([calc], new Date(2026, 9, 28, 8, 30))[0].key; // Wednesday
     expect(a).not.toBe(b);
   });
+});
+
+describe("overlapping classes", () => {
+  const taken = [{ days: [1, 3], start: "11:00", end: "12:15" }];
+  const at = (days: number[], start: string, end: string) => overlapping({ days, start, end }, taken);
+  it("catches a shared day and time", () => { expect(at([3], "12:00", "13:00")).toBe(taken[0]); expect(at([1], "10:00", "14:00")).toBe(taken[0]); });
+  it("allows back to back, and the same time on another day", () => { expect(at([1], "12:15", "13:00")).toBeUndefined(); expect(at([1], "10:00", "11:00")).toBeUndefined(); expect(at([2], "11:00", "12:15")).toBeUndefined(); });
 });

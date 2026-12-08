@@ -17,7 +17,7 @@ import { useIsStaff } from "../lib/accountKind";
 const FROM = 7 * 60, TO = 23 * 60;
 const pct = (min: number) => `${(Math.min(Math.max(min - FROM, 0), TO - FROM) / (TO - FROM)) * 100}%`;
 const minutes = (d: Date) => d.getHours() * 60 + d.getMinutes();
-const KEPT: BusyItem["kind"][] = ["class", "hangout", "event"];
+const KEPT: BusyItem["kind"][] = ["class", "hangout", "event", "meetup"];
 const byStart = (a: BusyItem, b: BusyItem) => a.start.getTime() - b.start.getTime();
 
 /** The top of the Feed: what your next hour looks like, said in plain words, with the day drawn underneath (classes solid, plans and events in orange, a needle for now).
@@ -47,7 +47,7 @@ export default function NowHeader() {
   const items = (late ? busyOn(input, shownDay) : today).filter((i) => KEPT.includes(i.kind)).sort(byStart);
   const nowMin = minutes(now);
   // A plan nobody has answered yet is drawn on the bar but is not "your" plan in the headline until you say yes.
-  const unanswered = (i: BusyItem) => i.kind === "hangout" && !hangouts.some((h) => h.title === i.label && new Date(h.when).getTime() === i.start.getTime() && h.rsvps[YOU] === "yes");
+  const unanswered = (i: BusyItem) => i.kind === "hangout" && !!i.maybe;
   const confirmed = items.filter((i) => !unanswered(i));
   // What needs you when nothing is confirmed: plans nobody has answered yet (the same ones "Plans waiting on you" lists) and tasks past their day.
   const pending = hangouts.filter((h) => isVisible(h, groups) && !h.canceled && new Date(h.when).getTime() > now.getTime() - 3 * 3600_000 && !h.rsvps[YOU]).sort((a, b) => a.when.localeCompare(b.when));
@@ -97,7 +97,7 @@ export default function NowHeader() {
   const gapEnd = open ? open.until.getTime() : 0;
   const inGap = open
     ? [...events.filter((e) => e.status === "published" && !e.canceled && new Date(e.startsAt) >= now && new Date(e.startsAt).getTime() < gapEnd).map((e) => ({ title: e.title, at: new Date(e.startsAt) })),
-       ...hangouts.filter((h) => !h.canceled && new Date(h.when) >= now && new Date(h.when).getTime() < gapEnd).map((h) => ({ title: h.title, at: new Date(h.when) }))]
+       ...hangouts.filter((h) => isVisible(h, groups) && h.rsvps[YOU] !== "no" && new Date(h.when) >= now && new Date(h.when).getTime() < gapEnd).map((h) => ({ title: h.title, at: new Date(h.when) }))]
       .sort((a, b) => a.at.getTime() - b.at.getTime())[0]
     : undefined;
   const alsoFree = open ? shared.filter((p) => (freeNow(p, now)?.minutes ?? 0) >= 25) : [];
