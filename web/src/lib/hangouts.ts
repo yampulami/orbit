@@ -246,12 +246,14 @@ export const hangActions = {
     patchGroup(groupId, (g) => ({ ...g, messages: [...g.messages, { id: mid, author: YOU, text, at: new Date().toISOString() }] }));
     if (live && who) run("Sending that message", () => supabase!.from("group_messages").insert({ id: mid, group_id: groupId, sender_id: who!.id, sender_name: who!.name, body: text }), () => sendNudge(groupId, { table: "group_messages", id: mid, op: "upsert" }));
   },
-  createHangout(groupId: string, h: { title: string; place: string; when: string; visibility?: "group" | "campus" }) {
+  createHangout(groupId: string, plan: { title: string; place: string; when: string; visibility?: "group" | "campus"; len?: number }) {
     const id = crypto.randomUUID();
+    // The screens pass local times with no zone; the database would read those as UTC and save the plan hours off.
+    const h = { ...plan, when: new Date(plan.when).toISOString(), len: plan.len ?? HANG_LEN };
     if (live && who) {
       const w = who;
       run("Planning that hangout", async () => {
-        const made = await supabase!.from("campus_hangouts").insert({ id, campus_key: w.campusKey, group_id: groupId, visibility: h.visibility ?? "group", created_by: w.id, title: h.title, place_name: h.place, starts_at: h.when, duration_minutes: 90 });
+        const made = await supabase!.from("campus_hangouts").insert({ id, campus_key: w.campusKey, group_id: groupId, visibility: h.visibility ?? "group", created_by: w.id, title: h.title, place_name: h.place, starts_at: h.when, duration_minutes: h.len });
         if (made.error) return made;
         const mid = crypto.randomUUID();
         const said = await supabase!.from("group_messages").insert({ id: mid, group_id: groupId, sender_id: w.id, sender_name: w.name, body: h.title, hangout_id: id });

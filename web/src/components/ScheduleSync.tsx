@@ -152,14 +152,14 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
     if (clash) { setError(`You already have "${clash.label}" at that time. Pick another.`); setConfirm(null); return; }
     setMaking(true);
     if (groupId) {
-      hangActions.createHangout(groupId, { title: kindOf.title, place: spot?.name ?? "Pick a spot", when });
+      hangActions.createHangout(groupId, { title: kindOf.title, place: spot?.name ?? "Pick a spot", when, len: duration });
       setMaking(false); setConfirm(null);
       haptic("success");
       notice.show({ icon: "calendar", title: "Hangout planned", message: "Everyone in the group can answer it now. Pick a place in the chat.", ms: 4000 });
       return;
     }
     const label = chosen.map((f) => f.name.split(" ")[0]).slice(0, 3).join(", ");
-    const out = await makeGroupAndInvite({ name: label ? `${kindOf.title} with ${label}` : kindOf.title, friends: chosen, hangout: { title: kindOf.title, place: spot?.name ?? "Pick a spot", when } });
+    const out = await makeGroupAndInvite({ name: label ? `${kindOf.title} with ${label}` : kindOf.title, friends: chosen, hangout: { title: kindOf.title, place: spot?.name ?? "Pick a spot", when, len: duration } });
     setMaking(false); setConfirm(null);
     if (out.error) { setError(out.error); return; }
     haptic("success");
