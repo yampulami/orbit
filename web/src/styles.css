@@ -3777,9 +3777,10 @@ body.chat-open .chats-switch{display:none}
 .dd-val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dd-chev{flex:none;color:var(--ink-soft);transition:transform .2s}
 .dd-btn[aria-expanded=true] .dd-chev{transform:rotate(180deg)}
-.dd-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;margin:0;padding:5px;list-style:none;max-height:240px;overflow:auto;border-radius:14px;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 16px 32px -12px rgba(0,0,0,.45)}
-.dd-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:9px;font-size:.88rem;cursor:pointer}
-.dd-list li[data-active]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.dd-list{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:40;margin:0;padding:0;list-style:none;max-height:240px;overflow:hidden auto;border:2px solid var(--line);border-radius:8px;background:var(--surface);box-shadow:0 10px 15px -3px rgba(0,0,0,.18),0 4px 6px -4px rgba(0,0,0,.18);transform-origin:top center}
+.dd-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-bottom:2px solid var(--line);font-size:.88rem;cursor:pointer;transition:background-color .15s}
+.dd-list li:last-child{border-bottom:0}
+.dd-list li:hover,.dd-list li[data-active]{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 .dd-list li[aria-selected=true]{font-weight:700;color:var(--accent)}
 .dd-list small{display:block;color:var(--ink-soft);font-weight:500;font-size:.76rem}
 
@@ -5537,8 +5538,7 @@ p,li{text-wrap:pretty}
 .cp-field .dd,.tb-assign{width:100%}
 .cp-field .dd-btn{min-height:44px;border-radius:8px;border:1px solid var(--ink-soft);background:var(--surface);font-size:var(--t-ui)}
 .cp-field .dd-btn:hover,.cp-field .dd-btn[aria-expanded=true]{border-color:var(--ink)}
-.cmem-panel .dd-list,.tb-assign .dd-list{border-radius:8px;box-shadow:0 0 0 1px var(--line),0 14px 28px -16px rgba(0,0,0,.5)}
-.cmem-panel .dd-list li{min-height:44px;border-radius:6px;font-size:var(--t-ui)}
+.cmem-panel .dd-list li{min-height:44px;font-size:var(--t-ui)}
 .cmem-panel .dd-list li[aria-selected=true],.tb-assign .dd-list li[aria-selected=true]{color:var(--accent)}
 .tb-assign .dd-btn{min-height:44px;border-radius:8px}
 .tb-form .dd-btn{min-height:44px;border-radius:8px;border:1px solid var(--ink-soft);background:var(--surface)}
@@ -6659,7 +6659,7 @@ input:-webkit-autofill,input:-webkit-autofill:focus{-webkit-text-fill-color:var(
 /* the dropdowns that took over from the browser's lists */
 .dd.fit .dd-list{right:auto;min-width:100%;width:max-content;max-width:min(340px,86vw)}
 .dd.fit.end .dd-list{left:auto;right:0}
-.dd.up .dd-list{top:auto;bottom:calc(100% + 6px)}
+.dd.up .dd-list{top:auto;bottom:calc(100% + 8px);transform-origin:bottom center}
 .grad-pick{display:grid;gap:4px;font-size:var(--t-meta);color:var(--ink-soft)}
 .grad-pick.month{width:160px}
 .grad-pick.year{width:112px}

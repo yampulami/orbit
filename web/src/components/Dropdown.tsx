@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, ChevronDown } from "lucide-react";
-import { SweepLi } from "./Sweep";
 
 export type DropOption<T extends string | number> = { value: T; label: string; hint?: string };
 
-/** A choice list in Orbit's own style, in place of the browser's. Opens under the button, closes when you pick, press outside, or press Escape. Arrow keys move, Enter picks. */
+/** A choice list in Orbit's own style, in place of the browser's. The look and motion are adapted from "Animated Dropdown" by emerald-ui (MIT,
+ *  https://21st.dev/@Shatlyk1011/components/animated-dropdown): the panel pops open and the rows slide in one after another, with a line between them.
+ *  Opens under the button, closes when you pick, press outside, or press Escape. Arrow keys move, Enter picks. */
 export default function Dropdown<T extends string | number>({ options, value, onChange, label, className = "" }: { options: DropOption<T>[]; value: T; onChange: (v: T) => void; label: string; className?: string }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -13,6 +14,8 @@ export default function Dropdown<T extends string | number>({ options, value, on
   const list = useRef<HTMLUListElement>(null);
   const id = useId();
   const current = options.find((o) => o.value === value);
+  const still = useReducedMotion();
+  const away = still ? { opacity: 0 } : { opacity: 0, y: /up/.test(className) ? 10 : -10, scale: 0.95 };
 
   useEffect(() => {
     if (!open) return;
@@ -64,13 +67,13 @@ export default function Dropdown<T extends string | number>({ options, value, on
             initial="hidden"
             animate="visible"
             exit="gone"
-            variants={{ hidden: { opacity: 0, y: -6 }, visible: { opacity: 1, y: 0, transition: { duration: 0.14, staggerChildren: 0.025, delayChildren: 0.03 } }, gone: { opacity: 0, y: -6, transition: { duration: 0.1 } } }}
+            variants={{ hidden: away, visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.2, ease: "easeOut" } }, gone: { ...away, transition: { duration: 0.15, ease: "easeOut" } } }}
           >
             {options.map((o, i) => (
-              <SweepLi key={String(o.value)} role="option" aria-selected={o.value === value} data-active={i === active ? "" : undefined} onMouseEnter={() => setActive(i)} onClick={() => pick(o.value)}>
+              <motion.li key={String(o.value)} custom={i} variants={{ hidden: still ? {} : { opacity: 0, x: -20 }, visible: (n: number) => ({ opacity: 1, x: 0, transition: { delay: Math.min(n, 8) * 0.03 } }) }} role="option" aria-selected={o.value === value} data-active={i === active ? "" : undefined} onMouseEnter={() => setActive(i)} onClick={() => pick(o.value)}>
                 <span>{o.label}{o.hint && <small>{o.hint}</small>}</span>
                 {o.value === value && <Check size={14} aria-hidden="true" />}
-              </SweepLi>
+              </motion.li>
             ))}
           </motion.ul>
         )}
