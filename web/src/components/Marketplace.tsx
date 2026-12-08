@@ -15,6 +15,7 @@ import {
 import { AttachPreview, useAttachment, type Attachment } from "./Attach";
 import MediaImage from "./MediaImage";
 import { notice } from "../lib/notice";
+import Dropdown from "./Dropdown";
 
 const REASONS = [["scam", "Looks like a scam"], ["prohibited", "Not allowed (weapons, drugs, alcohol and similar)"], ["spam", "Spam or not a real listing"], ["unsafe", "Feels unsafe"], ["other", "Something else"]] as const;
 const ago = (iso: string) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? "just now" : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
@@ -91,10 +92,10 @@ export default function Marketplace() {
         </div>
         <header className="mk-bar">
           <div><h2>{heading}</h2><p className="mk-count">{shown.length} {shown.length === 1 ? "listing" : "listings"} at {campus.name}</p></div>
-          <label className="mk-sort"><span className="sr">Sort by</span>
-            <select value={filters.sort} onChange={(e) => set({ sort: e.target.value as Sort })}>
-              <option value="new">Newest first</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option>
-            </select></label>
+          <div className="mk-sort">
+            <Dropdown<Sort> className="fit end" label="Sort by" value={filters.sort} onChange={(sort) => set({ sort })}
+              options={[{ value: "new", label: "Newest first" }, { value: "low", label: "Price: low to high" }, { value: "high", label: "Price: high to low" }]} />
+          </div>
         </header>
         <p className="mk-note"><ShieldAlert size={14} aria-hidden="true" /> Orbit never handles money. Meet in a public place on campus, and check what you are buying before you hand anything over.</p>
         {error && <p className="error" role="alert">{error}</p>}
@@ -222,9 +223,9 @@ function Detail({ l, onClose, onSave, onStatus, onReport }: { l: Listing; onClos
       {info && <p className="mk-info" role="status">{info}</p>}
       {reporting ? (
         <form className="mk-report" onSubmit={sendReport}>
-          <label className="field">What is wrong with it?
-            <select value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
-          </label>
+          <div className="field">What is wrong with it?
+            <Dropdown label="What is wrong with it?" value={reason} onChange={setReason} options={REASONS.map(([v, t]) => ({ value: v, label: t }))} />
+          </div>
           <label className="field">Anything else we should know? (optional)<textarea rows={3} maxLength={500} value={detail} onChange={(e) => setDetail(e.target.value)} /></label>
           <div className="mk-actions"><button type="button" className="btn" onClick={() => setReporting(false)}>Cancel</button><button className="btn primary" disabled={busy}>{busy ? "Sending…" : "Send report"}</button></div>
         </form>

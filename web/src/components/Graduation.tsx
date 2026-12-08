@@ -4,6 +4,7 @@ import { Check, GraduationCap, X } from "lucide-react";
 import { gradLabel, isDue, MONTHS, monthsAway, useGraduation, type Graduation } from "../lib/graduation";
 import { useBackupEmail } from "../lib/backupEmail";
 import { notice } from "../lib/notice";
+import Dropdown from "./Dropdown";
 
 type Api = ReturnType<typeof useGraduation>;
 const NOW = new Date();
@@ -25,8 +26,8 @@ function DateForm({ start, api, onDone, onCancel }: { start: Graduation | null; 
   }
   return (
     <form className="grad-date" onSubmit={save}>
-      <label>Month<select value={month} onChange={(e) => setMonth(Number(e.target.value))}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select></label>
-      <label>Year<select value={year} onChange={(e) => setYear(Number(e.target.value))}>{YEARS.map((y) => <option key={y} value={y}>{y}</option>)}</select></label>
+      <div className="grad-pick month"><span aria-hidden="true">Month</span><Dropdown label="Month" value={month} onChange={setMonth} options={MONTHS.map((m, i) => ({ value: i + 1, label: m }))} /></div>
+      <div className="grad-pick year"><span aria-hidden="true">Year</span><Dropdown label="Year" value={year} onChange={setYear} options={YEARS.map((y) => ({ value: y, label: String(y) }))} /></div>
       <button className="btn sm primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
       {onCancel && <button type="button" className="btn sm" onClick={onCancel}>Cancel</button>}
       {error && <p className="error" role="alert">{error}</p>}

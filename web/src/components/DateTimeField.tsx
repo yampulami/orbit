@@ -7,11 +7,16 @@ const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
 /** A date and time field in the app's own look: a button that opens a month calendar and a time picker (hour, every minute, AM or PM).
  *  `value` and `min` are "YYYY-MM-DDTHH:MM" in local time. Days before `min` cannot be picked. */
-export default function DateTimeField({ label, value, onChange, min, optional, placeholder = "Pick a date and time" }: {
+export default function DateTimeField({ label, value: given, onChange: report, min: from, optional, placeholder = "Pick a date and time", dateOnly, hideLabel, className = "" }: {
   label: string; value: string; onChange: (v: string) => void; min?: string; optional?: boolean; placeholder?: string;
+  /** Just a day: `value` and `min` are then "YYYY-MM-DD", and picking one closes the calendar. */
+  dateOnly?: boolean; hideLabel?: boolean; className?: string;
 }) {
+  const noon = (d: string | undefined) => (dateOnly && d ? `${d}T12:00` : d ?? "");
+  const value = noon(given);
+  const onChange = (v: string) => report(dateOnly ? v.slice(0, 10) : v);
   const parsed = fromValue(value);
-  const minDate = fromValue(min ?? "")?.date;
+  const minDate = fromValue(noon(from))?.date;
   const [open, setOpen] = useState(false);
   const start = parsed ? new Date(`${parsed.date}T12:00`) : minDate ? new Date(`${minDate}T12:00`) : new Date();
   const [view, setView] = useState({ y: start.getFullYear(), m: start.getMonth() });
@@ -31,14 +36,15 @@ export default function DateTimeField({ label, value, onChange, min, optional, p
   const weeks = monthGrid(view.y, view.m);
   const monthLabel = new Date(view.y, view.m, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
   const shift = (n: number) => setView((v) => { const d = new Date(v.y, v.m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
-  const pickDate = (date: string) => onChange(toValue(date, parsed?.time ?? defaultTime(date)));
+  const pickDate = (date: string) => { onChange(toValue(date, parsed?.time ?? defaultTime(date))); if (dateOnly) setOpen(false); };
+  const shownDay = dateOnly && parsed ? new Date(`${parsed.date}T12:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "";
   const disabled = (date: string) => !!minDate && date < minDate;
 
   return (
-    <div className="field dtf" ref={root}>
-      <span id={`${id}-l`}>{label}</span>
+    <div className={"field dtf " + className} ref={root}>
+      <span id={`${id}-l`} className={hideLabel ? "sr" : undefined}>{label}</span>
       <button type="button" className={"dtf-btn" + (parsed ? "" : " empty")} aria-haspopup="dialog" aria-expanded={open} aria-labelledby={`${id}-l ${id}-b`} onClick={() => setOpen((v) => !v)}>
-        <span id={`${id}-b`}>{describe(value) || placeholder}</span>
+        <span id={`${id}-b`}>{(dateOnly ? shownDay : describe(value)) || placeholder}</span>
         <CalendarDays size={18} aria-hidden="true" />
       </button>
       {open && (
@@ -55,13 +61,13 @@ export default function DateTimeField({ label, value, onChange, min, optional, p
                 className={(c.inMonth ? "" : "out ") + (c.date === today ? "today " : "") + (parsed?.date === c.date ? "on" : "")} onClick={() => pickDate(c.date)}>{Number(c.date.slice(8))}</button>
             ))}
           </div>
-          <div className="dtf-time">
+          {!dateOnly && <div className="dtf-time">
             <span>Time</span>
             <TimePicker value={parsed?.time ?? "09:00"} onChange={(t) => onChange(toValue(parsed?.date ?? (minDate && minDate > today ? minDate : today), t))} />
-          </div>
+          </div>}
           <div className="dtf-foot">
             {optional && value ? <button type="button" className="link-btn" onClick={() => { onChange(""); setOpen(false); }}><X size={14} aria-hidden="true" /> Clear</button> : <button type="button" className="link-btn" onClick={() => { const d = disabled(today) ? minDate! : today; setView({ y: Number(d.slice(0, 4)), m: Number(d.slice(5, 7)) - 1 }); pickDate(d); }}>Today</button>}
-            <button type="button" className="btn primary" onClick={() => setOpen(false)}>Done</button>
+            {!dateOnly && <button type="button" className="btn primary" onClick={() => setOpen(false)}>Done</button>}
           </div>
         </div>
       )}

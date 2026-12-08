@@ -25,6 +25,7 @@ import { applyOrder, useSavedOrder } from "../lib/order";
 import { useIsPhone } from "../lib/phone";
 import RichText from "../components/RichText";
 import VerifiedBadge from "../components/VerifiedBadge";
+import Dropdown from "../components/Dropdown";
 
 // The map is a big download, so it loads only when its tab is opened.
 const CampusMap = lazy(() => import("./CampusMap"));
@@ -136,13 +137,10 @@ export default function Campus() {
                 </div>
               )}
               {!supabase && tab !== "map" && (
-                <label className="cevent-demo">Preview as
-                  <select value={role ?? "coordinator"} onChange={(e) => setDemoRole(e.target.value as Role)}>
-                    <option value="coordinator">Coordinator (approves clubs and events)</option>
-                    <option value="staff">Staff (publishes Official events)</option>
-                    <option value="student">Student (a club officer)</option>
-                  </select>
-                </label>
+                <div className="cevent-demo">Preview as
+                  <Dropdown<Role> className="fit" label="Preview as" value={role ?? "coordinator"} onChange={setDemoRole}
+                    options={[{ value: "coordinator", label: "Coordinator (approves clubs and events)" }, { value: "staff", label: "Staff (publishes Official events)" }, { value: "student", label: "Student (a club officer)" }]} />
+                </div>
               )}
             </>
           )}

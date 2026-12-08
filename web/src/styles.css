@@ -1794,7 +1794,6 @@ textarea,input,.post p.body,.bubble,.comment,.about-bio{font-family:inherit}
 .cevent-explain>div{display:grid;gap:4px}
 .cevent-explain dd{margin:0;font-size:.875rem;color:var(--ink-soft);line-height:1.4}
 .cevent-demo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.875rem;color:var(--ink-soft)}
-.cevent-demo select{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
 .cevent.waiting{background:color-mix(in srgb,var(--butter) 30%,var(--panel))}
 .cevent-note{font-size:.75rem;color:var(--ink-soft)}
 .cevent-who{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -4802,7 +4801,6 @@ textarea,input{caret-color:var(--accent)}
 .campus-seg button{min-height:44px;padding:0 2px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:0;background:none;color:var(--ink-soft);font:inherit;font-size:var(--t-ui);font-weight:500;cursor:pointer}
 .campus-seg button[aria-selected=true]{background:none;color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
 .cevent-demo{display:flex;gap:8px;align-items:center;font-size:var(--t-meta);color:var(--ink-soft);margin:8px 0}
-.cevent-demo select{height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface);padding:0 10px}
 .cohost-invites{background:none;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:12px 0}
 .cohost-invites .btn{border-radius:8px}
 .chip-row{display:flex;gap:18px;flex-wrap:wrap}
@@ -5973,7 +5971,6 @@ p,li{text-wrap:pretty}
 .mk-bar{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
 .mk-bar h2{margin:0;font-family:var(--display);font-size:1.5rem;font-weight:600;letter-spacing:-.015em}
 .mk-count{margin:2px 0 0;font-size:var(--t-meta);color:var(--ink-soft)}
-.mk-sort select{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--t-meta)}
 .mk-phone{display:none}
 .mk-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .mk-chips::-webkit-scrollbar{display:none}
@@ -6384,7 +6381,6 @@ p,li{text-wrap:pretty}
 .grad-steps li[data-state=done]>span{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 .grad-date{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
 .grad-date label{display:grid;gap:4px;font-size:var(--t-meta);color:var(--ink-soft)}
-.grad-date select{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
 .grad-date .error{flex-basis:100%;margin:0}
 .grad-card .grad-x{margin-left:auto}
 
@@ -6634,3 +6630,44 @@ section.classes{scroll-margin-top:90px}
   body.chat-open .crestbar{display:none}
 }
 @media (max-width:900px){.tab-ico{width:48px}}
+
+/* =====================================================================================================================
+   No browser-default form parts: the browser's own bits follow the theme, and what it draws itself is restyled here.
+   Choice lists are components/Dropdown, dates are components/DateTimeField, and the "fill this in" bubble is lib/fieldTips.
+   ===================================================================================================================== */
+:root{color-scheme:light}
+[data-theme=dark]{color-scheme:dark}
+:where(input[type=checkbox],input[type=radio]):not(.sr){-webkit-appearance:none;appearance:none;display:inline-grid;place-content:center;flex:none;width:20px;height:20px;min-height:0;margin:0;padding:0;border:1.5px solid var(--ink-soft);border-radius:6px;background:var(--surface);cursor:pointer;vertical-align:middle;transition:background-color .15s,border-color .15s}
+:where(input[type=radio]):not(.sr){border-radius:50%}
+:where(input[type=checkbox],input[type=radio]):not(.sr):hover{border-color:var(--accent)}
+:where(input[type=checkbox]):not(.sr)::before{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .15s var(--ease)}
+:where(input[type=radio]):not(.sr)::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff;transform:scale(0);transition:transform .15s var(--ease)}
+:where(input[type=checkbox],input[type=radio]):not(.sr):checked{background:var(--accent);border-color:var(--accent)}
+:where(input[type=checkbox]):not(.sr):checked::before{transform:translateY(-1px) rotate(45deg) scale(1)}
+:where(input[type=radio]):not(.sr):checked::before{transform:scale(1)}
+[data-theme=dark] :where(input[type=checkbox]):not(.sr)::before{border-color:#1a1210}
+[data-theme=dark] :where(input[type=radio]):not(.sr)::before{background:#1a1210}
+:where(input[type=checkbox],input[type=radio]):disabled{opacity:.5;cursor:default}
+input[type=search]{-webkit-appearance:none;appearance:none}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;width:14px;height:14px;cursor:pointer;background:var(--ink-soft);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat}
+input:-webkit-autofill,input:-webkit-autofill:focus{-webkit-text-fill-color:var(--ink);caret-color:var(--ink);box-shadow:0 0 0 100px var(--surface) inset;transition:background-color 9999s}
+/* open-and-close rows: a drawn chevron in place of the browser's triangle */
+.ft-how>summary,.gq-done>summary,.sync-adv>summary,.invite-more>summary{list-style:none;cursor:pointer}
+.ft-how>summary::-webkit-details-marker,.gq-done>summary::-webkit-details-marker,.sync-adv>summary::-webkit-details-marker,.invite-more>summary::-webkit-details-marker{display:none}
+.ft-how>summary::after,.gq-done>summary::after,.sync-adv>summary::after,.invite-more>summary::after{content:"";display:inline-block;width:6px;height:6px;margin-left:9px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.ft-how[open]>summary::after,.gq-done[open]>summary::after,.sync-adv[open]>summary::after,.invite-more[open]>summary::after{transform:translateY(1px) rotate(225deg)}
+/* the dropdowns that took over from the browser's lists */
+.dd.fit .dd-list{right:auto;min-width:100%;width:max-content;max-width:min(340px,86vw)}
+.dd.fit.end .dd-list{left:auto;right:0}
+.dd.up .dd-list{top:auto;bottom:calc(100% + 6px)}
+.grad-pick{display:grid;gap:4px;font-size:var(--t-meta);color:var(--ink-soft)}
+.grad-pick.month{width:160px}
+.grad-pick.year{width:112px}
+.suggest input{width:100%}
+.suggest .dd-list li{justify-content:flex-start;color:var(--ink)}
+.rm-add .field.due{width:170px}
+.rm-add .due .dtf-btn{min-height:44px;border-radius:8px}
+.rm-add .due .dtf-pop{left:auto;right:0}
+.field-tip{position:fixed;z-index:2000;max-width:min(300px,calc(100vw - 16px));margin:0;padding:9px 13px;border-radius:8px;background:var(--ink);color:var(--on-ink);font-size:.84rem;font-weight:600;line-height:1.4;box-shadow:0 14px 28px -14px rgba(0,0,0,.55);pointer-events:none}
+.field-tip::before{content:"";position:absolute;left:16px;top:-4px;width:8px;height:8px;background:var(--ink);transform:rotate(45deg)}
+input[aria-invalid=true]{border-color:var(--accent)}

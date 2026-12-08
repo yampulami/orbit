@@ -10,6 +10,7 @@ export default function Dropdown<T extends string | number>({ options, value, on
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const box = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const id = useId();
   const current = options.find((o) => o.value === value);
 
@@ -20,11 +21,21 @@ export default function Dropdown<T extends string | number>({ options, value, on
     return () => document.removeEventListener("pointerdown", out);
   }, [open]);
 
+  // a long list (years) opens at the current choice, and the page moves just enough to show it
+  useEffect(() => {
+    const ul = list.current;
+    if (!open || !ul) return;
+    const on = ul.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (on) ul.scrollTop = on.offsetTop - ul.clientHeight / 2 + on.offsetHeight / 2;
+    ul.scrollIntoView({ block: "nearest" });
+  }, [open]);
+  useEffect(() => { if (open) (list.current?.children[active] as HTMLElement | undefined)?.scrollIntoView({ block: "nearest" }); }, [active, open]);
+
   const show = () => { setActive(Math.max(0, options.findIndex((o) => o.value === value))); setOpen(true); };
   const pick = (v: T) => { onChange(v); setOpen(false); };
 
   return (
-    <div className={"dd " + className} ref={box}>
+    <div className={"dd " + className} ref={box} onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
       <button
         type="button"
         className="dd-btn"
@@ -33,7 +44,7 @@ export default function Dropdown<T extends string | number>({ options, value, on
         aria-label={`${label}: ${current?.label ?? ""}`}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={(e) => {
-          if (e.key === "Escape") setOpen(false);
+          if (e.key === "Escape") { if (open) e.stopPropagation(); setOpen(false); }
           else if (e.key === "ArrowDown") { e.preventDefault(); if (!open) show(); else setActive((a) => Math.min(options.length - 1, a + 1)); }
           else if (e.key === "ArrowUp") { e.preventDefault(); if (!open) show(); else setActive((a) => Math.max(0, a - 1)); }
           else if ((e.key === "Enter" || e.key === " ") && open) { e.preventDefault(); pick(options[active].value); }
@@ -45,6 +56,7 @@ export default function Dropdown<T extends string | number>({ options, value, on
       <AnimatePresence>
         {open && (
           <motion.ul
+            ref={list}
             className="dd-list"
             role="listbox"
             aria-label={label}
