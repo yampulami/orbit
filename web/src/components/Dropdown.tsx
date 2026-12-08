@@ -32,7 +32,12 @@ export default function Dropdown<T extends string | number>({ options, value, on
     if (on) ul.scrollTop = on.offsetTop - ul.clientHeight / 2 + on.offsetHeight / 2;
     ul.scrollIntoView({ block: "nearest" });
   }, [open]);
-  useEffect(() => { if (open) (list.current?.children[active] as HTMLElement | undefined)?.scrollIntoView({ block: "nearest" }); }, [active, open]);
+  // arrow keys keep the marked row in sight; the mouse never does, or the rows would move under the pointer
+  const byKey = useRef(false);
+  useEffect(() => {
+    if (open && byKey.current) (list.current?.children[active] as HTMLElement | undefined)?.scrollIntoView({ block: "nearest" });
+    byKey.current = false;
+  }, [active, open]);
 
   const show = () => { setActive(Math.max(0, options.findIndex((o) => o.value === value))); setOpen(true); };
   const pick = (v: T) => { onChange(v); setOpen(false); };
@@ -48,8 +53,8 @@ export default function Dropdown<T extends string | number>({ options, value, on
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={(e) => {
           if (e.key === "Escape") { if (open) e.stopPropagation(); setOpen(false); }
-          else if (e.key === "ArrowDown") { e.preventDefault(); if (!open) show(); else setActive((a) => Math.min(options.length - 1, a + 1)); }
-          else if (e.key === "ArrowUp") { e.preventDefault(); if (!open) show(); else setActive((a) => Math.max(0, a - 1)); }
+          else if (e.key === "ArrowDown") { e.preventDefault(); if (!open) show(); else { byKey.current = true; setActive((a) => Math.min(options.length - 1, a + 1)); } }
+          else if (e.key === "ArrowUp") { e.preventDefault(); if (!open) show(); else { byKey.current = true; setActive((a) => Math.max(0, a - 1)); } }
           else if ((e.key === "Enter" || e.key === " ") && open) { e.preventDefault(); pick(options[active].value); }
         }}
       >
@@ -67,6 +72,8 @@ export default function Dropdown<T extends string | number>({ options, value, on
             initial="hidden"
             animate="visible"
             exit="gone"
+            // Pressing a row must leave the focus on the button: otherwise it jumps to the page behind, which closes the list before the click lands.
+            onMouseDown={(e) => e.preventDefault()}
             variants={{ hidden: away, visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.2, ease: "easeOut" } }, gone: { ...away, transition: { duration: 0.15, ease: "easeOut" } } }}
           >
             {options.map((o, i) => (
