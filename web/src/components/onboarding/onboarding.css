@@ -5,6 +5,7 @@
 
 /* the header and bar stay at the top when the page scrolls, so Omega (who is drawn at the bar) stays with it */
 .ob-sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:16px}
+.ob-omega{position:absolute;inset:0;z-index:3;pointer-events:none} /* phones: his own layer, part of the header */
 .ob-top{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;width:min(1180px,calc(100vw - 40px));margin:0 auto;padding:20px 0 0}
 .ob-top .logo{justify-self:start}
 .ob-top .onb-out{justify-self:end}
