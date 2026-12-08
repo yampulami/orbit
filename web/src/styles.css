@@ -3049,6 +3049,26 @@ body.chat-open .asst-fab{display:none}
 .mp-form input:focus{border-color:var(--accent)}
 .mp-form .error{flex-basis:100%;margin:0}
 .mp-none{margin:0;font-size:.88rem}
+/* With a directory: picked people are in colour at the front, and Add opens everyone with a search box */
+.mp.dir{position:relative}
+.mp.dir .mp-person{width:72px;gap:6px}
+.mp.dir .mp-person[data-on] .mp-face{box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--line)}
+.mp-sub{margin-top:-4px;font-size:var(--t-micro);color:var(--ink-soft);white-space:nowrap}
+.mp-pop{position:absolute;top:calc(100% + 8px);z-index:45;display:grid;gap:8px;width:min(320px,100%);padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 18px 40px -16px rgba(0,0,0,.35)}
+.mp-search{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink-soft)}
+.mp-search:focus-within{border-color:var(--accent)}
+.mp-search input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--ink);font:inherit}
+.mp-pop ul{display:grid;gap:2px;margin:0;padding:0;list-style:none;max-height:260px;overflow-y:auto;overscroll-behavior:contain}
+.mp-pop li button{display:grid;grid-template-columns:36px minmax(0,1fr) 20px;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 8px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.mp-pop li button:hover,.mp-pop li button[data-on]{background:var(--panel)}
+.mp-pop li b{display:block;font-size:var(--t-meta);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-pop li small{display:block;font-size:var(--t-micro);color:var(--ink-soft)}
+.mp-mini{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;overflow:hidden}
+.mp-mini b{color:#fff}
+.mp-pop li button:not([data-on]) .mp-mini{filter:grayscale(1)}
+.mp-pop li i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line)}
+.mp-pop li button[data-on] i{background:var(--accent);box-shadow:none;color:#fff}
+.mp-pop p{margin:0;padding:6px 8px;font-size:var(--t-meta)}
 @media (prefers-reduced-motion:reduce){.mp-face,.mp-tick{transition:none;animation:none}}
 
 /* ===== Avatar stack: overlapping faces that spread out when you point at them ===== */
@@ -6707,7 +6727,6 @@ input[aria-invalid=true]{border-color:var(--accent)}
 
 /* Find a time, people first: faces, one slim filter bar, the answer, then the other times a line per day */
 .fat{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:720px;position:relative;z-index:1}
-.fat-title{margin:0 0 -6px;font-family:var(--display);font-size:var(--t-h2);font-weight:600}
 .fat-bar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .fat-bar .dd{flex:0 0 auto}
 .fat .fat-bar .dd-btn,.fat .dd.quiet .dd-btn{min-height:38px;height:38px;border-color:transparent;background:transparent;font-weight:500}
@@ -6723,18 +6742,6 @@ input[aria-invalid=true]{border-color:var(--accent)}
 .fat-opt{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid transparent;border-radius:999px;background:var(--surface);color:var(--ink-soft);font:inherit;font-size:var(--t-meta);cursor:pointer}
 .fat-opt[aria-pressed=true]{border-color:var(--accent);color:var(--ink);font-weight:600}
 .fat-reset{font-size:var(--t-meta)}
-.fat-find{height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
-.fat-faces{display:flex;flex-wrap:wrap;gap:6px 4px;margin:0;padding:0;list-style:none}
-.fat-face{display:grid;justify-items:center;gap:1px;width:76px;padding:4px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:center}
-button.fat-face{cursor:pointer}
-.fat-av{position:relative;display:grid;border-radius:50%;margin-bottom:4px;transition:box-shadow .15s}
-.fat-face[aria-pressed=true] .fat-av{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
-.fat-av>i{position:absolute;right:-4px;bottom:-3px;display:grid;place-items:center;width:18px;height:18px;border:2px solid var(--surface);border-radius:50%;background:var(--accent);color:#fff}
-.fat-all{place-items:center;width:44px;height:44px;background:var(--panel);font-size:var(--t-meta);font-weight:600}
-.fat-face b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--t-meta);font-weight:500}
-.fat-face small{font-size:var(--t-micro);color:var(--ink-soft);white-space:nowrap}
-.fat-face small[data-free]{color:var(--ink);font-weight:600}
-.fat-face:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:10px}
 .fat-hint{margin:0;font-size:var(--t-meta)}
 .fat-answer{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .fat-answer p{margin:0}
