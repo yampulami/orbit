@@ -170,7 +170,7 @@ function LiveMessages() {
                 {current.messages.length === 0 && <p className="rm-empty">Say hello to {current.name}.</p>}
                 {current.messages.map((m) => (
                   <motion.div key={m.id} className={"bubble-row" + (m.mine ? " mine" : "")} initial={{ opacity: 0, y: 10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={enter}>
-                    <p className={"bubble" + (m.mine ? " mine" : "")} title={time(m.at)}><RichText text={m.text} /></p>
+                    <p className={"bubble" + (m.mine ? " mine" : "")} title={time(m.at)}><RichText text={m.text} links /></p>
                     {m === lastMine && <span className="bubble-meta">{m.seenAt ? `Seen ${time(m.seenAt)}` : time(m.at)}</span>}
                   </motion.div>
                 ))}
@@ -263,7 +263,7 @@ function SampleMessages() {
           <div className="bubbles" ref={scroller}>
             {threads[active].map((m, i) => {
               const isNew = fresh === `${active}-${i}`;
-              return <motion.p key={`${active}-${i}`} className={"bubble" + (m.mine ? " mine" : "")} initial={isNew ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={enter}><RichText text={m.text} /></motion.p>;
+              return <motion.p key={`${active}-${i}`} className={"bubble" + (m.mine ? " mine" : "")} initial={isNew ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={enter}><RichText text={m.text} links /></motion.p>;
             })}
           </div>
           <AttachPreview a={att} />

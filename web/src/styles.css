@@ -6798,3 +6798,6 @@ input[aria-invalid=true]{border-color:var(--accent)}
 /* Rows keep their own height, so a long name is cut off at the bottom rather than squashed into the line under it. A block under two hours keeps the place to one line. */
 .wb-ev:not(.group){grid-auto-rows:max-content}
 .wb-ev.wb-ev.short:not(:hover):not(:focus-visible) span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* web addresses inside chat messages */
+.msg-link{color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}

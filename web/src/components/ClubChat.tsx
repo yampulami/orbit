@@ -146,7 +146,7 @@ export default function ClubChat({ org, reviewer, chat, pods = [], focusId = "",
                         {m.replyTo && (m.replyTo.author
                           ? <button type="button" className="cc-quote" aria-label={`In reply to ${m.replyTo.author}: ${m.replyTo.text}. Show it`} onClick={() => showOriginal(m.replyTo!.id)}><CornerUpLeft size={12} aria-hidden="true" /><b>{m.replyTo.author}</b><span>{m.replyTo.text}</span></button>
                           : <p className="cc-quote gone"><CornerUpLeft size={12} aria-hidden="true" /><span>{m.replyTo.text}</span></p>)}
-                        <p className="cc-text"><RichText text={m.body} /></p>
+                        <p className="cc-text"><RichText text={m.body} links /></p>
                       </div>
                       {mayReply && <button type="button" className="link-btn cc-reply" aria-label={`Reply to ${m.mine ? "your message" : m.author}`} title="Reply" onClick={() => { setAnswering(m); input.current?.focus(); }}><CornerUpLeft size={14} aria-hidden="true" /></button>}
                       {(m.mine || canModerate) && <button type="button" className="link-btn cc-del" aria-label="Delete message" onClick={() => removeMessage(m.id)}><X size={13} aria-hidden="true" /></button>}

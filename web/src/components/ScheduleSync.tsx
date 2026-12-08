@@ -5,7 +5,7 @@ import { SlidersHorizontal, Star } from "lucide-react";
 import Dropdown from "./Dropdown";
 import MemberPicker from "./MemberPicker";
 import { useFriends } from "../lib/friends";
-import { hangActions } from "../lib/hangouts";
+import { hangActions, useHang } from "../lib/hangouts";
 import { useCampusEvents } from "../lib/campusEvents";
 import { loadFriendFree } from "../lib/availability";
 import { blocksFromClasses, busySpans, freeStretches, timeLabel, weeklyTimes, type Person } from "../lib/freeTime";
@@ -15,7 +15,8 @@ import { around, buildMyBusy, busyOn, clashesWith, clockOf, type BusyItem } from
 import DateTimeField from "./DateTimeField";
 import { useMapPlaces } from "../lib/mapPlaces";
 import { padForTravel } from "../lib/travel";
-import { makeGroupAndInvite } from "../lib/groupInvite";
+import { planWithFriends } from "../lib/groupInvite";
+import { findGroupFor } from "../lib/sameGroup";
 import { DAY_NAMES } from "../lib/classes";
 import { haptic } from "../lib/haptics";
 import { notice } from "../lib/notice";
@@ -73,11 +74,12 @@ type Option = { id: string; start: Date; starts: Date[]; day: string; time: stri
 
 /**
  * Find a time, people first: tap the faces and the best time is there, with the others one tap away. The main filters sit in one slim bar, with preferences a button away.
- * Inside a group (`groupId`) a chosen time becomes a hangout in that group; otherwise it makes a private group and messages the friends a link.
+ * Inside a group (`groupId`) a chosen time becomes a hangout in that group; otherwise it goes into the group that has just those friends, making one and adding them if there is none.
  */
 export default function ScheduleSync({ groupId, people: given, initialPicked, title = "Find a time" }: { groupId?: string; /** Friends already ticked when it opens. */ initialPicked?: string[]; /** A fixed set of people (a group or a household), instead of picking friends. Only those who share with you count. */ people?: { id: string; name: string }[]; title?: string }) {
   const { friends } = useFriends();
   const nav = useNavigate();
+  const { groups } = useHang();
   const { events } = useCampusEvents();
   const [now] = useState(() => new Date());
   const { me: base, input } = useMyBusy(now);
@@ -218,7 +220,8 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
   const canVote = canPlan && voting && !weekly;
   const firstNames = chosen.map((f) => f.name.split(" ")[0]);
   const unknown = `Not counting ${listOf(notSharing.map((n) => n.split(" ")[0]))}, who ${notSharing.length === 1 ? "hasn’t" : "haven’t"} shared free time.`;
-  const whatHappens = groupId ? "Plans a hangout in this group." : `Makes a private group, plans it, and messages ${listOf(firstNames)} a link.`;
+  const theirs = groupId ? undefined : findGroupFor(groups, chosen); // a group with exactly these people already
+  const whatHappens = groupId ? "Plans a hangout in this group." : theirs ? `Posts it in ${theirs.name}, your chat with ${listOf(firstNames)}.` : `Makes a group, adds ${listOf(firstNames)} and plans it there.`;
 
   async function plan(start: Date) {
     setError("");
@@ -236,13 +239,16 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
       return;
     }
     const label = firstNames.slice(0, 3).join(", ");
-    const out = await makeGroupAndInvite({ name: label ? `${kindOf.title} with ${label}` : kindOf.title, friends: chosen, hangout });
+    const out = await planWithFriends({ name: label ? `${kindOf.title} with ${label}` : kindOf.title, friends: chosen, hangout });
     setMaking(false); setConfirm(null);
     if (out.error) { setError(out.error); return; }
     haptic("success");
-    notice.show({ icon: "calendar", title: "Plan made", message: out.invited.length ? `${out.invited.join(", ")} got an invite link. Pick a place in the group chat.` : "Pick a place in the group chat.", ms: 4500 });
-    nav("/app/chats?tab=groups");
+    const how = out.reused ? `It is in ${out.name}.` : out.invited.length ? `${out.invited.join(", ")} got an invite link.` : `${listOf(firstNames)} ${firstNames.length === 1 ? "is" : "are"} in the group.`;
+    notice.show({ icon: "calendar", title: "Plan made", message: `${how} Pick a place in the chat.`, ms: 4500 });
+    nav("/app/chats?tab=groups", { state: { group: out.id } });
   }
+
+  const voteGoes = groupId ? "" : theirs ? `Goes to ${theirs.name}.` : `Makes a group and adds ${listOf(firstNames)}.`;
 
   const toggleBallot = (d: Date) => setBallot((b) => (!b ? b : b.includes(d.getTime()) ? b.filter((x) => x !== d.getTime()) : b.length < 3 ? [...b, d.getTime()] : b));
 
@@ -254,7 +260,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
     const list = offered.map((d) => `${dayLabel(d)} ${clock(d)}`).join(", ");
     let target = groupId;
     if (!target) {
-      const out = await makeGroupAndInvite({ name: `${kindOf.title} with ${firstNames.slice(0, 3).join(", ")}`, friends: chosen, about: "and vote on a time" });
+      const out = await planWithFriends({ name: `${kindOf.title} with ${firstNames.slice(0, 3).join(", ")}`, friends: chosen, about: "and vote on a time" });
       if (out.error) { setMaking(false); setError(out.error); return; }
       target = out.id;
     }
@@ -265,7 +271,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
     setBallot(null);
     haptic("success");
     notice.show({ icon: "calendar", title: "Vote sent", message: "Everyone can tick the times they can make. Lock one in from the group chat.", ms: 4500 });
-    if (!groupId) nav("/app/chats?tab=groups");
+    if (!groupId) nav("/app/chats?tab=groups", { state: { group: target } });
   }
 
   // "Check a time": one moment you have in mind, and who can make it.
@@ -423,6 +429,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
             <div className="sync-go">
               <button type="button" className="btn sm primary" disabled={ballot.length < 2 || making} onClick={() => void askToVote()}>{making ? "Sending…" : "Send the vote"}</button>
               <button type="button" className="link-btn" disabled={making} onClick={() => setBallot(null)}>Cancel</button>
+              {voteGoes && <span className="muted fat-note">{voteGoes}</span>}
             </div>
           )}
 
