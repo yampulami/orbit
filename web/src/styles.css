@@ -1823,34 +1823,19 @@ textarea,input,.post p.body,.bubble,.comment,.about-bio{font-family:inherit}
    The phone: its own lighter layout. A bottom tab bar, a slim top bar that tucks away on scroll, one pane at a time for
    chats, a compose button, bottom sheets, and fewer things on screen. Tablets get the tab bar too.
    ===================================================================================================================== */
-@property --ct-k{syntax:"<number>";inherits:true;initial-value:0}
 .tabbar,.fab,.chat-back-bar,.gs-toggle,.gs-close,.top-title{display:none}
 
 @media (max-width:900px){
   .shell .side{display:none!important}
-  .shell{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-  /* the bottom bar: a floating pill with a body of liquid along its lower edge (see components/CrestBar.tsx) */
-  .tabbar{--ct-icon:24px;display:flex;position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100% - 20px));height:64px;padding:0 10px;z-index:50;border-radius:999px;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 18px 36px -18px rgba(16,20,18,.45),0 4px 12px -8px rgba(16,20,18,.35)}
-  .tab-liquid{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
-  .tab-liquid svg{display:block;width:100%;height:100%;fill:var(--accent)}
-  .tab{--ct-k:0;position:relative;flex:1;display:grid;place-items:center;min-width:0;height:100%;padding:0 0 6px;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:999px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-  .tab[data-on="1"]{--ct-k:1}
+  .shell{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+  .tab{position:relative;flex:1;display:grid;justify-items:center;gap:2px;padding:4px 0 2px;border:0;background:none;color:var(--muted);font:inherit;font-size:.68rem;font-weight:600;cursor:pointer;border-radius:14px}
+  .tab-ico{position:relative;display:grid;place-items:center;width:56px;height:30px;border-radius:15px;transition:background .25s var(--ease),color .25s}
   .tab.active{color:var(--accent)}
-  /* out fast, in slow: the liquid leaving is quick, the liquid arriving is the moment */
-  .tabbar.boot .tab{transition:--ct-k .12s cubic-bezier(.55,0,.78,.2),color .2s}
-  .tabbar.boot .tab[data-on="1"]{transition:--ct-k .2s cubic-bezier(.22,.84,.3,1),color .2s}
-  .tab:focus-visible{outline:none}
-  .tab:focus-visible .tab-ico{outline:2px solid var(--accent);outline-offset:9px;border-radius:999px}
-  .tab-ico{position:relative;display:block;width:var(--ct-icon);height:var(--ct-icon)}
-  .tab-glyph{position:absolute;inset:0;transition:transform .2s var(--ease)}
-  .tab:active .tab-glyph{transform:scale(.9)}
-  .tab-line,.tab-solid{position:absolute;inset:0}
-  .tab-line svg,.tab-solid svg{display:block}
-  /* one disc, growing from where the bead lands, is both the hole in the outline and the edge of the filled icon */
-  .tab-line{--ct-r:calc(var(--ct-k) * var(--ct-icon) * 1.125);-webkit-mask-image:radial-gradient(circle at 50% 100%,transparent var(--ct-r),#000 var(--ct-r));mask-image:radial-gradient(circle at 50% 100%,transparent var(--ct-r),#000 var(--ct-r))}
-  .tab-solid{clip-path:circle(calc(var(--ct-k) * var(--ct-icon) * 1.125) at 50% 100%)}
-  .tab-count{position:absolute;top:-7px;left:14px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ff9f43;color:#2b1a00;font-size:.64rem;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface)}
-  .tab-dot{position:absolute;top:-3px;right:-4px;width:10px;height:10px;border-radius:50%;background:#ff9f43;box-shadow:0 0 0 2px var(--surface)}
+  .tab.active .tab-ico{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+  .tab:active .tab-ico{transform:scale(.92)}
+  .tab-count{position:absolute;top:-4px;right:6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ff9f43;color:#2b1a00;font-size:.64rem;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface)}
+  .tab-dot{position:absolute;top:0;right:12px;width:10px;height:10px;border-radius:50%;background:#ff9f43;box-shadow:0 0 0 2px var(--surface)}
   body.chat-open .tabbar,body.chat-open .fab{display:none}
   body.chat-open .shell{padding-bottom:0}
   /* the slim top bar */
@@ -3936,6 +3921,7 @@ body.chat-open .chats-switch{display:none}
 .nav-count,.tab-count{font-size:.6875rem}
 @media (max-width:900px){
   .main{padding-bottom:calc(152px + env(safe-area-inset-bottom))}
+  .tab{font-size:.6875rem}
 }
 /* small links and buttons keep their look but get a 44px touch area on touch screens */
 @media (pointer:coarse),(max-width:900px){
@@ -6613,9 +6599,38 @@ section.classes{scroll-margin-top:90px}
 .fs-line small{color:var(--ink-soft);font-size:.82rem}
 .fs-x{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink-soft);cursor:pointer}
 .fs-x:hover{background:var(--panel);color:var(--ink)}
-@media (prefers-reduced-motion:reduce){.tabbar.boot .tab,.tabbar.boot .tab[data-on="1"],.tab-glyph{transition:none}}
+@media (prefers-reduced-motion:reduce){.crestbar.boot .ctab,.crestbar.boot .ctab[data-on="1"],.ctab-glyph{transition:none}}
 .ob-guest{display:grid;justify-items:center;gap:6px;margin:4px 0 0;text-align:center}
 .ob-guest small{max-width:42ch;color:var(--muted)}
 
 /* phone: the "now" block reads top to bottom; beside the buttons the heading was squeezed into a narrow column */
 @media (max-width:700px){.now{grid-template-columns:minmax(0,1fr)}.now>.now-head,.now>.now-sub{grid-column:1}.now>.now-acts{grid-column:1;grid-row:auto;margin-top:8px}}
+/* the phone's bar, phones only */
+@property --ct-k{syntax:"<number>";inherits:true;initial-value:0}
+@media (max-width:700px){
+  .shell{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  /* the bottom bar: a floating pill with a body of liquid along its lower edge (see components/CrestBar.tsx) */
+  .crestbar{--ct-icon:24px;display:flex;position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100% - 20px));height:64px;padding:0 10px;z-index:50;border-radius:999px;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 18px 36px -18px rgba(16,20,18,.45),0 4px 12px -8px rgba(16,20,18,.35)}
+  .crest-liquid{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+  .crest-liquid svg{display:block;width:100%;height:100%;fill:var(--accent)}
+  .ctab{--ct-k:0;position:relative;flex:1;display:grid;place-items:center;min-width:0;height:100%;padding:0 0 6px;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:999px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .ctab[data-on="1"]{--ct-k:1}
+  .ctab.active{color:var(--accent)}
+  /* out fast, in slow: the liquid leaving is quick, the liquid arriving is the moment */
+  .crestbar.boot .ctab{transition:--ct-k .12s cubic-bezier(.55,0,.78,.2),color .2s}
+  .crestbar.boot .ctab[data-on="1"]{transition:--ct-k .2s cubic-bezier(.22,.84,.3,1),color .2s}
+  .ctab:focus-visible{outline:none}
+  .ctab:focus-visible .ctab-ico{outline:2px solid var(--accent);outline-offset:9px;border-radius:999px}
+  .ctab-ico{position:relative;display:block;width:var(--ct-icon);height:var(--ct-icon)}
+  .ctab-glyph{position:absolute;inset:0;transition:transform .2s var(--ease)}
+  .ctab:active .ctab-glyph{transform:scale(.9)}
+  .ctab-line,.ctab-solid{position:absolute;inset:0}
+  .ctab-line svg,.ctab-solid svg{display:block}
+  /* one disc, growing from where the bead lands, is both the hole in the outline and the edge of the filled icon */
+  .ctab-line{--ct-r:calc(var(--ct-k) * var(--ct-icon) * 1.125);-webkit-mask-image:radial-gradient(circle at 50% 100%,transparent var(--ct-r),#000 var(--ct-r));mask-image:radial-gradient(circle at 50% 100%,transparent var(--ct-r),#000 var(--ct-r))}
+  .ctab-solid{clip-path:circle(calc(var(--ct-k) * var(--ct-icon) * 1.125) at 50% 100%)}
+  .crestbar .tab-count{right:auto;position:absolute;top:-7px;left:14px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ff9f43;color:#2b1a00;font-size:.64rem;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface)}
+  .crestbar .tab-dot{position:absolute;top:-3px;right:-4px;width:10px;height:10px;border-radius:50%;background:#ff9f43;box-shadow:0 0 0 2px var(--surface)}
+  body.chat-open .crestbar{display:none}
+}
+@media (max-width:900px){.tab-ico{width:48px}}
