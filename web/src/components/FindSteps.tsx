@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useClasses } from "../lib/classes";
 import { friendActions, useFriends, useFriendsLoaded } from "../lib/friends";
 import { availabilityActions, useSharing } from "../lib/availability";
@@ -25,8 +25,8 @@ export function useFindSetup(me: string) {
 
 const first = (n: string) => n.split(" ")[0];
 
-/** The first thing a new student sees: what Orbit is for, and the steps that get them there. It goes away by itself once they are done. */
-export default function FindSteps({ setup, ask }: { setup: ReturnType<typeof useFindSetup>; /** Offer the assistant here, on a page where nothing else does. */ ask?: boolean }) {
+/** What Orbit is for, and the steps that get a student there: the whole list on Find a time, one quiet line (`compact`) on Home. It goes away by itself once they are done. */
+export default function FindSteps({ setup, ask, compact }: { setup: ReturnType<typeof useFindSetup>; /** Offer the assistant here, on a page where nothing else does. */ ask?: boolean; compact?: boolean }) {
   const { steps, classes, friends, incoming, outgoing, hide } = setup;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -50,6 +50,31 @@ export default function FindSteps({ setup, ask }: { setup: ReturnType<typeof use
     share: { title: "Share when you are free", hint: "Friends see only when you are busy, never why.", done: "Sharing is on" },
   };
 
+  const action = (id: StepId, className: string) => {
+    if (id === "classes") return <Link className={className} to="/app/plans?classes=1">Add classes</Link>;
+    if (id === "friend") return incoming.length
+      ? <button type="button" className={className} onClick={async () => friendActions.tell(await friendActions.accept(incoming[0].id), "Could not accept")}>Accept {first(incoming[0].from.name)}</button>
+      : <Link className={className} to="/app/chats?tab=groups" state={{ friends: true }}>Add a friend</Link>;
+    return <button type="button" className={className} disabled={busy} onClick={() => void share()}>{busy ? "Turning on…" : "Turn on sharing"}</button>;
+  };
+  const askButton = ask && <button type="button" className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent("orbit-assistant-open"))}>Ask Orbit</button>;
+
+  if (compact && next) {
+    const done = steps.filter((s) => s.done).length;
+    return (
+      <section className="fs fs-slim" aria-label="Set up Find a time">
+        <p className="fs-line">
+          <Link className="fs-title" to="/app/plans?tab=free">Find when your friends are free</Link>
+          <small>{done} of {steps.length} done · {text[next].hint}</small>
+        </p>
+        {action(next, "btn sm")}
+        {askButton}
+        <button type="button" className="fs-x" aria-label="Hide this" title="Hide this" onClick={hide}><X size={16} aria-hidden="true" /></button>
+        {error && <p className="error" role="alert">{error}</p>}
+      </section>
+    );
+  }
+
   return (
     <section className="fs" aria-labelledby="fs-h">
       <h2 id="fs-h" className="fs-head">Find when you and your friends are free</h2>
@@ -59,17 +84,13 @@ export default function FindSteps({ setup, ask }: { setup: ReturnType<typeof use
           <li key={s.id} data-done={s.done ? "" : undefined} data-next={next === s.id ? "" : undefined}>
             <span className="fs-num" aria-hidden="true">{s.done ? <Check size={14} /> : n + 1}</span>
             <span className="fs-t"><b>{text[s.id].title}</b><small>{s.done ? text[s.id].done : text[s.id].hint}</small></span>
-            {!s.done && s.id === "classes" && <Link className={cls("classes")} to="/app/plans?classes=1">Add classes</Link>}
-            {!s.done && s.id === "friend" && (incoming.length
-              ? <button type="button" className={cls("friend")} onClick={async () => friendActions.tell(await friendActions.accept(incoming[0].id), "Could not accept")}>Accept {first(incoming[0].from.name)}</button>
-              : <Link className={cls("friend")} to="/app/chats?tab=groups" state={{ friends: true }}>Add a friend</Link>)}
-            {!s.done && s.id === "share" && <button type="button" className={cls("share")} disabled={busy} onClick={() => void share()}>{busy ? "Turning on…" : "Turn on"}</button>}
+            {!s.done && action(s.id, cls(s.id))}
           </li>
         ))}
       </ol>
       {error && <p className="error" role="alert">{error}</p>}
       <p className="fs-foot">
-        {ask && <button type="button" className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent("orbit-assistant-open"))}>Ask Orbit</button>}
+        {askButton}
         <button type="button" className="link-btn" onClick={hide}>Hide this</button>
       </p>
     </section>
