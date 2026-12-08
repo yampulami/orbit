@@ -20,6 +20,7 @@ import { whenLabel } from "../lib/moments";
 import { makeGroupAndInvite } from "../lib/groupInvite";
 import { suggestTimes } from "../lib/freeTime";
 import { buildMyBusy } from "../lib/myBusy";
+import { busyInputNow } from "../lib/useMyBusy";
 import { feedApi } from "../lib/feedData";
 import { unreadDms, useDms } from "../lib/dms";
 import { useNotifs } from "../lib/notifs";
@@ -243,12 +244,7 @@ export default function Assistant() {
         const unknown = names.filter((_, i) => !wanted[i]);
         const chosen = wanted.filter((f): f is NonNullable<typeof f> => !!f);
         const { sharing: shared, notSharing } = await loadFriendFree(chosen);
-        const mine = buildMyBusy({
-          classes,
-          hangouts: hangouts.map((h) => ({ title: h.title, when: h.when, canceled: h.canceled, rsvp: h.rsvps["You"] ?? null, visible: isVisible(h, groups) })),
-          events,
-          reminders: reminders as { title: string; date: string; time?: string; done: boolean }[],
-        }, nowD);
+        const mine = buildMyBusy(busyInputNow(), nowD);
         const people = [mine, ...shared];
         const required = (opts.mustAttend ?? []).map((n) => chosen.find((f) => f.name.toLowerCase().includes(n.toLowerCase()))?.id).filter((x): x is string => !!x);
         const suggestions = suggestTimes(people, nowD, { days: opts.days, duration: opts.duration, everyone: opts.everyone || people.length < 3, minAvailable: opts.minPeople, required, skipDays: opts.skipDays, earliest: opts.earliest, latest: opts.latest, max: 5 })

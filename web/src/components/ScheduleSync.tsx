@@ -9,11 +9,13 @@ import GradientMenu, { type GMItem } from "./GradientMenu";
 import StackedList from "./StackedList";
 import { gradientFor } from "../lib/look";
 import { useFriends } from "../lib/friends";
-import { findConflict, hangActions } from "../lib/hangouts";
+import { hangActions } from "../lib/hangouts";
 import { useCampusEvents } from "../lib/campusEvents";
 import { loadFriendFree } from "../lib/availability";
 import { busySpans, suggestTimes, timeLabel, weeklyTimes, type Person, type Suggestion, type WeeklySlot } from "../lib/freeTime";
-import { useMyBusy } from "../lib/useMyBusy";
+import { busyInputNow, useMyBusy } from "../lib/useMyBusy";
+import { around, buildMyBusy, busyOn, clashesWith, clockOf, type BusyItem } from "../lib/myBusy";
+import DateTimeField from "./DateTimeField";
 import { useMapPlaces } from "../lib/mapPlaces";
 import { padForTravel } from "../lib/travel";
 import { blocksFromClasses } from "../lib/freeTime";
@@ -21,6 +23,7 @@ import { makeGroupAndInvite } from "../lib/groupInvite";
 import { DAY_NAMES } from "../lib/classes";
 import { haptic } from "../lib/haptics";
 import { notice } from "../lib/notice";
+import { useIsStaff } from "../lib/accountKind";
 
 /** How many suggested times show before "more times": the best match alone, so the choice starts with one answer. */
 const FIRST = 1;
@@ -44,6 +47,9 @@ type KindId = (typeof KINDS)[number]["id"];
 const NOT_BEFORE = [{ m: 8 * 60, l: "Any time" }, { m: 9 * 60, l: "9 AM" }, { m: 10 * 60, l: "10 AM" }, { m: 11 * 60, l: "11 AM" }, { m: 12 * 60, l: "Noon" }, { m: 14 * 60, l: "2 PM" }, { m: 17 * 60, l: "5 PM" }];
 const NOT_AFTER = [{ m: 22 * 60, l: "Any time" }, { m: 21 * 60, l: "9 PM" }, { m: 20 * 60, l: "8 PM" }, { m: 18 * 60, l: "6 PM" }, { m: 16 * 60, l: "4 PM" }];
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const KIND_WORD: Record<BusyItem["kind"], string> = { class: "class", hangout: "plan", event: "event", meetup: "pod meetup", reminder: "reminder" };
+/** "event, interested" or "plan, not answered": what a thing of yours is, and how sure it is. */
+const kindWord = (i: BusyItem, staff: boolean) => (i.kind === "class" && staff ? "work" : KIND_WORD[i.kind]) + (i.maybe ? (i.kind === "event" ? ", interested" : ", not answered") : "");
 
 const dayLabel = (d: Date) => d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 const clock = (d: Date) => timeLabel(d.getHours() * 60 + d.getMinutes());
@@ -82,6 +88,8 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
   const [notAfter, setNotAfter] = useState(22 * 60);
   const [skipDays, setSkipDays] = useState<number[]>([]);
   const [buffer, setBuffer] = useState(false);
+  const [maybes, setMaybes] = useState(true);
+  const [checkAt, setCheckAt] = useState("");
   const [weekly, setWeekly] = useState(false);
   const [dayIdx, setDayIdx] = useState(0);
   const [confirm, setConfirm] = useState<string | null>(null);
@@ -102,7 +110,11 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
   const spot = places.find((p) => p.id === whereId);
   // Picking where you will meet makes room for the walk from the buildings your classes are in.
   const travel = useMemo(() => (spot ? padForTravel(input.classes, places, spot) : null), [spot, input.classes, places]);
-  const me: Person = useMemo(() => (travel ? { ...base, blocks: blocksFromClasses(travel.classes) } : base), [base, travel]);
+  const me: Person = useMemo(() => {
+    const mine = maybes ? base : buildMyBusy(input, now, 15, false);
+    return travel ? { ...mine, blocks: blocksFromClasses(travel.classes) } : mine;
+  }, [base, travel, maybes, input, now]);
+  const staff = useIsStaff();
   const people: Person[] = useMemo(() => [me, ...shared], [me, shared]);
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "Someone";
   const first = (id: string) => (id === "me" ? "You" : nameOf(id).split(" ")[0]);
@@ -136,8 +148,8 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
     setError("");
     const when = toLocalInput(start);
     // Things change while you read the list, so check once more that you are not already booked then.
-    const clash = findConflict(when);
-    if (clash) { setError(`You already have "${clash.title}" at that time. Pick another.`); setConfirm(null); return; }
+    const clash = clashesWith(busyInputNow(), start, duration)[0];
+    if (clash) { setError(`You already have "${clash.label}" at that time. Pick another.`); setConfirm(null); return; }
     setMaking(true);
     if (groupId) {
       hangActions.createHangout(groupId, { title: kindOf.title, place: spot?.name ?? "Pick a spot", when });
@@ -163,6 +175,30 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
   useEffect(() => { if (bestDay > 0) setDayIdx(bestDay); }, [bestDay]);
   const gridDay = dayList[Math.min(dayIdx, dayList.length - 1)];
   const mark = suggestions.filter((s) => s.start.toDateString() === gridDay.toDateString());
+
+  /** What of yours sits either side of a time, and anything unsettled that overlaps it. */
+  const yours = (start: Date, end: Date) => {
+    const { before, after } = around(input, start, end);
+    const might = busyOn(input, start).filter((i) => i.maybe && i.start < end && i.end > start);
+    return [
+      ...(might.length ? [`You might be at ${might.map((i) => i.label).join(", ")}`] : []),
+      ...(before ? [`After ${before.label} (ends ${clockOf(before.end)})`] : []),
+      ...(after ? [`Before ${after.label} (${clockOf(after.start)})`] : []),
+      ...(!before && !after && !might.length ? ["Nothing else of yours that day"] : []),
+    ].join(" · ");
+  };
+
+  // "Check a time": one moment you have in mind, and who can make it.
+  const checkStart = checkAt ? new Date(checkAt) : null;
+  const checkEnd = checkStart ? new Date(checkStart.getTime() + duration * 60000) : null;
+  const checkPast = !!checkStart && checkStart.getTime() < now.getTime();
+  const overlaps = (list: { start: Date; end: Date }[]) => list.some((x) => x.start < checkEnd! && x.end > checkStart!);
+  const checkMine = checkStart ? busyOn(input, checkStart).filter((i) => overlaps([i])) : [];
+  const busyThen = (p: Person) => {
+    const mins = checkStart!.getHours() * 60 + checkStart!.getMinutes();
+    return busySpans(p, checkStart!).some(([s, e]) => mins < e && mins + duration > s);
+  };
+  const checkFree = checkStart ? !clashesWith(input, checkStart, duration).length : false;
 
   const crowd = people.length;
   const canPlan = (crowd > 1 || !!groupId) && (!given || !!groupId);
@@ -236,7 +272,8 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
                   <SweepLi key={id} data-best={s.best ? "" : undefined}>
                     <div className="sr-main">
                       <b>{dayLabel(s.start)} · {clock(s.start)}–{clock(s.end)}{s.best && <span className="sr-best">Best time</span>}</b>
-                      <small>{[...(crowd > 1 && s.missing.length ? [`${s.missing.map(first).join(", ")} can't`] : []), ...s.reasons.filter((r) => !/^Everyone is free$|free$/.test(r)).slice(0, 2), ...(ev ? [`Also on: ${ev.title}`] : [])].join(" · ")}</small>
+                      <small>{[...(crowd > 1 && s.missing.length ? [`${s.missing.map(first).join(", ")} can't`] : []), ...s.reasons.filter((r) => !/^Everyone is free$|free$|^Nothing else is on$|^You have something/.test(r)).slice(0, 2), ...(ev ? [`Also on: ${ev.title}`] : [])].join(" · ")}</small>
+                      <small className="sr-yours">{yours(s.start, s.end)}</small>
                     </div>
                     {crowd > 1 && <span className="sync-count" data-all={s.missing.length === 0 ? "" : undefined}>{s.available.length === crowd ? "everyone free" : `${s.available.length} of ${crowd} free`}</span>}
                     {canPlan && confirm !== id && <button type="button" className="link-btn sync-plan" onClick={() => setConfirm(id)}>Plan this</button>}
@@ -264,7 +301,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
                   <SweepLi key={id} data-best={i === 0 ? "" : undefined}>
                     <div className="sr-main">
                       <b>Every {DAY_NAMES[w.weekday]} · {timeLabel(w.start)}–{timeLabel(w.end)}{i === 0 && <span className="sr-best">Best time</span>}</b>
-                      <small>{[...(w.missing.length ? [`${w.missing.map(first).join(", ")} can't`] : []), "Classes only, holds every week"].join(" · ")}</small>
+                      <small>{[...(w.missing.length ? [`${w.missing.map(first).join(", ")} can't`] : []), "Based on weekly classes and work hours", ...clashesWith(input, start, duration).slice(0, 1).map((c) => `But on ${dayLabel(start)} you have ${c.label}`)].join(" · ")}</small>
                     </div>
                     {crowd > 1 && <span className="sync-count" data-all={w.missing.length === 0 ? "" : undefined}>{w.available.length === crowd ? "everyone free" : `${w.available.length} of ${crowd} free`}</span>}
                     {canPlan && confirm !== id && <button type="button" className="link-btn sync-plan" onClick={() => setConfirm(id)}>Plan this</button>}
@@ -317,8 +354,44 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
             </div>
           ))}
           <p className="sg-key"><i className="sg-busy" /> busy <i className="sg-pick" /> suggested <Check size={12} aria-hidden="true" /> the rest is free</p>
+          {busyOn(input, gridDay).length === 0
+            ? <p className="muted sg-none">Nothing of yours on this day.</p>
+            : (
+              <ul className="sg-mine" aria-label="Your day">
+                {busyOn(input, gridDay).map((i, n) => (
+                  <li key={n} data-maybe={i.maybe ? "" : undefined}><span>{clockOf(i.start)}–{clockOf(i.end)}</span><b>{i.label}</b><small>{kindWord(i, staff)}</small></li>
+                ))}
+              </ul>
+            )}
         </div>
       )}
+      <details className="sync-adv sync-check">
+        <summary>Check a time</summary>
+        <DateTimeField label="Time to check" hideLabel value={checkAt} onChange={(v) => { setCheckAt(v); setConfirm(null); setError(""); }} min={toLocalInput(now)} optional placeholder="Pick a day and time" />
+        {checkStart && checkEnd && (checkPast
+          ? <p className="muted">That time has passed.</p>
+          : (
+            <div className="sc-out" role="status">
+              <p><b>{dayLabel(checkStart)} · {clock(checkStart)}–{clock(checkEnd)}</b></p>
+              <ul>
+                <li data-busy={checkMine.length ? "" : undefined}>
+                  <b>You</b>
+                  <span>{checkMine.length ? checkMine.map((i) => `${i.label}, ${clockOf(i.start)}–${clockOf(i.end)} (${kindWord(i, staff)})`).join("; ") : "Free"}</span>
+                </li>
+                {shared.map((p) => <li key={p.id} data-busy={busyThen(p) ? "" : undefined}><b>{p.name.split(" ")[0]}</b><span>{busyThen(p) ? "Busy" : "Free"}</span></li>)}
+                {notSharing.map((n) => <li key={n}><b>{n.split(" ")[0]}</b><span>Not shared</span></li>)}
+              </ul>
+              {canPlan && checkFree && confirm !== "check" && <button type="button" className="btn sm" onClick={() => setConfirm("check")}>Plan this time</button>}
+              {canPlan && checkFree && confirm === "check" && (
+                <div className="sync-confirm">
+                  <p className="muted">{groupId ? "Plans a hangout in this group." : `Makes a private group, plans it, and messages ${chosen.map((f) => f.name.split(" ")[0]).join(", ")} a link.`}</p>
+                  <button type="button" className="btn sm primary" disabled={making} onClick={() => void plan(checkStart, "check")}>{making ? "Making it…" : "Confirm"}</button>
+                  <button type="button" className="btn sm" disabled={making} onClick={() => setConfirm(null)}>Cancel</button>
+                </div>
+              )}
+            </div>
+          ))}
+      </details>
       <details className="sync-adv">
           <summary>More{restricted || attend !== "all" || required.length > 0 ? " (set)" : ""}</summary>
           {crowd > 2 && (
@@ -353,7 +426,8 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
           </div>
           <div className="sync-toggles">
             <label><input type="checkbox" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} /> Repeats every week</label>
-            <label><input type="checkbox" checked={buffer} onChange={(e) => setBuffer(e.target.checked)} /> Leave 15 min around classes</label>
+            <label><input type="checkbox" checked={buffer} onChange={(e) => setBuffer(e.target.checked)} /> Leave 15 min around other things</label>
+            <label><input type="checkbox" checked={maybes} onChange={(e) => setMaybes(e.target.checked)} /> Keep maybes busy <small>(invites not answered, events I am interested in)</small></label>
           </div>
       </details>
     </div>

@@ -23,6 +23,9 @@ import { bindFriends, unbindFriends } from "./lib/friends";
 import { bindNotifs, unbindNotifs } from "./lib/notifs";
 import { bindClasses, unbindClasses, useClasses } from "./lib/classes";
 import { bindSharing, pushBusy, unbindSharing, useSharing } from "./lib/availability";
+import { useBusyInput } from "./lib/useMyBusy";
+import { datedBusy } from "./lib/myBusy";
+import { bindMyMeetups, unbindMyMeetups } from "./lib/clubPods";
 import { bindMomentPrefs, unbindMomentPrefs } from "./lib/momentPrefs";
 import { bindCampusEvents, unbindCampusEvents } from "./lib/campusEvents";
 import { bindCampusOrgs, unbindCampusOrgs } from "./lib/campusOrgs";
@@ -95,7 +98,11 @@ function InApp({ children }: { children: ReactNode }) {
   const sharing = useSharing();
   useEffect(() => { if (!classesFor) return; bindSharing(classesFor); return () => unbindSharing(); }, [classesFor]);
   useEffect(() => { if (!classesFor) return; bindMomentPrefs(classesFor); return () => unbindMomentPrefs(); }, [classesFor]);
-  useEffect(() => { if (!sharing.on) return; const t = window.setTimeout(() => void pushBusy(myClasses), 800); return () => window.clearTimeout(t); }, [sharing.on, myClasses]);
+  // Friends see when you are busy, so send it again whenever the hours change (not on every refresh of the data behind them).
+  const busyInput = useBusyInput();
+  const busyDates = datedBusy(busyInput, new Date());
+  const busyKey = busyDates.map((i) => `${i.start.getTime()}-${i.end.getTime()}`).join(",");
+  useEffect(() => { if (!sharing.on) return; const t = window.setTimeout(() => void pushBusy(myClasses, busyDates), 800); return () => window.clearTimeout(t); }, [sharing.on, myClasses, busyKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const { state: done, campusKey } = useOnboarded(session?.user.id, nameFor(session));
   const uid = session?.user.id;
   // With a database, groups and hangouts load for this student once their campus is known, and are forgotten when they leave.
@@ -113,6 +120,7 @@ function InApp({ children }: { children: ReactNode }) {
     bindNotifs(uid);
     bindBlocks(uid);
     bindCampusEvents(uid);
+    bindMyMeetups(uid);
     // If the school's staff directory lists this person, they get their role now; the campus events then load again with it.
     let alive = true;
     void claimStaffAccess().then((role) => { if (alive && role) { unbindCampusEvents(); bindCampusEvents(uid); void loadKind(uid, true); } });
@@ -127,7 +135,7 @@ function InApp({ children }: { children: ReactNode }) {
         else { notice.show({ icon: "pin", title: "You joined the group", message: "It is on your Groups list.", ms: 4000 }); nav("/app/chats?tab=groups"); }
       });
     }
-    return () => { alive = false; unbindHang(); unbindReminders(); unbindPins(); unbindPlaces(); unbindRoommates(); unbindDms(); unbindFriends(); unbindNotifs(); unbindBlocks(); unbindCampusEvents(); unbindCampusOrgs(); unbindCheckins(); clearVerified(); };
+    return () => { alive = false; unbindHang(); unbindReminders(); unbindPins(); unbindPlaces(); unbindRoommates(); unbindDms(); unbindFriends(); unbindNotifs(); unbindBlocks(); unbindCampusEvents(); unbindCampusOrgs(); unbindCheckins(); unbindMyMeetups(); clearVerified(); };
   }, [done, uid, campusKey]); // eslint-disable-line react-hooks/exhaustive-deps
   if (done === "checking") return <div className="ol-page"><OrbLoader label="Finding your campus" state="searching" look="stack" /></div>;
   return done === "yes" ? <>{children}</> : <Navigate to="/onboarding" replace />;

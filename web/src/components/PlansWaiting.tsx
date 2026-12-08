@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { hangActions, isVisible, useHang, YOU, type Hangout } from "../lib/hangouts";
 import { useMyBusy } from "../lib/useMyBusy";
-import { busyOn } from "../lib/myBusy";
+import { clashesWith, PLAN_MINUTES } from "../lib/myBusy";
 import { undo } from "../lib/undo";
 import { clock, dayWord } from "../lib/dayWords";
 import { useLeadPlan } from "../lib/leadPlan";
@@ -47,10 +47,9 @@ export default function PlansWaiting() {
   const folded = asking.length > 1 && !all;
   const shown = folded ? [] : asking;
   const groupName = (h: Hangout) => groups.find((g) => g.id === h.groupId)?.name ?? "";
-  // A plan that lands on one of your classes says so before you answer.
+  // A plan that lands on something you already have says so before you answer.
   const clashWith = (h: Hangout) => {
-    const start = new Date(h.when), end = new Date(start.getTime() + HOUR);
-    const c = busyOn(input, start).find((i) => i.kind === "class" && i.start < end && i.end > start);
+    const c = clashesWith(input, new Date(h.when), h.len ?? PLAN_MINUTES).find((i) => !(i.kind === "hangout" && i.label === h.title && i.start.getTime() === new Date(h.when).getTime()));
     return c ? `${c.label} at ${clock(c.start)}` : "";
   };
   return (

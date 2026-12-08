@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { CalendarDays, ChevronDown, GraduationCap, MapPin, Plus, Trash2, Upload } from "lucide-react";
 import { parseIcs, type IcsResult, type ImportedClass } from "../lib/icsImport";
 import { googleCalendarReady, importFromGoogle, loadGoogle } from "../lib/googleCalendar";
-import { DAY_LETTERS, DAY_NAMES, WEEK_ORDER, classActions, clockLabel, useClasses } from "../lib/classes";
+import { DAY_LETTERS, DAY_NAMES, WEEK_ORDER, classActions, clockLabel, overlapping, useClasses } from "../lib/classes";
 import { useIsStaff } from "../lib/accountKind";
 import { undo } from "../lib/undo";
 import { notice } from "../lib/notice";
@@ -55,10 +55,13 @@ export default function ClassesPanel({ startOpen = false }: { startOpen?: boolea
     catch (err) { setImportNote((err as Error).message); }
     finally { setAsking(false); }
   }
+  // for each class found: the one it would run into, on the schedule already or ticked above it
+  const clashes = (found?.classes ?? []).map((c, i) => overlapping(c, [...classes, ...found!.classes.slice(0, i).filter((_, j) => found!.keep[j])]));
+  const picked = found ? found.keep.filter((k, i) => k && !clashes[i]).length : 0;
   function addFound() {
     if (!found) return;
     let added = 0;
-    found.classes.forEach((c, i) => { if (found.keep[i] && !classActions.add({ name: c.name, place: c.place, days: c.days, start: c.start, end: c.end })) added++; });
+    found.classes.forEach((c, i) => { if (found.keep[i] && !clashes[i] && !classActions.add({ name: c.name, place: c.place, days: c.days, start: c.start, end: c.end })) added++; });
     notice.show({ icon: "calendar", title: `${count(added)} imported`, message: "They show on your week board and in Free time.", ms: 3500 });
     setFound(null);
   }
@@ -98,10 +101,10 @@ export default function ClassesPanel({ startOpen = false }: { startOpen?: boolea
           <p><b>{found.classes.length} weekly {found.classes.length === 1 ? w.one : w.many} found.</b>{found.skipped > 0 ? ` ${found.skipped} one-off ${found.skipped === 1 ? "event was" : "events were"} left out.` : ""} Untick any you do not want.</p>
           <SweepUl>
             {found.classes.map((c, i) => (
-              <SweepLi key={i}><label><input type="checkbox" checked={found.keep[i]} onChange={() => setFound({ ...found, keep: found.keep.map((k, j) => (j === i ? !k : k)) })} /> <span><b>{c.name}</b> {WEEK_ORDER.filter((d) => c.days.includes(d)).map((d) => DAY_NAMES[d].slice(0, 3)).join(" ")} · {clockLabel(c.start)}–{clockLabel(c.end)}{c.place ? ` · ${c.place}` : ""}</span></label></SweepLi>
+              <SweepLi key={i}><label><input type="checkbox" checked={found.keep[i] && !clashes[i]} disabled={!!clashes[i]} onChange={() => setFound({ ...found, keep: found.keep.map((k, j) => (j === i ? !k : k)) })} /> <span><b>{c.name}</b> {WEEK_ORDER.filter((d) => c.days.includes(d)).map((d) => DAY_NAMES[d].slice(0, 3)).join(" ")} · {clockLabel(c.start)}–{clockLabel(c.end)}{c.place ? ` · ${c.place}` : ""}{clashes[i] && <em className="class-clash">{clashes[i]!.name === c.name && clashes[i]!.start === c.start ? "Already on your schedule" : `Overlaps ${clashes[i]!.name}`}</em>}</span></label></SweepLi>
             ))}
           </SweepUl>
-          <div className="class-import-btns"><button type="button" className="btn primary" disabled={!found.keep.some(Boolean)} onClick={addFound}>Add {found.keep.filter(Boolean).length}</button><button type="button" className="btn" onClick={() => setFound(null)}>Cancel</button></div>
+          <div className="class-import-btns"><button type="button" className="btn primary" disabled={!picked} onClick={addFound}>Add {picked}</button><button type="button" className="btn" onClick={() => setFound(null)}>Cancel</button></div>
         </div>
       )}
 

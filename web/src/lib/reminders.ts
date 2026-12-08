@@ -133,4 +133,6 @@ export const reminderActions = {
   },
 };
 
+/** The reminders as they are right now (for code that is not a screen). */
+export const remindersSnapshot = () => state;
 export const useReminders = () => useSyncExternalStore((cb) => { subs.add(cb); return () => { subs.delete(cb); }; }, () => state);

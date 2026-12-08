@@ -6,7 +6,7 @@ import { gradientFor } from "../lib/look";
 import Segmented from "./Segmented";
 import { useClasses } from "../lib/classes";
 import { useMyBusy } from "../lib/useMyBusy";
-import { describeBusy } from "../lib/myBusy";
+import { datedBusy, describeBusy } from "../lib/myBusy";
 import { availabilityActions, useSharing, type Audience } from "../lib/availability";
 import { useFriends } from "../lib/friends";
 import { haptic } from "../lib/haptics";
@@ -19,14 +19,14 @@ import { MomentsBar } from "./Moments";
 export default function FreeTimePanel({ preselect }: { /** Friends to start with (from the "you are both free" card). */ preselect?: string[] }) {
   const classes = useClasses();
   const sharing = useSharing();
-  const { today } = useMyBusy(new Date());
+  const { today, input } = useMyBusy(new Date());
   const { friends } = useFriends();
   const [error, setError] = useState("");
 
   async function flip(on: boolean) {
     setError("");
     haptic("select");
-    const problem = await availabilityActions.setSharing(on, classes);
+    const problem = await availabilityActions.setSharing(on, classes, datedBusy(input, new Date()));
     if (problem) setError(problem);
   }
 
@@ -102,10 +102,10 @@ export default function FreeTimePanel({ preselect }: { /** Friends to start with
           <div className="ft-blk">
             <details className="ft-how">
               <summary>How this works</summary>
-              <p>Orbit finds the hours with nothing on. It counts your <b>classes</b>, <b>hangouts</b> you have not turned down, <b>events</b> you are going to, interested in or hosting, and <b>reminders</b> with a time.</p>
+              <p>Orbit finds the hours with nothing on. It counts your <b>classes</b> or work hours, <b>plans</b> you made, joined or have not answered, <b>events</b> you are going to, interested in or hosting, <b>pod meetups</b> you said yes to, and <b>reminders</b> with a time. A plan or meetup is taken to last an hour and a half. Events longer than 12 hours are drop-ins and do not count.</p>
               <p>Sharing is off until you turn it on, and turning it off deletes what was stored. A friend only counts if they turned on sharing, and they share just the hours they are busy. Times are ranked: more people free is better, daytime and mealtimes score higher, and room around a class beats being squeezed against one.</p>
               <p><b>Counted today</b></p>
-              {today.length === 0 ? <p className="muted">Nothing today, so the whole day is free.</p> : <ul>{today.map((t, i) => <li key={i}>{describeBusy(t)} <small>({t.kind})</small></li>)}</ul>}
+              {today.length === 0 ? <p className="muted">Nothing today, so the whole day is free.</p> : <ul>{today.map((t, i) => <li key={i}>{describeBusy(t)} <small>({t.kind === "meetup" ? "pod meetup" : t.kind}{t.maybe ? ", maybe" : ""})</small></li>)}</ul>}
             </details>
           </div>
         </aside>
