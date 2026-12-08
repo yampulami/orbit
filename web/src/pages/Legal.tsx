@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
 const CONTACT = "orbit.app.mails@gmail.com";
-const UPDATED = "November 30, 2026";
+const UPDATED = "December 8, 2026";
 
 /** The Terms and the Privacy Policy, written in plain words to match what Orbit actually does. This is a draft for a student project:
  *  it should be read over by someone qualified (a faculty advisor or a lawyer) before Orbit is opened to the public. When a feature that touches
@@ -96,6 +96,9 @@ function Privacy() {
         <li><strong>If you turn on free-time sharing:</strong> the hours you are busy (never the names of your classes or where you are), until you turn it off. If you agree to be counted in a club's meeting times, only a number is ever shown to the club's officers, never who, and only when at least five members agreed.</li>
         <li><strong>If you turn on device alerts:</strong> an address your browser gives us so we can send you alerts, removed when you turn alerts off.</li>
         <li><strong>If you are verified as campus staff or a coordinator:</strong> that you were verified and how (matched to your school's public staff directory, or by a page on the school's own site).</li>
+        <li><strong>If you add a personal email:</strong> that address, so you can keep signing in after your school one is deleted. It is never shown to other people, and you can remove it in Profile.</li>
+        <li><strong>If you say when you graduate:</strong> the month and year. If you then confirm that you graduated: your major, the name on your degree, and any note you add for the person checking it.</li>
+        <li><strong>If you are a confirmed graduate:</strong> anything you choose to add about where you are now (company, job title, industry, what you studied and a line for students), and whether you show up in alumni search.</li>
       </ul>
 
       <h2>What stays only on your device</h2>
@@ -122,6 +125,15 @@ function Privacy() {
         <li>Someone you have blocked cannot see your profile, posts, comments, messages or plans.</li>
       </ul>
 
+      <h2>Graduating and alumni</h2>
+      <p>Saying when you graduate is optional. Graduates keep the same account.</p>
+      <ul>
+        <li><strong>Checking it:</strong> campus staff and coordinators on your campus see your name, graduation month and year, major, the name on your degree, your note, and the ending of your email address (the part after the @), not the whole address. They can still see these after confirming you, and can take a confirmation back.</li>
+        <li><strong>The badge:</strong> once confirmed, people on your campus can see an Alumni badge and your graduation year.</li>
+        <li><strong>Alumni search:</strong> confirmed graduates appear in it, with their name, year and whatever they added about their work, unless they switch that off in Profile. Switching it off also hides those details; the badge stays.</li>
+        <li><strong>Messages:</strong> someone who is not your friend can only send you a message request.</li>
+      </ul>
+
       <h2>Google Calendar (only if you use it)</h2>
       <p>If you press "Google Calendar" in your class schedule, Google asks you to let Orbit read your calendars. Orbit can only read: it cannot add, change or delete anything.</p>
       <ul>
@@ -143,7 +155,7 @@ function Privacy() {
       <ul>
         <li><strong>Supabase</strong> stores the database and your photos, and handles signing in (servers in the United States). Photos are private and are shown to you with temporary links.</li>
         <li><strong>Vercel</strong> hosts the website.</li>
-        <li><strong>Resend</strong> sends the emails we send you, like confirming your address or a password code.</li>
+        <li><strong>Resend</strong> sends the emails we send you, to your account email or your personal one: confirming an address and password codes, and, unless you turn them off in Profile under Notifications, event reminders, what you missed, and a note in your graduation month.</li>
         <li><strong>Groq</strong> (an AI company) writes the assistant's replies when the assistant's AI is switched on, as described above.</li>
         <li><strong>Google</strong> handles the sign in window and answers your browser when you import classes from Google Calendar.</li>
         <li><strong>OpenStreetMap</strong> provides the campus map. Your browser asks it for map pictures, and Orbit asks it for the names of buildings and places at your campus.</li>
