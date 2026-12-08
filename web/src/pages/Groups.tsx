@@ -62,7 +62,7 @@ export default function Groups() {
   const [adding, setAdding] = useState(false);
   const [iconing, setIconing] = useState(false);
   const [joining, setJoining] = useState(false);
-  const [friendsOpen, setFriendsOpen] = useState(false);
+  const [friendsOpen, setFriendsOpen] = useState(() => !!(loc.state as { friends?: boolean } | null)?.friends);
   const { incoming: friendRequests } = useFriends();
   const [joinCode, setJoinCode] = useState("");
   const [error, setError] = useState("");

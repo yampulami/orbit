@@ -15,13 +15,21 @@ import { isVisible, useHang, YOU } from "../lib/hangouts";
 
 export default function Plans() {
   const phone = useIsPhone();
-  const [showClasses, setShowClasses] = useState(false);
   const [posts, setPosts] = useState<Row[]>([]);
   const loc = useLocation();
   // Two halves of one page: what is planned, and finding a time with friends. A link that names friends to plan with opens the second.
   const [params, setParams] = useSearchParams();
   const tab: "plans" | "free" = params.get("tab") === "free" || (loc.state as { syncWith?: string[] } | null)?.syncWith ? "free" : "plans";
   const goTab = (t: "plans" | "free") => setParams(t === "free" ? { tab: "free" } : {}, { replace: true, state: undefined });
+  const wantsClasses = params.get("classes") === "1";
+  const [showClasses, setShowClasses] = useState(wantsClasses);
+  // Arriving from "Add classes" opens the schedule and brings it into view, once the calendar above it has taken its space.
+  useEffect(() => {
+    if (!wantsClasses) return;
+    setShowClasses(true);
+    const timer = window.setTimeout(() => document.querySelector("section.classes")?.scrollIntoView({ block: "start", behavior: "smooth" }), 500);
+    return () => window.clearTimeout(timer);
+  }, [wantsClasses]);
   const asked = (loc.state as { day?: string } | null)?.day ?? null;
   const [day, setDay] = useState<string>(asked ?? new Date().toDateString());
   useEffect(() => { if (asked) setDay(asked); }, [asked, loc.key]);
