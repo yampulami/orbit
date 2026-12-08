@@ -25,6 +25,8 @@ import ComposeModal from "./ComposeModal";
 import type { Community } from "../shared/feed";
 import type { Row } from "../lib/feedData";
 import GlobalSearch from "./GlobalSearch";
+import CrestBar, { type CrestItem } from "./CrestBar";
+import { CampusSolid, HomeSolid, MessagesSolid, PlansSolid } from "./tabIcons";
 import { setTheme, useTheme } from "../lib/theme";
 import { isVisible, useHang, YOU } from "../lib/hangouts";
 import { requestCount, unreadDms, useDms } from "../lib/dms";
@@ -156,7 +158,19 @@ export default function Shell() {
   }, [phone]);
   useEffect(() => { setHideTop(false); }, [loc.pathname]);
   const pageTitle = pageName(loc.pathname) ?? "Orbit";
-  const tabs = base; // the phone's bottom bar: the four places, then More
+  // The phone's bottom bar: the four places, then More, which is also lit on the pages that live inside it.
+  const solid = [HomeSolid, MessagesSolid, PlansSolid, CampusSolid];
+  const tabs: CrestItem[] = base.map((t, n) => {
+    const Solid = solid[n];
+    return {
+      label: t.label, to: t.to, outline: <t.icon size={24} />, solid: <Solid />,
+      badge: t.to === "/app/chats" && unread > 0 ? <b className="tab-count" role="img" aria-label={`${unread} unread`}>{unread > 9 ? "9+" : unread}</b>
+        : t.to === "/app/plans" && waiting > 0 ? <i className="tab-dot" role="img" aria-label={`${waiting} need your answer`} /> : undefined,
+    };
+  });
+  tabs.push({ label: "More", onClick: () => setDrawer(true), expanded: drawer, outline: <LayoutGrid size={24} />, solid: <LayoutGrid size={24} fill="currentColor" /> });
+  const here = base.findIndex((t) => loc.pathname.startsWith(t.to));
+  const tabAt = drawer || here < 0 ? base.length : here;
 
   return (
     <div className={"shell side-" + sideClass + (hideTop ? " hide-top" : "")}>
@@ -237,20 +251,7 @@ export default function Shell() {
         </motion.main>
       </div>
       <Assistant />
-      <nav className="tabbar" aria-label="Main">
-        {tabs.map((t) => (
-          <NavLink key={t.to} to={t.to} className={({ isActive }) => "tab" + (isActive ? " active" : "")}>
-            <span className="tab-ico"><t.icon size={22} strokeWidth={1.75} />
-              {t.to === "/app/chats" && unread > 0 && <b className="tab-count" role="img" aria-label={`${unread} unread`}>{unread > 9 ? "9+" : unread}</b>}
-              {t.to === "/app/plans" && waiting > 0 && <i className="tab-dot" role="img" aria-label={`${waiting} need your answer`} />}
-            </span>
-            <span className="tab-label">{t.label}</span>
-          </NavLink>
-        ))}
-        <button type="button" className={"tab" + (drawer ? " active" : "")} aria-label="More" aria-expanded={drawer} onClick={() => setDrawer(true)}>
-          <span className="tab-ico"><LayoutGrid size={22} strokeWidth={1.75} /></span><span className="tab-label">More</span>
-        </button>
-      </nav>
+      <CrestBar items={tabs} active={tabAt} />
       {loc.pathname.startsWith("/app/feed") && <button type="button" className="fab" aria-label="New post" onClick={newPost}><SquarePen size={24} strokeWidth={1.9} aria-hidden="true" /></button>}
       <div className={"drawer-scrim" + (drawer ? " open" : "")} aria-hidden="true" onClick={() => setDrawer(false)} />
       <nav className={"drawer" + (drawer ? " open" : "")} aria-label="Menu" aria-hidden={!drawer} inert={!drawer}>

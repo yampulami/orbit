@@ -68,7 +68,7 @@ type Nudges = { hangouts: boolean; reminders: boolean; places: boolean };
 /** First-time setup, seven short pages. The progress bar at the top has Omega on it: a tiny figure who walks to each step as you reach it (see
  *  components/onboarding/bar.ts). Everything the old four screens asked for is still asked; the alerts and look pages used to be defaults that lived in Profile. */
 export default function Onboarding() {
-  const { session, demo, signOut, refresh, signUp } = useAuth();
+  const { session, demo, signOut, refresh, signUp, signInGuest } = useAuth();
   const nav = useNavigate();
   const lookPref = useThemePref();
   // Setup comes first and the account after it. The list of pages is settled when setup opens, so it does not shift when the account gets made.
@@ -171,6 +171,13 @@ export default function Onboarding() {
     }
     if (supabase) { setSent(email.trim()); wait.start(); } // no session yet: the link in the email comes first. With none needed the effect above moves on.
   }
+  // No school email needed to look around: a guest goes straight on to the last page.
+  async function asGuest() {
+    setMaking(true); setError("");
+    const problem = await signInGuest();
+    setMaking(false);
+    if (problem) setError(problem);
+  }
   async function sendAgain() {
     if (resending || wait.left > 0) return;
     setResending(true); setError("");
@@ -227,7 +234,7 @@ export default function Onboarding() {
         <div className="ob-head"><h1>{title}</h1><p>{sub}</p></div>
         <Pages step={step} next={next}
           st={{ uni, setUni, snap, name, setName, username, setUsername, setUserEdited, availability, tenure, setTenure, living, setLiving, interests, setInterests, nudges, setNudges, device, setDevice, lookPref, error,
-            acct: { email, setEmail, password, setPassword, showPw, setShowPw, agreed, setAgreed, making, sent, left: wait.left, resending, sendAgain, changeEmail: () => { setSent(""); setError(""); } } }} />
+            acct: { email, setEmail, password, setPassword, showPw, setShowPw, agreed, setAgreed, making, sent, left: wait.left, resending, sendAgain, asGuest, changeEmail: () => { setSent(""); setError(""); } } }} />
         <Actions i={i} last={last} can={can[step]} saving={saving || making} label={step === "account" ? (making ? "Making your account…" : "Create account") : undefined} hideNext={step === "account" && !!sent} back={() => go(i - 1)} next={next} />
       </div>
       {demo && <p className="onb-demo">Demo mode: your answers are saved on this device.</p>}
@@ -244,7 +251,7 @@ type St = {
   device: boolean; setDevice: (v: boolean) => void; lookPref: ThemePref; error: string;
   acct: {
     email: string; setEmail: (v: string) => void; password: string; setPassword: (v: string) => void; showPw: boolean; setShowPw: (f: (v: boolean) => boolean) => void;
-    agreed: boolean; setAgreed: (v: boolean) => void; making: boolean; sent: string; left: number; resending: boolean; sendAgain: () => void; changeEmail: () => void;
+    agreed: boolean; setAgreed: (v: boolean) => void; making: boolean; sent: string; left: number; resending: boolean; sendAgain: () => void; asGuest: () => void; changeEmail: () => void;
   };
 };
 
@@ -409,6 +416,10 @@ function Pages({ step, st, next }: { step: PageId; st: St; next: () => void }) {
             <span>I agree to the <Link to="/terms" target="_blank" rel="noreferrer">Terms</Link> and <Link to="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link>.</span>
           </label>
           {st.error && <p className="ob-note error" role="alert">{st.error}</p>}
+          <p className="ob-guest">
+            <button type="button" className="link-btn" disabled={a.making} onClick={a.asGuest}>Continue as a guest</button>
+            <small>No email needed. Signing out deletes a guest account. By continuing you agree to the <Link to="/terms" target="_blank" rel="noreferrer">Terms</Link> and <Link to="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link>.</small>
+          </p>
         </>
       );
     }
