@@ -198,7 +198,7 @@ export class Actor {
     this.raf = requestAnimationFrame((t) => this.loop(t));
   }
 
-  private onResize = () => this.resize();
+  private onResize = () => { this.resize(); if (this.opts.still && this.model) this.frame(0); }; // resizing clears the picture, and when he is still nothing else redraws it
   private resize() {
     const r = this.renderer;
     if (!r) return;

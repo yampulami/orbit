@@ -16,6 +16,8 @@ const Ctx = createContext<OmegaApi>({ emit: () => undefined });
 export const useOmega = () => useContext(Ctx);
 
 const reduced = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+/** A phone, upright or on its side. */
+const onPhone = () => typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 700px), (pointer: coarse) and (max-height: 500px)").matches;
 /** How big he is on the bar: about 46 px tall. The walker changes it for the perch and the last step. */
 const SCALE = 0.3;
 let measure: CanvasRenderingContext2D | null = null;
@@ -33,6 +35,9 @@ export default function Stage({ index, count, page, children }: { index: number;
   const root = useRef<HTMLElement>(null);
   const theme = useTheme();
   const still = useMemo(reduced, []);
+  const phone = useMemo(onPhone, []);
+  /** On a phone he is drawn inside the sticky header instead of over the window, so scrolling, pinch zoom and the keyboard move him with the bar. */
+  const box = useRef<HTMLDivElement | null>(null);
   const walker = useRef<BarWalker | null>(null);
   const actorRef = useRef<Actor | null>(null);
   const [made, setMade] = useState(false);
@@ -41,24 +46,31 @@ export default function Stage({ index, count, page, children }: { index: number;
     const spans = root.current?.querySelectorAll<HTMLElement>(".ob-bar span");
     if (!spans || !spans.length) return null;
     const rs = [...spans].map((s) => s.getBoundingClientRect());
-    return { xs: rs.map((r) => r.left + r.width / 2), y: rs[0].top };
+    const o = box.current?.getBoundingClientRect(); // in his box on a phone, in the window otherwise
+    const ox = o?.left ?? 0, oy = o?.top ?? 0;
+    return { xs: rs.map((r) => r.left + r.width / 2 - ox), y: rs[0].top - oy };
   }, []);
 
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const actor = new Actor({ parent: el, baseUrl: "/omega/", scale: SCALE, dark: document.documentElement.dataset.theme === "dark", still, flat: true });
+    const header = phone ? el.querySelector<HTMLElement>(".ob-sticky") : null;
+    const home = header ? header.appendChild(Object.assign(document.createElement("div"), { className: "ob-omega" })) : null;
+    box.current = home;
+    const actor = new Actor({ parent: home ?? el, baseUrl: "/omega/", scale: SCALE, dark: document.documentElement.dataset.theme === "dark", still, flat: true, inline: !!home });
     // He is drawn in a strip across the top of the window, down to just under whatever he is standing on (room for his shadow).
     const places: Places = {
       geom,
-      need: (y) => { const g = geom(); if (g) actor.setBand(Math.ceil(Math.max(g.y + 24, y === null ? 0 : y + 70))); },
+      need: (y) => { if (home) return; const g = geom(); if (g) actor.setBand(Math.ceil(Math.max(g.y + 24, y === null ? 0 : y + 70))); },
       perchOf: (field) => {
+        if (home) return null; // on a phone he stays on the bar: the cards move under the thumb and the keyboard
         const g = geom();
         const card = field.closest<HTMLElement>(".ob-card") ?? field;
         const r = card.getBoundingClientRect();
         return g ? { x: r.right - 46, y: Math.max(r.top + 1, g.y + 40) } : null;
       },
       finaleSpot: () => {
+        if (home) return null;
         const g = geom();
         const card = el.querySelector<HTMLElement>(".ob-main .ob-card");
         if (!g || !card) return null;
@@ -75,9 +87,12 @@ export default function Stage({ index, count, page, children }: { index: number;
       if (import.meta.env.DEV) (window as unknown as { __omega?: unknown }).__omega = { actor, walker: w };
       setMade(true);
     });
-    const onResize = () => w.refit();
+    // a phone's toolbar sliding away also counts as a resize, and nothing of his has moved then: only a new width does
+    let width = home?.clientWidth;
+    const onResize = () => { if (home) { if (home.clientWidth === width) return; width = home.clientWidth; } w.refit(); };
     // tapping him: the canvas lets clicks through, so look at where the click landed
-    const onDown = (e: PointerEvent) => { if (w.hit(e.clientX, e.clientY)) void w.poke(); };
+    const onDown = (e: MouseEvent) => { const o = home?.getBoundingClientRect(); if (w.hit(e.clientX - (o?.left ?? 0), e.clientY - (o?.top ?? 0))) void w.poke(); };
+    const tap = home ? "click" : "pointerdown"; // on a phone a swipe that starts on him is a scroll, not a poke
     const onMove = (e: PointerEvent) => { el.style.cursor = w.hit(e.clientX, e.clientY) ? "pointer" : ""; };
     // a text field with the cursor in it: he comes to watch, and his eyes follow what you type
     const isField = (t: EventTarget | null): t is HTMLInputElement => t instanceof HTMLInputElement && !!t.closest(".ob-main") && ["text", "search", ""].includes(t.type);
@@ -85,23 +100,25 @@ export default function Stage({ index, count, page, children }: { index: number;
     const onOut = (e: FocusEvent) => { if (isField(e.target)) w.unwatch(); };
     const onType = (e: Event) => { if (isField(e.target)) { const c = caretOf(e.target); w.lookAt(c.x, c.y); } };
     window.addEventListener("resize", onResize);
-    window.addEventListener("scroll", onResize, { passive: true });
-    window.addEventListener("pointerdown", onDown);
-    window.addEventListener("pointermove", onMove);
-    el.addEventListener("focusin", onIn);
-    el.addEventListener("focusout", onOut);
-    el.addEventListener("input", onType);
-    el.addEventListener("keyup", onType);
-    el.addEventListener("click", onType);
+    window.addEventListener(tap, onDown);
+    if (!home) {
+      window.addEventListener("scroll", onResize, { passive: true });
+      window.addEventListener("pointermove", onMove);
+      el.addEventListener("focusin", onIn);
+      el.addEventListener("focusout", onOut);
+      el.addEventListener("input", onType);
+      el.addEventListener("keyup", onType);
+      el.addEventListener("click", onType);
+    }
     return () => {
       gone = true;
       window.removeEventListener("resize", onResize); window.removeEventListener("scroll", onResize);
-      window.removeEventListener("pointerdown", onDown); window.removeEventListener("pointermove", onMove);
+      window.removeEventListener(tap, onDown); window.removeEventListener("pointermove", onMove);
       el.removeEventListener("focusin", onIn); el.removeEventListener("focusout", onOut);
       el.removeEventListener("input", onType); el.removeEventListener("keyup", onType); el.removeEventListener("click", onType);
-      el.style.cursor = ""; w.stop(); actor.destroy(); actorRef.current = null; walker.current = null; setMade(false);
+      el.style.cursor = ""; w.stop(); actor.destroy(); home?.remove(); box.current = null; actorRef.current = null; walker.current = null; setMade(false);
     };
-  }, [geom, still]);
+  }, [geom, still, phone]);
 
   useEffect(() => { actorRef.current?.setDark(theme === "dark"); }, [theme, made]);
 
@@ -112,7 +129,7 @@ export default function Stage({ index, count, page, children }: { index: number;
     if (still) { w.stand(index); return; }
     // the page's own field may already have the cursor (autofocus happens before we start listening): he will come to watch once he has said hello
     const ae = document.activeElement;
-    if (ae instanceof HTMLInputElement && ae.closest(".ob-main") && ["text", "search", ""].includes(ae.type)) { w.watch(ae); const c = caretOf(ae); w.lookAt(c.x, c.y); }
+    if (!box.current && ae instanceof HTMLInputElement && ae.closest(".ob-main") && ["text", "search", ""].includes(ae.type)) { w.watch(ae); const c = caretOf(ae); w.lookAt(c.x, c.y); }
     void w.arrive(index, { last: index === count - 1 });
   }, [made, index, count, still]);
 
