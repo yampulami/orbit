@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Avatar from "./Avatar";
 import { Check, Clock, UserCheck, Users } from "lucide-react";
 import StackedList from "./StackedList";
@@ -15,7 +15,7 @@ import ScheduleSync from "./ScheduleSync";
 import MomentSettings from "./MomentSettings";
 import { MomentsBar } from "./Moments";
 
-/** Schedule Sync, as a page: finding a time, with its settings (who sees your free time, Moments, how it works) behind one line at the top right that opens over the page. */
+/** Schedule Sync, as a page: finding a time, with its settings (who sees your free time, Moments, how it works) behind one line in a column of their own on the right (under the finder on narrow screens). */
 export default function FreeTimePanel({ preselect }: { /** Friends to start with (from the "you are both free" card). */ preselect?: string[] }) {
   const classes = useClasses();
   const sharing = useSharing();
@@ -23,16 +23,6 @@ export default function FreeTimePanel({ preselect }: { /** Friends to start with
   const { friends } = useFriends();
   const [error, setError] = useState("");
   const [settings, setSettings] = useState(false);
-  const top = useRef<HTMLDivElement>(null);
-  // The settings float over the page, so a click elsewhere or Escape puts them away.
-  useEffect(() => {
-    if (!settings) return;
-    const away = (e: PointerEvent) => { if (!top.current?.contains(e.target as Node)) setSettings(false); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setSettings(false); top.current?.querySelector<HTMLButtonElement>(".ft-line")?.focus(); } };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", key); };
-  }, [settings]);
 
   async function flip(on: boolean) {
     setError("");
@@ -56,7 +46,12 @@ export default function FreeTimePanel({ preselect }: { /** Friends to start with
   return (
     <section className="freetime" aria-label="Schedule sync">
       <header><h2><Clock size={16} aria-hidden="true" /> Schedule sync</h2></header>
-      <div className="ft-top" ref={top}>
+      <div className="ft-col">
+        <ScheduleSync initialPicked={preselect} />
+        {live && <div className="nowstrip"><MomentsBar always limit={4} /></div>}
+      </div>
+
+      <aside className="ft-aside" aria-label="Sharing">
         <button type="button" className="ft-line" aria-expanded={settings} onClick={() => setSettings((v) => !v)}>
           {shares && <i data-on={sharing.on ? "" : undefined} aria-hidden="true" />}
           <span>{line}</span>
@@ -126,10 +121,7 @@ export default function FreeTimePanel({ preselect }: { /** Friends to start with
             </div>
           </div>
         )}
-      </div>
-
-      <ScheduleSync initialPicked={preselect} />
-      {live && <div className="nowstrip"><MomentsBar always limit={4} /></div>}
+      </aside>
     </section>
   );
 }
