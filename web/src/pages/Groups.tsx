@@ -49,7 +49,7 @@ export default function Groups() {
   useEffect(() => { if (fromMap) { setPlace(fromMap); setPlanning(true); setAdding(false); setCreating(false); } }, [fromMap, loc.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const asked = (loc.state as { group?: string } | null)?.group;
   const [activeId, setActiveId] = useState(asked && groups.some((g) => g.id === asked) ? asked : groups[0]?.id ?? "");
-  useEffect(() => { if (asked && groups.some((g) => g.id === asked)) { setActiveId(asked); setCreating(false); } }, [asked, loc.key]);
+  useEffect(() => { if (asked && groups.some((g) => g.id === asked)) { setActiveId(asked); setCreating(false); setPaneOpen(true); } }, [asked, loc.key]);
   const [text, setText] = useState("");
   const att = useAttachment();
   const chatInput = useRef<HTMLInputElement>(null);
@@ -296,7 +296,7 @@ export default function Groups() {
                 }
                 return (
                   <motion.p key={m.id} title={new Date(m.at).toLocaleString()} className={"bubble" + (m.author === YOU ? " mine" : "")} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={enter}>
-                    {m.author !== YOU && <strong className="who-name">{m.author}</strong>}<RichText text={m.text ?? ""} />
+                    {m.author !== YOU && <strong className="who-name">{m.author}</strong>}<RichText text={m.text ?? ""} links />
                   </motion.p>
                 );
               })}
