@@ -8,6 +8,7 @@ import App from "./App";
 import "@fontsource-variable/hanken-grotesk";
 import "@fontsource-variable/bricolage-grotesque";
 import "./styles.css";
+import { installFieldTips } from "./lib/fieldTips";
 import { startHaptics } from "./lib/haptics";
 import { startRovingTabs } from "./lib/rovingTabs";
 
@@ -22,6 +23,7 @@ window.addEventListener("vite:preloadError", () => {
 
 const Router = DEMO_BUILD ? MemoryRouter : BrowserRouter; // hosted preview can't use real URLs
 
+installFieldTips();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Router>

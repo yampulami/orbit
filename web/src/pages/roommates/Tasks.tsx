@@ -7,6 +7,7 @@ import { fromYmd, ymd } from "../../lib/reminders";
 import { Avatar, memberOptions } from "./Avatar";
 import { ArrangeItem, ArrangeList } from "../../components/Arrange";
 import { applyOrder, mergeOrder, useSavedOrder } from "../../lib/order";
+import DateTimeField from "../../components/DateTimeField";
 
 type Filter = "open" | "mine" | "done";
 const FILTERS: { value: Filter; label: string }[] = [
@@ -73,7 +74,7 @@ export default function Tasks({ space }: { space: Space }) {
         <div className="segment" role="radiogroup" aria-label="Effort points"><span className="rm-lbl" aria-hidden="true">Effort</span>
           {POINTS.map((p) => <button key={p} type="button" role="radio" aria-checked={points === p} onClick={() => setPoints(p)} title={`${p} effort point${p === 1 ? "" : "s"}`}>{p}</button>)}
         </div>
-        <label className="field due"><span className="sr">Due date (optional)</span><input type="date" value={due} min={today} onChange={(e) => setDue(e.target.value)} title="Due date (optional)" /></label></div>
+        <DateTimeField dateOnly hideLabel optional className="due" label="Due date (optional)" placeholder="Due date" value={due} min={today} onChange={setDue} /></div>
         <button className="btn primary"><Plus size={18} aria-hidden="true" />Add</button>
         {error && <p className="error" role="alert">{error}</p>}
         {who === "auto" && <p className="rm-hint">Goes to whoever has the least open work right now.</p>}
