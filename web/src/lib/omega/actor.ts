@@ -100,6 +100,7 @@ export class Actor {
   private raf = 0;
   private last = performance.now();
   private dead = false;
+  private compiling: Promise<void> | null = null;
   private psi = 0;
   private turn = 0;
   private vs = 0;
@@ -171,8 +172,10 @@ export class Actor {
     // moving the window to another screen, or zooming, changes the screen's pixel density
     try { this.dprQuery = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`); this.dprQuery.addEventListener?.("change", this.onResize); } catch { /* older browsers: the resize event still covers zoom */ }
     if (this.opts.inline && typeof ResizeObserver !== "undefined") { this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.opts.parent); }
+    const small = this.scaleAt(this.vh() / 2) * K * 0.37 < 110; // a leaner copy of him when he is only ~100 px tall: the full one has detail finer than a pixel there
+    if (small) this.key.shadow.mapSize.set(1024, 1024);
     const [{ model, env }, json] = await Promise.all([
-      loadOmega(this.base, r, this.scaleAt(this.vh() / 2) * K * 0.37 < 110), // a leaner copy of him when he is only ~100 px tall: the full one has detail finer than a pixel there
+      loadOmega(this.base, r, small),
       fetch(this.base + "omega_clips.json").then((x) => x.json() as Promise<{ clips: Record<string, Meta> }>),
     ]);
     if (this.dead) { model.dispose(); return; }
@@ -192,6 +195,11 @@ export class Actor {
     this.weight.set("idle", 1); this.actions.get("idle")?.setEffectiveWeight(1);
     this.mixer.addEventListener("finished", (e) => { const ev = e as unknown as { action: THREE.AnimationAction }; if (this.one && this.one.action === ev.action) this.one.done = true; });
     this.setDark(this.dark);
+    // build the shaders before the first picture, in the background where the browser can, so the page does not stop while it does
+    this.compiling = r.compileAsync(this.scene, this.cam).then(() => undefined, () => undefined);
+    await this.compiling;
+    this.compiling = null;
+    if (this.dead) return;
     cv.style.display = this.visible ? "" : "none";
     this.opts.parent.appendChild(cv);
     if (this.opts.still) { this.pos = { x: this.vw() * 0.82, y: this.vh() * 0.8 }; this.frame(0); return; }
@@ -234,10 +242,10 @@ export class Actor {
     this.ro?.disconnect();
     this.dead = true; cancelAnimationFrame(this.raf); window.removeEventListener("resize", this.onResize); this.dprQuery?.removeEventListener?.("change", this.onResize);
     this.cancel();
-    this.model?.dispose();
-    this.renderer?.dispose();
-    this.renderer?.forceContextLoss();
     this.cvs?.remove();
+    // The browser may still be building his shaders, and taking things apart under that throws, so wait for it to finish.
+    const free = () => { this.model?.dispose(); this.renderer?.dispose(); this.renderer?.forceContextLoss(); };
+    if (this.compiling) void this.compiling.then(free); else free();
   }
   scaleAt(y: number) { if (this.opts.flat) return 0.67 * this.userScale; return (this.sMin + (this.sMax - this.sMin) * clamp(y / this.vh(), 0, 1)) * this.userScale; }
   /** The size of the place he lives in: the window, or his box. */

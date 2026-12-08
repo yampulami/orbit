@@ -14,6 +14,7 @@ megabytes of memory once decoded. Live, he turns smoothly, his clips blend as po
 | `omega_clips.json` | Per clip: frames, whether it loops, ground speed (walks), and the face over time (which eye layers show, where they look). |
 | `omega_dif.webp`, `omega_emi.webp`, `omega_orm.webp` | One 2048x1024 atlas of the shell, doors, legs and tail: colour, glow, and opacity+roughness. |
 | `omega_eyes1001.webp`, `omega_eyes1003.webp` | The glowing eye shapes (colour = glow, alpha = shape). |
+| `omega_*_sm.webp` | Half-size or smaller copies of the five textures for a small Omega (empty states, loading screen). Remake them (a plain downscale: colour and opacity 2048x1024, glow 1024x512, eyes 1024x1024) whenever a texture changes. |
 
 ## Making them
 
