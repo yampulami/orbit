@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, X } from "lucide-react";
 import { useClasses } from "../lib/classes";
+import { useIsStaff } from "../lib/accountKind";
 import { friendActions, useFriends, useFriendsLoaded } from "../lib/friends";
 import { availabilityActions, useSharing } from "../lib/availability";
 import { supabase } from "../lib/supabase";
@@ -30,6 +31,7 @@ export default function FindSteps({ setup, ask, compact }: { setup: ReturnType<t
   const { steps, classes, friends, incoming, outgoing, hide } = setup;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const staff = useIsStaff();
   const next = steps.find((s) => !s.done)?.id;
   const cls = (id: StepId) => "btn sm" + (next === id ? " primary" : "");
 
@@ -41,7 +43,7 @@ export default function FindSteps({ setup, ask, compact }: { setup: ReturnType<t
   }
 
   const text: Record<StepId, { title: string; hint: string; done: string }> = {
-    classes: { title: "Add your classes", hint: "So Orbit knows when you are busy.", done: `${classes.length} ${classes.length === 1 ? "class" : "classes"} added` },
+    classes: { title: staff ? "Add your work hours" : "Add your classes", hint: "So Orbit knows when you are busy.", done: staff ? "Work hours added" : `${classes.length} ${classes.length === 1 ? "class" : "classes"} added` },
     friend: {
       title: "Add a friend",
       hint: incoming.length ? `${first(incoming[0].from.name)} wants to be your friend.` : outgoing.length ? `Waiting for ${first(outgoing[0].to.name)} to accept.` : "Find them by username.",
@@ -51,7 +53,7 @@ export default function FindSteps({ setup, ask, compact }: { setup: ReturnType<t
   };
 
   const action = (id: StepId, className: string) => {
-    if (id === "classes") return <Link className={className} to="/app/plans?classes=1">Add classes</Link>;
+    if (id === "classes") return <Link className={className} to="/app/plans?classes=1">{staff ? "Add work hours" : "Add classes"}</Link>;
     if (id === "friend") return incoming.length
       ? <button type="button" className={className} onClick={async () => friendActions.tell(await friendActions.accept(incoming[0].id), "Could not accept")}>Accept {first(incoming[0].from.name)}</button>
       : <Link className={className} to="/app/chats?tab=groups" state={{ friends: true }}>Add a friend</Link>;

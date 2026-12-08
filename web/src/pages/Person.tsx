@@ -16,7 +16,7 @@ import ProfileActivity, { profileTabs, useProfileRows } from "../components/Prof
 
 type Profile = { name: string; username: string | null; tenure: string | null; interests: string[]; bio: string; hobbies: string[] };
 
-const TENURE: Record<string, string> = {
+const TENURE: Record<string, string> = { staff: "Works here",
   "first-semester": "First semester", "first-year": "First year", "second-year": "Second year",
   "third-year": "Third year", "fourth-plus": "Fourth year or longer", graduate: "Graduate student",
 };
@@ -43,10 +43,11 @@ export default function Person() {
     let alive = true;
     setProfile(undefined); setSure(false);
     if (!supabase) { setProfile(id.startsWith("demo-") ? DEMO_PROFILE : null); return; }
-    Promise.resolve(supabase.from("student_profiles").select("display_name,username,tenure,interests,bio,hobbies").eq("user_id", id).maybeSingle()).then(({ data }) => {
+    // "kind" is asked for on its own: a database without that column yet must still show the profile.
+    Promise.all([supabase.from("student_profiles").select("display_name,username,tenure,interests,bio,hobbies").eq("user_id", id).maybeSingle(), supabase.from("student_profiles").select("kind").eq("user_id", id).maybeSingle()]).then(([{ data }, k]) => {
       if (!alive) return;
       const r = data as { display_name: string; username: string | null; tenure: string | null; interests: string[] | null; bio: string | null; hobbies: string[] | null } | null;
-      setProfile(r ? { name: r.display_name, username: r.username, tenure: r.tenure, interests: r.interests ?? [], bio: r.bio ?? "", hobbies: r.hobbies ?? [] } : null);
+      setProfile(r ? { name: r.display_name, username: r.username, tenure: (k.data as { kind?: string } | null)?.kind === "staff" ? "staff" : r.tenure, interests: r.interests ?? [], bio: r.bio ?? "", hobbies: r.hobbies ?? [] } : null);
     }, () => { if (alive) setProfile(null); });
     return () => { alive = false; };
   }, [id]);

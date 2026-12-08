@@ -6,6 +6,7 @@ import CampusSearch from "../components/CampusSearch";
 import Stage, { useOmega, type Avail, type PageId } from "../components/onboarding/Stage";
 import { burst } from "../components/onboarding/burst";
 import { useAuth } from "../lib/auth";
+import { keepKind, type Kind } from "../lib/accountKind";
 import { demoAuth, isGuestEmail } from "../lib/demoAuth";
 import { arrival } from "../lib/arrival";
 import { loadSnapshot, snapshotLine } from "../lib/campusSnapshot";
@@ -85,8 +86,11 @@ export default function Onboarding() {
   const chosenAtSignUp = (session?.user.user_metadata as { username?: string } | undefined)?.username ?? "";
   const [username, setUsername] = useState(chosenAtSignUp || draft?.username || "");
   const [userEdited, setUserEdited] = useState(!!(chosenAtSignUp || draft?.username));
+  const [kind, setKind] = useState<Kind | "">(draft?.kind ?? ""); // "" until they tap one: students get the student questions without choosing
   const [tenure, setTenure] = useState<Tenure | "">(draft?.tenure ?? "");
   const [living, setLiving] = useState<Living | null>(draft?.living ?? null);
+  const staff = kind === "staff";
+  const answered = staff || (!!tenure && !!living);
   const [interests, setInterests] = useState<string[]>(draft?.interests ?? []);
   const [nudges, setNudges] = useState<Nudges>(draft?.nudges ?? { hangouts: true, reminders: true, places: true });
   // the account page
@@ -141,8 +145,8 @@ export default function Onboarding() {
   // keep the answers on this device as they are given (see lib/setupDraft.ts)
   useEffect(() => {
     if (!uni && !name) return;
-    saveDraft({ step: i, uni, name, username, tenure, living, interests, nudges });
-  }, [i, uni, name, username, tenure, living, interests, nudges]);
+    saveDraft({ step: i, uni, name, username, kind, tenure, living, interests, nudges });
+  }, [i, uni, name, username, kind, tenure, living, interests, nudges]);
   // the account got made (it signs in at once when there is nothing to confirm): on to the last page
   useEffect(() => { if (session && steps[i] === "account") { setSent(""); setI(steps.length - 1); } }, [session, steps, i]);
 
@@ -151,12 +155,12 @@ export default function Onboarding() {
   const can: Record<PageId, boolean> = {
     campus: !!uni && validCampus(uni.name),
     you: name.trim().length >= 1 && (!supabase || (!checkUsername(username) && availability !== "checking" && availability !== "taken")),
-    life: !!tenure && !!living,
+    life: answered,
     interests: true,
     alerts: true,
     look: true,
     account: /^\S+@\S+\.\S+$/.test(email.trim()) && password.length >= 8 && agreed && !making && !sent,
-    done: !!uni && !!tenure && !!living && !!session,
+    done: !!uni && answered && !!session,
   };
   const go = (n: number) => { setI(n); setError(""); };
 
@@ -187,19 +191,20 @@ export default function Onboarding() {
   }
 
   async function finish() {
-    if (!uni || !tenure || !living || !session) return;
+    if (!uni || !answered || !session) return;
     setSaving(true); setError("");
     arrival.start();
     try {
       const key = campusKey(uni.name);
       const profile: Profile = {
         name: name.trim(), username: supabase ? normalizeUsername(username) : undefined, campusName: uni.name.trim(), campusKey: key, campusDomain: uni.domain || undefined,
-        tenure, living, interests, streaks: false, nudges, look: lookPref, doneAt: new Date().toISOString(),
+        kind: kind || undefined, tenure: staff ? undefined : tenure || undefined, living: staff ? undefined : living ?? undefined, interests, streaks: false, nudges, look: lookPref, doneAt: new Date().toISOString(),
       };
       await feedApi.join({ name: profile.campusName, key }, session!.user.id);
       if (supabase) await supabase.auth.updateUser({ data: { name: profile.name } }); else demoAuth.setName(session!.user.id, profile.name);
       await pushProfile(session!.user.id, profile); // the membership above has to exist first
       saveProfile(session!.user.id, profile);
+      if (kind) keepKind(session!.user.id, kind);
       clearDraft();
       progress.setEnabled(false);
       resetCampus();
@@ -233,7 +238,7 @@ export default function Onboarding() {
       <div className={"ob-main" + (step === "life" ? " wide" : "")} key={step}>
         <div className="ob-head"><h1>{title}</h1><p>{sub}</p></div>
         <Pages step={step} next={next}
-          st={{ uni, setUni, snap, name, setName, username, setUsername, setUserEdited, availability, tenure, setTenure, living, setLiving, interests, setInterests, nudges, setNudges, device, setDevice, lookPref, error,
+          st={{ uni, setUni, snap, name, setName, username, setUsername, setUserEdited, availability, kind, setKind, tenure, setTenure, living, setLiving, interests, setInterests, nudges, setNudges, device, setDevice, lookPref, error,
             acct: { email, setEmail, password, setPassword, showPw, setShowPw, agreed, setAgreed, making, sent, left: wait.left, resending, sendAgain, asGuest, changeEmail: () => { setSent(""); setError(""); } } }} />
         <Actions i={i} last={last} can={can[step]} saving={saving || making} label={step === "account" ? (making ? "Making your account…" : "Create account") : undefined} hideNext={step === "account" && !!sent} back={() => go(i - 1)} next={next} />
       </div>
@@ -245,6 +250,7 @@ export default function Onboarding() {
 type St = {
   uni: University | null; setUni: (u: University | null) => void; snap: string | null;
   name: string; setName: (v: string) => void; username: string; setUsername: (v: string) => void; setUserEdited: (v: boolean) => void; availability: Avail;
+  kind: Kind | ""; setKind: (k: Kind) => void;
   tenure: Tenure | ""; setTenure: (t: Tenure) => void; living: Living | null; setLiving: (l: Living) => void;
   interests: string[]; setInterests: (f: (l: string[]) => string[]) => void;
   nudges: Nudges; setNudges: (f: (n: Nudges) => Nudges) => void;
@@ -325,6 +331,18 @@ function Pages({ step, st, next }: { step: PageId; st: St; next: () => void }) {
       return (
         <>
           <Card>
+            <span className="ob-label" id="ob-kind">Are you a student, or do you work here?</span>
+            <div className="ob-opts" role="radiogroup" aria-labelledby="ob-kind">
+              {([["student", "I'm a student"], ["staff", "I work here"]] as const).map(([id, label]) => (
+                <button key={id} type="button" role="radio" aria-checked={(st.kind || "student") === id} className="ob-opt" onClick={() => { st.setKind(id); emit("choose"); }}>
+                  <Check size={14} className="ob-tick" aria-hidden="true" />{label}
+                </button>
+              ))}
+            </div>
+            {st.kind === "staff" && <p className="ob-note">Orbit will ask for your work hours instead of classes, and leave out graduation and roommates. This does not give any admin tools.</p>}
+          </Card>
+          {st.kind !== "staff" && <>
+          <Card>
             <span className="ob-label" id="ob-tenure">How long have you been on campus?</span>
             <div className="ob-opts" role="radiogroup" aria-labelledby="ob-tenure">
               {TENURES.map((t) => (
@@ -341,6 +359,7 @@ function Pages({ step, st, next }: { step: PageId; st: St; next: () => void }) {
               </button>
             ))}
           </div>
+          </>}
         </>
       );
     case "interests":
@@ -430,7 +449,7 @@ function Pages({ step, st, next }: { step: PageId; st: St; next: () => void }) {
             <div><dt>Campus</dt><dd>{st.uni?.name ?? "—"}</dd></div>
             <div><dt>Name</dt><dd>{first(st.name) || "—"}</dd></div>
             {supabase && <div><dt>Username</dt><dd>@{normalizeUsername(st.username)}</dd></div>}
-            <div><dt>Home</dt><dd>{LIVING.find((l) => l.id === st.living)?.label ?? "—"}</dd></div>
+            {st.kind === "staff" ? <div><dt>You</dt><dd>Work here</dd></div> : <div><dt>Home</dt><dd>{LIVING.find((l) => l.id === st.living)?.label ?? "—"}</dd></div>}
             <div><dt>Nudges</dt><dd>{nudgeCount === 0 ? "None" : `${nudgeCount} of 3 on`}</dd></div>
           </dl>
           {st.error && <p className="ob-note error" role="alert">{st.error}</p>}

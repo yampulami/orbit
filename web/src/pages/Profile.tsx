@@ -21,6 +21,8 @@ import { notice } from "../lib/notice";
 import { AccountCard } from "../components/AccountCard";
 import PersonalEmail from "../components/PersonalEmail";
 import { GraduationPanel } from "../components/Graduation";
+import KindSetting from "../components/KindSetting";
+import { useIsStaff } from "../lib/accountKind";
 import AlumBadge from "../components/AlumBadge";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
@@ -96,6 +98,7 @@ export default function Profile() {
   const showingActive = useShowActive();
   const installable = useInstall();
   const uid = session?.user.id;
+  const staff = useIsStaff();
   const [params, setParams] = useSearchParams();
   const TABS: ProfileTab[] = ["posts", "reposts", "clubs", "edit", "settings"];
   const asked = params.get("tab");
@@ -195,7 +198,7 @@ export default function Profile() {
       )}
 
       {session && <AboutEditor userId={session.user.id} />}
-      {session && <AlumniDetails userId={session.user.id} />}
+      {session && !staff && <AlumniDetails userId={session.user.id} />}
 
         </>
       )}
@@ -204,7 +207,8 @@ export default function Profile() {
         <div className="settings-grid">
       {email && !email.endsWith("@guest.orbit") && <AccountCard email={email} username={shownUsername} />}
       {email && !email.endsWith("@guest.orbit") && supabase && <PersonalEmail schoolEmail={email} />}
-      {uid && email && !email.endsWith("@guest.orbit") && supabase && <GraduationPanel userId={uid} compact />}
+      {uid && <KindSetting userId={uid} />}
+      {uid && !staff && email && !email.endsWith("@guest.orbit") && supabase && <GraduationPanel userId={uid} compact />}
 
       <section className="track">
         <div>

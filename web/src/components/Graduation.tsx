@@ -5,6 +5,7 @@ import { gradLabel, isDue, MONTHS, monthsAway, useGraduation, type Graduation } 
 import { useBackupEmail } from "../lib/backupEmail";
 import { notice } from "../lib/notice";
 import Dropdown from "./Dropdown";
+import { useIsStaff } from "../lib/accountKind";
 
 type Api = ReturnType<typeof useGraduation>;
 const NOW = new Date();
@@ -134,12 +135,13 @@ const LATER = (id: string) => `orbit-grad-later:${id}`;
 
 /** On Home: asks the one graduation question that is due. When you graduate, or whether you have; then a nudge to keep a way in. */
 export function GraduationPrompt({ userId }: { userId: string }) {
+  const staff = useIsStaff(); // staff do not graduate
   const api = useGraduation(userId);
   const { email: personal } = useBackupEmail(userId);
   const [claiming, setClaiming] = useState(false);
   const [shut, setShut] = useState(() => { try { return Number(localStorage.getItem(LATER(userId)) ?? 0) > Date.now(); } catch { return false; } });
   const g = api.grad;
-  if (!userId || g === undefined) return null;
+  if (staff || !userId || g === undefined) return null;
   const due = !!g && g.status === "expected" && isDue(g);
   const soon = !!g && g.status === "expected" && !isDue(g) && monthsAway(g) <= 3;
   const needsEmail = personal === null && (soon || g?.status === "claimed" || g?.status === "verified");

@@ -1,3 +1,4 @@
+import { keepKind, type Kind } from "./accountKind";
 import { supabase } from "./supabase";
 
 /** What a student told us during onboarding. Saved on this device, per account, until a profiles table exists on the server.
@@ -13,8 +14,11 @@ export type Profile = {
   campusName: string;
   campusKey: string;
   campusDomain?: string;
-  tenure: Tenure;
-  living: Living;
+  /** Staff are not asked how long they have been on campus or where they live. */
+  tenure?: Tenure;
+  living?: Living;
+  /** Only set when they chose (see lib/accountKind.ts). */
+  kind?: Kind;
   interests: string[];
   streaks: boolean;
   nudges: { hangouts: boolean; reminders: boolean; places: boolean; email?: boolean; emailMessages?: boolean; emailSocial?: boolean; emailCampus?: boolean; emailEvents?: boolean; emailDaily?: boolean };
@@ -41,13 +45,15 @@ export async function pushProfile(userId: string, p: Profile): Promise<void> {
   if (!supabase) return;
   const row: Record<string, unknown> = {
     user_id: userId, campus_key: p.campusKey, display_name: p.name,
-    tenure: p.tenure, living: p.living, interests: p.interests, streaks_enabled: p.streaks, nudges: p.nudges, theme_pref: p.look,
+    tenure: p.tenure ?? null, living: p.living ?? null, interests: p.interests, streaks_enabled: p.streaks, nudges: p.nudges, theme_pref: p.look,
     onboarded_at: p.doneAt, updated_at: new Date().toISOString(),
   };
   let { error } = await supabase.from("student_profiles").upsert(p.username ? { ...row, username: p.username } : row);
   // If the usernames column has not been added to this database yet, save everything else rather than failing sign up.
   if (error && p.username && /column|schema cache/i.test(error.message) && !/duplicate|unique/i.test(error.message)) ({ error } = await supabase.from("student_profiles").upsert(row));
   if (error) throw new Error(error.message);
+  // On its own, so that a database without the column yet still saves everything above.
+  if (p.kind) await supabase.from("student_profiles").update({ kind: p.kind }).eq("user_id", userId);
 }
 
 /** The saved answers for this student, or null if they have none (or there is no database). */
@@ -58,9 +64,12 @@ export async function pullProfile(userId: string): Promise<Profile | null> {
     supabase.from("campus_memberships").select("campus_key,campus_name").eq("user_id", userId).maybeSingle(),
   ]);
   const r = prof.data, m = member.data;
-  if (!r || !m || !r.tenure || !r.living) return null;
+  if (!r || !m) return null;
+  const staff = !r.tenure && !r.living && (await supabase.from("student_profiles").select("kind").eq("user_id", userId).maybeSingle()).data?.kind === "staff";
+  if (staff) keepKind(userId, "staff");
+  else if (!r.tenure || !r.living) return null;
   return {
-    name: r.display_name, campusName: m.campus_name, campusKey: m.campus_key, tenure: r.tenure as Tenure, living: r.living as Living,
+    name: r.display_name, campusName: m.campus_name, campusKey: m.campus_key, tenure: (r.tenure ?? undefined) as Tenure | undefined, living: (r.living ?? undefined) as Living | undefined, kind: staff ? "staff" : undefined,
     interests: r.interests ?? [], streaks: !!r.streaks_enabled,
     nudges: { hangouts: true, reminders: true, places: true, ...(r.nudges ?? {}) },
     look: (r.theme_pref ?? "system") as Look, doneAt: r.onboarded_at ?? new Date().toISOString(),

@@ -91,7 +91,7 @@ function Privacy() {
       <h2>What we keep on our servers</h2>
       <ul>
         <li><strong>Your account:</strong> your email address and a password (the password is stored scrambled, so we cannot read it), and the username you chose. Guest accounts have neither.</li>
-        <li><strong>Your profile:</strong> your name, username, campus, how long you have been on campus, where you live (kept private, never shown to others), your interests, your short bio, your picture, and your settings.</li>
+        <li><strong>Your profile:</strong> your name, username, campus, whether you are a student or work there, how long you have been on campus, where you live (kept private, never shown to others), your interests, your short bio, your picture, and your settings.</li>
         <li><strong>What you make:</strong> posts, photos, comments and likes, reposts and quotes, group chats, direct messages and message requests, plans and your answers to them, friend requests, clubs you join or lead, events you answer to, map places you add and your votes on them, chores, groceries, expenses and payments in a household, notes, reminders, pins, and reports you send.</li>
         <li><strong>If you turn on free-time sharing:</strong> the hours you are busy (never the names of your classes or where you are), until you turn it off. If you agree to be counted in a club's meeting times, only a number is ever shown to the club's officers, never who, and only when at least five members agreed.</li>
         <li><strong>If you turn on device alerts:</strong> an address your browser gives us so we can send you alerts, removed when you turn alerts off.</li>

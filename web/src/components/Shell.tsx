@@ -35,6 +35,7 @@ import Shortcuts from "./Shortcuts";
 import PullToRefresh from "./PullToRefresh";
 import { useIsPhone } from "../lib/phone";
 import { GO } from "../lib/shortcuts";
+import { useIsStaff } from "../lib/accountKind";
 
 type SideMode = "hover" | "expanded" | "collapsed";
 const SIDE_MODES: { id: SideMode; label: string }[] = [{ id: "expanded", label: "Expanded" }, { id: "collapsed", label: "Collapsed" }, { id: "hover", label: "Expand on hover" }];
@@ -64,7 +65,8 @@ export default function Shell() {
   const nav = useNavigate();
   const { session, signOut } = useAuth();
   const dark = useTheme() === "dark";
-  const items = [...base, market, roommates];
+  const staff = useIsStaff(); // roommates is for students
+  const items = staff ? [...base, market] : [...base, market, roommates];
   const railItems = [...items, you];
   useEffect(() => { prefetchIdle(); }, []); // the other pages download quietly once this one is up, so tapping them is instant
   const main = useRef<HTMLElement>(null);

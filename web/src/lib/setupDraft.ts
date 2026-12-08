@@ -1,3 +1,4 @@
+import type { Kind } from "./accountKind";
 import type { Living, Tenure } from "./profile";
 import type { University } from "./universities";
 
@@ -9,6 +10,7 @@ export type Draft = {
   uni: University | null;
   name: string;
   username: string;
+  kind?: Kind | "";
   tenure: Tenure | "";
   living: Living | null;
   interests: string[];
@@ -23,7 +25,7 @@ const HOUR = 3_600_000;
 export const fresh = (d: Pick<Draft, "at">, now: number, signedIn: boolean) => now - d.at < (signedIn ? 168 : 2) * HOUR;
 
 /** Pure: a draft is complete when everything the last page needs has been answered. */
-export const complete = (d: Pick<Draft, "uni" | "tenure" | "living">) => !!d.uni && !!d.tenure && !!d.living;
+export const complete = (d: Pick<Draft, "uni" | "kind" | "tenure" | "living">) => !!d.uni && (d.kind === "staff" || (!!d.tenure && !!d.living));
 
 export function loadDraft(signedIn: boolean): Draft | null {
   try {

@@ -31,6 +31,7 @@ import { bindCheckins, unbindCheckins } from "./lib/checkin";
 import ErrorBoundary from "./components/ErrorBoundary";
 import CheerHost from "./components/CheerHost";
 import { bindBlocks, unbindBlocks } from "./lib/safety";
+import { loadKind } from "./lib/accountKind";
 
 // Everything except the main feed loads when it is first opened, so the first download stays small.
 const Landing = lazy(() => import("./pages/Landing"));
@@ -114,7 +115,7 @@ function InApp({ children }: { children: ReactNode }) {
     bindCampusEvents(uid);
     // If the school's staff directory lists this person, they get their role now; the campus events then load again with it.
     let alive = true;
-    void claimStaffAccess().then((role) => { if (alive && role) { unbindCampusEvents(); bindCampusEvents(uid); } });
+    void claimStaffAccess().then((role) => { if (alive && role) { unbindCampusEvents(); bindCampusEvents(uid); void loadKind(uid, true); } });
     bindCampusOrgs(uid);
     bindCheckins(uid);
     // An invite link opened before signing in leaves its code here. Use it now that the person is in.
