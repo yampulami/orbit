@@ -6687,3 +6687,17 @@ input[aria-invalid=true]{border-color:var(--accent)}
 .sc-out li span{overflow-wrap:anywhere}
 .sc-out li[data-busy] span{font-weight:600}
 .sc-out>.btn,.sc-out>.sync-confirm{margin-top:8px}
+
+/* Week blocks never print through each other: every block is solid, a short one keeps to one line each, and a group shows what fits. */
+.plans2 .wb-ev.reminder,.plans2 .wb-ev.class,.plans2 .wb-ev.m-pending,.plans2 .wb-ev.event.m-pending{background:var(--bg)}
+.wb-ev:hover,.wb-ev:focus-visible{z-index:6!important}
+.wb-ev.wb-ev.compact{padding-block:2px}
+.wb-ev.wb-ev.compact:not(:hover):not(:focus-visible) strong,.wb-ev.wb-ev.compact:not(:hover):not(:focus-visible) span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wb-ev.wb-ev.group{padding-block:4px}
+.wb-ev.group:not(.roomy):not(:hover):not(:focus-visible) li strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wb-ev.group:not(:hover):not(:focus-visible) li.extra{display:none}
+.wb-ev.group .wb-more{display:block;margin-top:2px}
+.wb-ev.group:hover .wb-more,.wb-ev.group:focus-visible .wb-more{display:none}
+/* Rows keep their own height, so a long name is cut off at the bottom rather than squashed into the line under it. A block under two hours keeps the place to one line. */
+.wb-ev:not(.group){grid-auto-rows:max-content}
+.wb-ev.wb-ev.short:not(:hover):not(:focus-visible) span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
