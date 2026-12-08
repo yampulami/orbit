@@ -329,7 +329,7 @@ export default function Feed() {
       <div className="feed-main">
         <h1 className="sr">Campus feed</h1>
         {!phone && <nav className="skip-row" aria-label="Skip within the feed"><a className="skip" href="#posts" onClick={(e) => { e.preventDefault(); document.getElementById("posts")?.focus(); }}>Skip to posts</a><a className="skip" href="#your-list" onClick={(e) => { e.preventDefault(); document.getElementById("your-list")?.focus(); }}>Skip to your list</a></nav>}
-        {setup.show && <FindSteps setup={setup} ask={quietNow} />}
+        {setup.show && <FindSteps setup={setup} ask={quietNow} compact />}
         {!quietNow && <NowHeader />}
         <GraduationPrompt userId={me} />
         {!phone && <form className={"composer" + (body || att.has ? " has-text" : "")} onSubmit={publish}>

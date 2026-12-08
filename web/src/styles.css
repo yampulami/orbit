@@ -6593,3 +6593,10 @@ button.cp-alumni{border:0;background:none;padding:0;font:inherit;font-weight:600
 .now-acts a.btn.now-main:first-child{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 .fs~.now .now-acts a.btn.now-main:first-child{background:transparent;border-color:var(--ink-soft);color:var(--ink)}
 section.classes{scroll-margin-top:90px}
+.fs.fs-slim{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 0;margin-bottom:18px;border-block:1px solid var(--line)}
+.fs-line{flex:1;min-width:0;margin:0;display:grid}
+.fs-title{color:var(--ink);font-weight:600;font-size:.95rem;text-decoration:none}
+.fs-title:hover{text-decoration:underline;text-underline-offset:3px}
+.fs-line small{color:var(--ink-soft);font-size:.82rem}
+.fs-x{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink-soft);cursor:pointer}
+.fs-x:hover{background:var(--panel);color:var(--ink)}
