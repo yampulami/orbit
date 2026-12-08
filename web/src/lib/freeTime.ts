@@ -139,9 +139,8 @@ export type Suggestion = {
 const STEP = 30;
 const fmt = (m: number) => { const h = Math.floor(m / 60), mm = m % 60; return new Date(2000, 0, 1, h, mm).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
 
-/** Rank the times that work for a group. Pure: no clock, no database. Scores favour more people free, daytime and meal times, comfortable gaps and sooner. */
-export function suggestTimes(people: Person[], now: Date, opts: SyncOpts = {}): Suggestion[] {
-  const { duration = 60, days = 7, earliest = 9 * 60, latest = 21 * 60 + 30, buffer = 0, everyone = true, max = 6, minAvailable, required = [], skipDays = [] } = opts;
+function allTimes(people: Person[], now: Date, opts: SyncOpts): Suggestion[] {
+  const { duration = 60, days = 7, earliest = 9 * 60, latest = 21 * 60 + 30, buffer = 0, everyone = true, minAvailable, required = [], skipDays = [] } = opts;
   if (people.length === 0 || duration < 15) return [];
   const need = Math.max(1, Math.min(people.length, minAvailable ?? (everyone ? people.length : Math.max(2, Math.ceil(people.length / 2)))));
   // The organizer ("me") has to be able to come, so they are always required.
@@ -190,6 +189,13 @@ export function suggestTimes(people: Person[], now: Date, opts: SyncOpts = {}): 
     }
   }
 
+  return out;
+}
+
+/** Rank the times that work for a group. Pure: no clock, no database. Scores favour more people free, daytime and meal times, comfortable gaps and sooner. */
+export function suggestTimes(people: Person[], now: Date, opts: SyncOpts = {}): Suggestion[] {
+  const { max = 6 } = opts;
+  const out = allTimes(people, now, opts);
   // Take the best, without piling several that overlap on the same stretch.
   out.sort((a, b) => b.score - a.score || a.start.getTime() - b.start.getTime());
   const chosen: Suggestion[] = [];
@@ -198,6 +204,37 @@ export function suggestTimes(people: Person[], now: Date, opts: SyncOpts = {}): 
     chosen.push(s);
     if (chosen.length >= max) break;
   }
+  if (chosen[0]) chosen[0].best = true;
+  return chosen;
+}
+
+export type Stretch = {
+  /** The first start and the latest end: the whole open stretch. */
+  from: Date; to: Date;
+  /** Every start inside it that works (each half hour), and the one that scores best. */
+  starts: Date[]; pick: Date;
+  available: string[]; missing: string[];
+  score: number; best: boolean;
+};
+
+/** The same times, with neighbours that suit the same people joined into one stretch, so an open afternoon is one answer and not five. Best first. */
+export function freeStretches(people: Person[], now: Date, opts: SyncOpts = {}): Stretch[] {
+  const { max = 6, duration = 60 } = opts;
+  const out: Stretch[] = [];
+  let open: Stretch | null = null;
+  for (const t of allTimes(people, now, opts)) { // in order of day, then time
+    const last: Date | null = open ? open.starts[open.starts.length - 1] : null;
+    if (open && last && t.start.toDateString() === last.toDateString() && t.start.getTime() - last.getTime() === STEP * 60000 && t.available.join() === open.available.join()) {
+      open.starts.push(t.start);
+      open.to = t.end;
+      if (t.score > open.score) { open.score = t.score; open.pick = t.start; }
+    } else {
+      open = { from: t.start, to: new Date(t.start.getTime() + duration * 60000), starts: [t.start], pick: t.start, available: t.available, missing: t.missing, score: t.score, best: false };
+      out.push(open);
+    }
+  }
+  out.sort((a, b) => b.score - a.score || a.from.getTime() - b.from.getTime());
+  const chosen = out.slice(0, max);
   if (chosen[0]) chosen[0].best = true;
   return chosen;
 }

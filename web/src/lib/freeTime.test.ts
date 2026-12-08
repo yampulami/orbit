@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blocksFromClasses, commonFree, freeNow, mergeBlocks, span, type Person } from "./freeTime";
+import { blocksFromClasses, commonFree, freeNow, mergeBlocks, span, type Person, freeStretches } from "./freeTime";
 
 // Wednesday 28 Oct 2026 (weekday 3)
 const at = (h: number, m = 0, day = 28) => new Date(2026, 9, day, h, m);
@@ -151,5 +151,23 @@ describe("attendance rules", () => {
     const r = suggestTimes([me([])], at(7), { days: 3, duration: 60, skipDays: [4], max: 40 });
     expect(r.some((s) => s.start.getDay() === 4)).toBe(false);
     expect(r.some((s) => s.start.getDay() === 3)).toBe(true);
+  });
+});
+
+describe("one answer per free stretch", () => {
+  const monday = new Date(2026, 9, 26, 7, 0);
+  const me: Person = { id: "me", name: "You", blocks: [{ d: 1, s: 12 * 60, e: 13 * 60 }] };
+  const sam: Person = { id: "s", name: "Sam", blocks: [{ d: 1, s: 15 * 60, e: 16 * 60 }] };
+  const hours = (d: Date) => d.getHours() + d.getMinutes() / 60;
+  it("joins neighbouring starts that suit the same people", () => {
+    const r = freeStretches([me, sam], monday, { days: 1, duration: 60, earliest: 9 * 60, latest: 18 * 60, max: 10 });
+    expect(r.map((x) => [hours(x.from), hours(x.to)]).sort((a, b) => a[0] - b[0])).toEqual([[9, 12], [13, 15], [16, 18]]);
+    expect(r.filter((x) => x.best)).toHaveLength(1);
+    for (const x of r) expect(x.starts).toContain(x.pick);
+  });
+  it("splits where who can come changes", () => {
+    const r = freeStretches([me, sam], monday, { days: 1, duration: 60, earliest: 13 * 60, latest: 18 * 60, minAvailable: 1, max: 10 });
+    expect(r.some((x) => x.missing.includes("s"))).toBe(true);
+    for (const x of r) expect(x.available).toContain("me");
   });
 });

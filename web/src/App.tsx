@@ -26,6 +26,7 @@ import { bindSharing, pushBusy, unbindSharing, useSharing } from "./lib/availabi
 import { useBusyInput } from "./lib/useMyBusy";
 import { datedBusy } from "./lib/myBusy";
 import { bindMyMeetups, unbindMyMeetups } from "./lib/clubPods";
+import { bindTimePolls, unbindTimePolls } from "./lib/timePolls";
 import { bindMomentPrefs, unbindMomentPrefs } from "./lib/momentPrefs";
 import { bindCampusEvents, unbindCampusEvents } from "./lib/campusEvents";
 import { bindCampusOrgs, unbindCampusOrgs } from "./lib/campusOrgs";
@@ -121,6 +122,7 @@ function InApp({ children }: { children: ReactNode }) {
     bindBlocks(uid);
     bindCampusEvents(uid);
     bindMyMeetups(uid);
+    bindTimePolls(uid);
     // If the school's staff directory lists this person, they get their role now; the campus events then load again with it.
     let alive = true;
     void claimStaffAccess().then((role) => { if (alive && role) { unbindCampusEvents(); bindCampusEvents(uid); void loadKind(uid, true); } });
@@ -135,7 +137,7 @@ function InApp({ children }: { children: ReactNode }) {
         else { notice.show({ icon: "pin", title: "You joined the group", message: "It is on your Groups list.", ms: 4000 }); nav("/app/chats?tab=groups"); }
       });
     }
-    return () => { alive = false; unbindHang(); unbindReminders(); unbindPins(); unbindPlaces(); unbindRoommates(); unbindDms(); unbindFriends(); unbindNotifs(); unbindBlocks(); unbindCampusEvents(); unbindCampusOrgs(); unbindCheckins(); unbindMyMeetups(); clearVerified(); };
+    return () => { alive = false; unbindHang(); unbindReminders(); unbindPins(); unbindPlaces(); unbindRoommates(); unbindDms(); unbindFriends(); unbindNotifs(); unbindBlocks(); unbindCampusEvents(); unbindCampusOrgs(); unbindCheckins(); unbindMyMeetups(); unbindTimePolls(); clearVerified(); };
   }, [done, uid, campusKey]); // eslint-disable-line react-hooks/exhaustive-deps
   if (done === "checking") return <div className="ol-page"><OrbLoader label="Finding your campus" state="searching" look="stack" /></div>;
   return done === "yes" ? <>{children}</> : <Navigate to="/onboarding" replace />;

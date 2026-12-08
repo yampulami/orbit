@@ -7,6 +7,8 @@ export async function makeGroupAndInvite(opts: {
   name: string;
   friends: { id: string; name: string }[];
   hangout?: { title: string; place: string; when: string; len?: number };
+  /** Said in the invite when there is no plan yet. */
+  about?: string;
 }): Promise<{ id: string; error?: string; invited: string[] }> {
   const id = hangActions.createGroup(opts.name, opts.friends.map((f) => f.name));
   if (!(await groupReady(id))) return { id, error: "The group did not finish being made. Try again in a moment.", invited: [] };
@@ -15,7 +17,7 @@ export async function makeGroupAndInvite(opts: {
   const invited: string[] = [];
   if (code) {
     const link = `${window.location.origin}/join/${code}`;
-    const when = opts.hangout ? ` for ${new Date(opts.hangout.when).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}` : "";
+    const when = opts.hangout ? ` for ${new Date(opts.hangout.when).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}` : opts.about ? ` ${opts.about}` : "";
     for (const f of opts.friends) {
       const t = await dmActions.start(f.id);
       if (!t) continue;

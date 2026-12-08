@@ -15,6 +15,8 @@ import SuggestInput from "../components/SuggestInput";
 import { useChatOpenClass, useIsPhone } from "../lib/phone";
 import RichText from "../components/RichText";
 import HangoutCard from "../components/HangoutCard";
+import PollCard from "../components/PollCard";
+import { useTimePolls } from "../lib/timePolls";
 import FriendsPanel from "../components/FriendsPanel";
 import GroupAddFriend from "../components/GroupAddFriend";
 import AvatarStack from "../components/AvatarStack";
@@ -34,6 +36,7 @@ export default function Groups() {
   const [barOpen, setBarOpen] = useState(() => { try { return localStorage.getItem("orbit-group-bar") !== "closed"; } catch { return true; } });
   const toggleBar = () => setBarOpen((v) => { try { localStorage.setItem("orbit-group-bar", v ? "closed" : "open"); } catch { /* it still folds */ } return !v; });
   const { groups, hangouts } = useHang();
+  const { polls } = useTimePolls();
   const status = useHangStatus();
   const loc = useLocation();
   const nav = useNavigate();
@@ -281,6 +284,7 @@ export default function Groups() {
                 <button className="btn primary">{openToCampus ? "Share with campus" : `Share with ${group.name}`}</button>
               </form>
             )}
+            {group && polls.some((p) => p.groupId === group.id) && <div className="polls">{polls.filter((p) => p.groupId === group.id).map((p) => <PollCard key={p.id} poll={p} />)}</div>}
             <div className="bubbles" ref={scroller}>
               {group.messages.length === 0 && <p className="muted">No messages yet. Say hi, then plan something.</p>}
               {group.messages.map((m) => {
