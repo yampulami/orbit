@@ -15,13 +15,14 @@ import ScheduleSync from "./ScheduleSync";
 import MomentSettings from "./MomentSettings";
 import { MomentsBar } from "./Moments";
 
-/** Schedule Sync, as a page: finding a time first, and one card of settings (who sees your free time, Moments, how it works) beside it. */
+/** Schedule Sync, as a page: finding a time, with its settings (who sees your free time, Moments, how it works) folded into one line above it. */
 export default function FreeTimePanel({ preselect }: { /** Friends to start with (from the "you are both free" card). */ preselect?: string[] }) {
   const classes = useClasses();
   const sharing = useSharing();
   const { today, input } = useMyBusy(new Date());
   const { friends } = useFriends();
   const [error, setError] = useState("");
+  const [settings, setSettings] = useState(false);
 
   async function flip(on: boolean) {
     setError("");
@@ -39,16 +40,20 @@ export default function FreeTimePanel({ preselect }: { /** Friends to start with
   const togglePerson = (id: string) => void audience({ ...who, allowed: who.allowed.includes(id) ? who.allowed.filter((x) => x !== id) : [...who.allowed, id] });
 
   const live = !!supabase;
+  const shares = live && !sharing.missing;
+  const line = !shares ? "How this works" : !sharing.on ? "Friends can’t see when you’re free"
+    : who.audience === "selected" ? `Your free time is shared with ${who.allowed.length} ${who.allowed.length === 1 ? "friend" : "friends"}` : "Your free time is shared with all friends";
   return (
     <section className="freetime" aria-label="Schedule sync">
       <header><h2><Clock size={16} aria-hidden="true" /> Schedule sync</h2></header>
-      <div className="ft-cols">
-        <div className="ft-main">
-          {live && <div className="nowstrip"><MomentsBar always limit={4} /></div>}
-          <ScheduleSync initialPicked={preselect} />
-        </div>
+      <button type="button" className="ft-line" aria-expanded={settings} onClick={() => setSettings((v) => !v)}>
+        {shares && <i data-on={sharing.on ? "" : undefined} aria-hidden="true" />}
+        <span>{line}</span>
+        <b>{settings ? "Close" : shares ? "Settings" : "Show"}</b>
+      </button>
 
-        <aside className="ft-side" aria-label="Sharing and suggestions">
+      {settings && (
+        <div className="ft-set" role="group" aria-label="Sharing and suggestions">
           {live && !sharing.missing && (
             <div className="ft-blk">
               <div className="ft-share">
@@ -108,8 +113,11 @@ export default function FreeTimePanel({ preselect }: { /** Friends to start with
               {today.length === 0 ? <p className="muted">Nothing today, so the whole day is free.</p> : <ul>{today.map((t, i) => <li key={i}>{describeBusy(t)} <small>({t.kind === "meetup" ? "pod meetup" : t.kind}{t.maybe ? ", maybe" : ""})</small></li>)}</ul>}
             </details>
           </div>
-        </aside>
-      </div>
+        </div>
+      )}
+
+      <ScheduleSync initialPicked={preselect} />
+      {live && <div className="nowstrip"><MomentsBar always limit={4} /></div>}
     </section>
   );
 }
