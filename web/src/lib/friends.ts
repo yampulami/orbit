@@ -19,13 +19,15 @@ let who: string | null = null;
 let stop: (() => void) | null = null;
 let stopReturn: (() => void) | null = null;
 let loadId = 0;
+/** False until the first answer from the server, so nothing treats "not loaded" as "no friends". */
+let loaded = !friendsLive;
 
 async function reload() {
   if (!who) return;
   const me = who, mine = ++loadId;
   try {
     const next = buildFriends(await loadFriends(me));
-    if (mine === loadId && who === me) set(next);
+    if (mine === loadId && who === me) { loaded = true; set(next); }
   } catch { /* keep what is on screen */ }
 }
 
@@ -40,7 +42,7 @@ export function bindFriends(userId: string) {
 export function unbindFriends() {
   if (!friendsLive) return;
   stop?.(); stop = null; stopReturn?.(); stopReturn = null;
-  who = null; loadId++;
+  who = null; loadId++; loaded = false;
   set(EMPTY);
 }
 
@@ -76,6 +78,7 @@ export const friendActions = {
 };
 
 export const useFriends = () => useSyncExternalStore((cb) => { subs.add(cb); return () => { subs.delete(cb); }; }, () => state);
+export const useFriendsLoaded = () => useSyncExternalStore((cb) => { subs.add(cb); return () => { subs.delete(cb); }; }, () => loaded);
 export const useRelation = (me: string | undefined, otherId: string): { relation: Relation; requestId?: string } => {
   const s = useFriends();
   return me ? relationTo(s, me, otherId) : { relation: "none" };

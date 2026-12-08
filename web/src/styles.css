@@ -6576,3 +6576,20 @@ button.cp-alumni{border:0;background:none;padding:0;font:inherit;font-weight:600
 .plans2 .wb-ev.over{background:var(--panel)}
 /* The lift shadow while a club is dragged belongs to the wrapper, so the wrapper takes the tile's rounded corners; otherwise a square box shows behind the tile. */
 .crail .rail-item{border-radius:8px}
+
+/* Find a time: the steps a new student sees first, and the way in from Home */
+.fs{display:grid;gap:8px;padding:6px 0 22px}
+.fs-head{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(1.5rem,2.5vw,1.9rem);line-height:1.1;letter-spacing:-.02em}
+.fs-sub{margin:0;color:var(--ink-soft)}
+.fs-steps{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}
+.fs-steps li{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.fs-num{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);font-size:.85rem;font-weight:600}
+.fs-steps li[data-next] .fs-num{border-color:var(--accent);color:var(--accent)}
+.fs-steps li[data-done] .fs-num{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.fs-t{flex:1;min-width:0;display:grid}
+.fs-t small{color:var(--ink-soft);font-size:.85rem}
+.fs-steps .btn{flex:none}
+.fs-foot{display:flex;justify-content:flex-end;gap:18px;margin:0}
+.now-acts a.btn.now-main:first-child{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.fs~.now .now-acts a.btn.now-main:first-child{background:transparent;border-color:var(--ink-soft);color:var(--ink)}
+section.classes{scroll-margin-top:90px}

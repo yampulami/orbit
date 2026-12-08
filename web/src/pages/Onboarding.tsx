@@ -208,7 +208,7 @@ export default function Onboarding() {
   }
   const next = () => { if (!can[step] || saving) return; if (step === "account") void createAccount(); else if (last) void finish(); else go(i + 1); };
 
-  const [title, sub] = step === "done" ? [`You're in, ${first(name) || "friend"}.`, `${uni?.name ?? "Your campus"} is set up the way you said.`] : TITLES[step];
+  const [title, sub] = step === "done" ? [`You're in, ${first(name) || "friend"}.`, `${uni?.name ?? "Your campus"} is set up. First up: finding when you and your friends are free.`] : TITLES[step];
 
   return (
     <Stage index={i} count={steps.length} page={step}>

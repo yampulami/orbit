@@ -11,6 +11,8 @@ import EmojiButton from "../components/EmojiButton";
 import RichText from "../components/RichText";
 import CampusSoon from "../components/CampusSoon";
 import NowHeader from "../components/NowHeader";
+import FindSteps, { useFindSetup } from "../components/FindSteps";
+import { isVisible, useHang, YOU } from "../lib/hangouts";
 import PlansWaiting from "../components/PlansWaiting";
 import { MomentsBar } from "../components/Moments";
 import { useDisplayName } from "../lib/displayName";
@@ -170,6 +172,8 @@ export default function Feed() {
   const profile = loadProfile(me);
   const living = profile?.living;
   const { friends } = useFriends();
+  const setup = useFindSetup(me);
+  const { groups, hangouts } = useHang();
   // What this student has liked, replied to and reposted, read once per visit so the order holds still while they read.
   const [signals] = useState(() => loadSignals(me));
   const mineTags = FOR_YOU[living ?? ""] ?? null; // null when we do not know how they live: then there is nothing to tailor to
@@ -305,6 +309,8 @@ export default function Feed() {
   // Nobody reaches Home without a university: onboarding asks for it first.
   if (!campus) return <Navigate to="/onboarding" replace />;
 
+  // A brand new student has no day to describe yet, so the steps stand alone. A plan waiting for an answer still shows.
+  const quietNow = setup.show && setup.classes.length === 0 && !hangouts.some((h) => isVisible(h, groups) && !h.canceled && !h.rsvps[YOU] && new Date(h.when).getTime() > Date.now());
   // Reposts are kept on your profile, not repeated in the feed.
   const feed = posts.filter((p) => !p.payload.repostOf);
   const isMine = (p: Row) => !mineTags || mineTags.includes(p.community);
@@ -323,7 +329,8 @@ export default function Feed() {
       <div className="feed-main">
         <h1 className="sr">Campus feed</h1>
         {!phone && <nav className="skip-row" aria-label="Skip within the feed"><a className="skip" href="#posts" onClick={(e) => { e.preventDefault(); document.getElementById("posts")?.focus(); }}>Skip to posts</a><a className="skip" href="#your-list" onClick={(e) => { e.preventDefault(); document.getElementById("your-list")?.focus(); }}>Skip to your list</a></nav>}
-        <NowHeader />
+        {setup.show && <FindSteps setup={setup} ask={quietNow} />}
+        {!quietNow && <NowHeader />}
         <GraduationPrompt userId={me} />
         {!phone && <form className={"composer" + (body || att.has ? " has-text" : "")} onSubmit={publish}>
           <label className="field">
