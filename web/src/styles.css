@@ -3016,8 +3016,11 @@ body.chat-open .asst-fab{display:none}
 .cmt-list{gap:12px}
 .cmt-view{gap:14px}
 .ct-box{position:relative}
-.ct-box textarea{padding-right:44px}
-.ct-box .emoji-btn,.ct-box>button{position:absolute;right:6px;bottom:6px}
+/* The emoji and photo buttons sit side by side inside the writing box, along its bottom edge. */
+.ct-field{position:relative}
+.ct-field textarea{display:block}
+.ct-tools{position:absolute;right:4px;bottom:0;height:44px;display:flex;align-items:center}
+.ct-tools .emoji-btn{width:36px;height:36px}
 
 /* ===== Member picker: round faces; in = colour and bold name, could-add = dimmed with a plus ===== */
 .mp{display:grid;gap:14px}
@@ -3265,10 +3268,22 @@ a.avs-face{text-decoration:none;cursor:pointer}
 .posts .post .cmt-view{gap:2px}
 .ct-compose{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
 .ct-compose .ct-post{grid-column:auto;min-height:42px;padding:0 18px;border-radius:999px}
-.ct-box textarea{min-height:44px;height:44px;padding:11px 44px 11px 16px;border-radius:22px;resize:none;overflow:hidden}
+.ct-box textarea{min-height:44px;height:44px;padding:11px 80px 11px 16px;border-radius:22px;resize:none;overflow:hidden}
 .ct-box textarea:focus{height:76px;overflow:auto}
 .ct-box{transition:none}
 .ct-compose{margin:8px 0 10px}
+.ct-box textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* On a phone your own picture is dropped from the reply row, so there is room to read what you type. */
+@media (max-width:600px){
+  .ct-compose{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .ct-compose>.ct-av{display:none}
+  .ct-compose .ct-post{padding:0 14px}
+  /* Once you are writing, the words get the whole width and the two buttons move to their own row underneath. */
+  .ct-field:has(textarea:focus),.ct-field:has(textarea:not(:placeholder-shown)){border:1px solid var(--line);border-radius:22px;background:var(--surface)}
+  .ct-field:has(textarea:focus){border-color:var(--accent)}
+  .ct-field textarea:focus,.ct-field textarea:not(:placeholder-shown){height:76px;padding:11px 16px 4px;border:0;box-shadow:none;background:transparent;overflow:auto}
+  .ct-field:has(textarea:focus) .ct-tools,.ct-field:has(textarea:not(:placeholder-shown)) .ct-tools{position:static;justify-content:flex-end;height:40px;padding-right:6px}
+}
 .cmt-list{gap:0}
 .cmt-card{padding:12px 0;border:0;border-radius:0;background:none;border-top:1px solid var(--line)}
 .cmt-list>.cmt-card:first-child{border-top:0}
