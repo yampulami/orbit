@@ -47,9 +47,11 @@ export default function Groups() {
   // Arriving from the map with a place already chosen opens the plan form with it filled in.
   const fromMap = (loc.state as { place?: string } | null)?.place;
   useEffect(() => { if (fromMap) { setPlace(fromMap); setPlanning(true); setAdding(false); setCreating(false); } }, [fromMap, loc.key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const asked = (loc.state as { group?: string } | null)?.group;
+  // A tap inside the app hands the group over in the state; a phone alert can only put it in the address.
+  const asked = (loc.state as { group?: string } | null)?.group ?? new URLSearchParams(loc.search).get("group") ?? undefined;
+  const known = !!asked && groups.some((g) => g.id === asked); // false until the groups have loaded
   const [activeId, setActiveId] = useState(asked && groups.some((g) => g.id === asked) ? asked : groups[0]?.id ?? "");
-  useEffect(() => { if (asked && groups.some((g) => g.id === asked)) { setActiveId(asked); setCreating(false); setPaneOpen(true); } }, [asked, loc.key]);
+  useEffect(() => { if (known) { setActiveId(asked!); setCreating(false); setPaneOpen(true); } }, [asked, loc.key, known]);
   const [text, setText] = useState("");
   const att = useAttachment();
   const chatInput = useRef<HTMLInputElement>(null);
