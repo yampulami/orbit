@@ -142,6 +142,9 @@ export function bindHang(user: { id: string; name: string; campusKey: string }) 
   });
 }
 
+/** The signed-in student's name, for naming a group after the people in it. Undefined without an account. */
+export const hangName = () => who?.name;
+
 /** The signed-in student changed their name: new messages and plans carry it. */
 export function setHangName(name: string) { if (who) who = { ...who, name }; }
 
@@ -154,9 +157,12 @@ export function unbindHang() {
   set({ groups: [], hangouts: [] });
 }
 
+/** Plans still on their way to the database, so that taking one back waits until there is something to take back. */
+const saving = new Map<string, Promise<unknown>>();
+
 /** Run a database change; if it fails, say why in plain words and show what is really there. */
 function run(what: string, job: () => PromiseLike<{ error: { message: string } | null }>, afterSave?: () => void) {
-  Promise.resolve(job()).then(({ error }) => {
+  return Promise.resolve(job()).then(({ error }) => {
     if (error) throw new Error(error.message);
     afterSave?.();
   }).catch((e: Error) => {
@@ -252,25 +258,26 @@ export const hangActions = {
     const h = { ...plan, when: new Date(plan.when).toISOString(), len: plan.len ?? HANG_LEN };
     if (live && who) {
       const w = who;
-      run("Planning that hangout", async () => {
+      saving.set(id, run("Planning that hangout", async () => {
         const made = await supabase!.from("campus_hangouts").insert({ id, campus_key: w.campusKey, group_id: groupId, visibility: h.visibility ?? "group", created_by: w.id, title: h.title, place_name: h.place, starts_at: h.when, duration_minutes: h.len });
         if (made.error) return made;
         const mid = crypto.randomUUID();
         const said = await supabase!.from("group_messages").insert({ id: mid, group_id: groupId, sender_id: w.id, sender_name: w.name, body: h.title, hangout_id: id });
         if (!said.error) { sendNudge(groupId, { table: "campus_hangouts", id, op: "upsert" }); sendNudge(groupId, { table: "group_messages", id: mid, op: "upsert" }); }
         return said;
-      });
+      }));
     }
     set({
       groups: state.groups.map((g) => (g.id === groupId ? { ...g, messages: [...g.messages, { id: crypto.randomUUID(), author: YOU, hangoutId: id, at: new Date().toISOString() }] } : g)),
       hangouts: [...state.hangouts, { id, groupId, ...h, by: YOU, rsvps: { [YOU]: "yes" } }],
     });
     progress.log("plan");
+    return id;
   },
   /** Cancelling only hides a hangout, so it can be brought back with Undo. */
   setCanceled(hangoutId: string, canceled: boolean) {
     set({ ...state, hangouts: state.hangouts.map((h) => (h.id === hangoutId ? { ...h, canceled } : h)) });
-    if (live && who) run("Cancelling that hangout", () => supabase!.from("campus_hangouts").update({ canceled_at: canceled ? new Date().toISOString() : null }).eq("id", hangoutId), () => sendNudge(state.hangouts.find((h) => h.id === hangoutId)?.groupId, { table: "campus_hangouts", id: hangoutId, op: "upsert" }));
+    if (live && who) void (saving.get(hangoutId) ?? Promise.resolve()).then(() => run("Cancelling that hangout", () => supabase!.from("campus_hangouts").update({ canceled_at: canceled ? new Date().toISOString() : null }).eq("id", hangoutId), () => sendNudge(state.hangouts.find((h) => h.id === hangoutId)?.groupId, { table: "campus_hangouts", id: hangoutId, op: "upsert" })));
   },
   /** Demo mode only: people are typed names. With a database, friends join with the group's invite code instead. */
   addMembers(groupId: string, names: string[]) {

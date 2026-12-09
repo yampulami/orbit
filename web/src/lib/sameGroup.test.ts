@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findGroupFor } from "./sameGroup";
+import { findGroupFor, groupNameFor } from "./sameGroup";
 import type { Group } from "./hangTypes";
 
 const group = (id: string, members: string[], ids?: Record<string, string>, at?: string): Group =>
@@ -23,5 +23,14 @@ describe("findGroupFor", () => {
   it("matches by name without a database, and takes the one talked in last", () => {
     const old = group("old", ["You", "Siddant"], undefined, "2026-01-01T00:00:00Z"), recent = group("recent", ["You", "Siddant"], undefined, "2026-12-01T00:00:00Z");
     expect(findGroupFor([old, recent], [sid])?.id).toBe("recent");
+  });
+});
+
+describe("groupNameFor", () => {
+  it("names a group after its people", () => {
+    expect(groupNameFor([cam], "Yami P")).toBe("Cam and Yami");
+    expect(groupNameFor([cam, sid], "Yami")).toBe("Cam, Siddant and Yami");
+    expect(groupNameFor([cam, sid])).toBe("Cam and Siddant");
+    expect(groupNameFor([cam, sid, { name: "Ana" }, { name: "Leo" }], "Yami")).toBe("Cam, Siddant, Ana +2");
   });
 });

@@ -1,6 +1,6 @@
-import { groupReady, hangActions, hangLive, hangSnapshot } from "./hangouts";
+import { groupReady, hangActions, hangLive, hangName, hangSnapshot } from "./hangouts";
 import { friendActions } from "./friends";
-import { findGroupFor } from "./sameGroup";
+import { findGroupFor, groupNameFor } from "./sameGroup";
 import { dmActions } from "./dms";
 
 type Friend = { id: string; name: string };
@@ -31,19 +31,17 @@ async function sendLinks(id: string, friends: Friend[], opts: Opts): Promise<str
 
 /** A plan made from Find a time. It goes into the group that already has exactly these friends; if there is none, one is made and they are added to it
  *  straight away (they are told, and can leave). Anyone who could not be added gets the link instead. */
-export async function planWithFriends(opts: Opts): Promise<{ id: string; name: string; reused: boolean; error?: string; invited: string[] }> {
+export async function planWithFriends(asked: Omit<Opts, "name">): Promise<{ id: string; name: string; reused: boolean; error?: string; invited: string[]; hangoutId?: string }> {
+  const opts: Opts = { ...asked, name: groupNameFor(asked.friends, hangName()) };
   const had = findGroupFor(hangSnapshot().groups, opts.friends);
-  if (had) {
-    if (opts.hangout) hangActions.createHangout(had.id, opts.hangout);
-    return { id: had.id, name: had.name, reused: true, invited: [] };
-  }
+  if (had) return { id: had.id, name: had.name, reused: true, invited: [], hangoutId: opts.hangout ? hangActions.createHangout(had.id, opts.hangout) : undefined };
   const id = hangActions.createGroup(opts.name, opts.friends.map((f) => f.name));
   const made = { id, name: opts.name, reused: false };
   if (!(await groupReady(id))) return { ...made, error: "The group did not finish being made. Try again in a moment.", invited: [] };
   const missed: Friend[] = [];
   if (hangLive) for (const f of opts.friends) if (await friendActions.addToGroup(id, f.id)) missed.push(f);
-  if (opts.hangout) hangActions.createHangout(id, opts.hangout);
-  return { ...made, invited: await sendLinks(id, missed, opts) };
+  const hangoutId = opts.hangout ? hangActions.createHangout(id, opts.hangout) : undefined;
+  return { ...made, hangoutId, invited: await sendLinks(id, missed, opts) };
 }
 
 /** Make a group and bring friends into it. With a database a group is private: friends get in with an invite link, so each one is sent a message with it.
