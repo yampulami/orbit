@@ -282,6 +282,9 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
   const busyThen = (p: Person) => busySpans(p, checkStart!).some(([s, e]) => checkMin < e && checkMin + duration > s);
   const checkFree = checkStart ? !clashesWith(input, checkStart, duration).length : false;
 
+  /** Friends who are taken at your own time. You can still send, but you are told first. */
+  const busyFriends = other && checkStart && !checkPast && checkFree ? shared.filter(busyThen).map((p) => p.name.split(" ")[0]) : [];
+
   const lengthWord = LENGTHS.find((l) => l.m === duration)?.l ?? `${duration} min`;
   const reset = () => { pickKind(kind); setSkipDays([]); setAttend("all"); setRequired([]); setBuffer(false); setWhereId(""); setMaybes(true); setWeekly(false); };
   const usualHours = notBefore === Math.max(kindOf.from, 8 * 60) && notAfter === kindOf.to;
@@ -425,9 +428,11 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
 
           {error && <p className="error" role="alert">{error}</p>}
 
+          {canPlan && !ballot && busyFriends.length > 0 && <p className="fat-note" role="status"><b>{listOf(busyFriends)} {busyFriends.length === 1 ? "is" : "are"} busy then.</b> Pick another time, or send it anyway.</p>}
+
           {canPlan && !ballot && (answer || other) && (
             <div className="fat-act">
-              <button type="button" className="btn primary" disabled={!sending || making} onClick={() => { if (sending) void plan(sending); }}>{making ? "Sending…" : `Send to ${sendTo}`}</button>
+              <button type="button" className="btn primary" disabled={!sending || making} onClick={() => { if (sending) void plan(sending); }}>{making ? "Sending…" : busyFriends.length > 0 ? "Send anyway" : `Send to ${sendTo}`}</button>
               {newChat && <small className="muted">Starts a group chat</small>}
             </div>
           )}
