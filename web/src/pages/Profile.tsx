@@ -100,6 +100,7 @@ export default function Profile() {
   const uid = session?.user.id;
   const staff = useIsStaff();
   const [params, setParams] = useSearchParams();
+  const [sub, setSub] = useState<"account" | "prefs" | "notifs">("account");
   const TABS: ProfileTab[] = ["posts", "reposts", "clubs", "edit", "settings"];
   const asked = params.get("tab");
   const tab: ProfileTab = TABS.includes(asked as ProfileTab) ? (asked as ProfileTab) : "posts";
@@ -205,11 +206,20 @@ export default function Profile() {
 
       {tab === "settings" && (
         <div className="settings-grid">
+      <div className="segment" role="radiogroup" aria-label="Settings section" style={{ gridColumn: "1/-1", justifySelf: "start", marginBottom: 16 }}>
+        {([["account", "Account"], ["prefs", "Preferences"], ["notifs", "Notifications"]] as const).map(([k, label]) => (
+          <button key={k} type="button" role="radio" aria-checked={sub === k} onClick={() => setSub(k)}>{label}</button>
+        ))}
+      </div>
+      {sub === "account" && <>
       {email && !email.endsWith("@guest.orbit") && <AccountCard email={email} username={shownUsername} />}
       {email && !email.endsWith("@guest.orbit") && supabase && <PersonalEmail schoolEmail={email} />}
       {uid && <KindSetting userId={uid} />}
       {uid && !staff && email && !email.endsWith("@guest.orbit") && supabase && <GraduationPanel userId={uid} compact />}
 
+      </>}
+
+      {sub === "prefs" && <>
       <section className="notif-card" aria-label="Preferences">
         <h2>Preferences</h2>
         <div className="notif-row">
@@ -235,6 +245,8 @@ export default function Profile() {
         </div>
       </section>
 
+      </>}
+      {sub === "notifs" && (
       <section className="notif-card" aria-label="Notifications">
         <h2>Notifications</h2>
         {([["hangouts", "Hangouts waiting for your answer"], ["reminders", "Reminders when they are due"], ["places", "Places on the map waiting for a vote"]] as const).map(([k, label]) => (
@@ -271,8 +283,9 @@ export default function Profile() {
         )}
         {!pushSupported() && <p className="muted notif-note">Alerts only reach you while Orbit is open in a tab or window.</p>}
       </section>
+      )}
 
-      {p.enabled && (
+      {sub === "prefs" && p.enabled && (
         <section className="orbit-you" aria-label="Your Orbit">
           <h2>Your Orbit</h2>
           <div className="streak-card">
@@ -302,6 +315,7 @@ export default function Profile() {
         </section>
       )}
 
+      {sub === "account" && <>
       <section className="signout">
         <button type="button" className="btn" onClick={async () => { await signOut(); nav("/login", { replace: true }); }}><LogOut size={18} strokeWidth={1.9} aria-hidden="true" />{isGuest ? "Sign out and delete this guest" : "Sign out"}</button>
         {isGuest && <p className="muted">You are using a guest account. Guests cannot sign back in, so signing out removes it and everything you made.</p>}
@@ -342,6 +356,7 @@ export default function Profile() {
           </div>
         )}
       </section>
+      </>}
         </div>
       )}
     </div>
