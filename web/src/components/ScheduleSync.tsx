@@ -392,7 +392,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
                 </button>
               );
             })}
-            <button type="button" className="fat-slot" aria-pressed={other} aria-expanded={other} onClick={() => { setOther((v) => !v); setError(""); }}><span>Other</span><b>time</b></button>
+            <button type="button" className="fat-slot" aria-pressed={other} aria-expanded={other} aria-label="Other time: pick your own day and time" onClick={() => { setOther((v) => !v); setError(""); }}><span>Other</span><b>Pick</b></button>
           </div>
 
           {!ballot && !other && answer && (
