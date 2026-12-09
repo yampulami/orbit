@@ -468,7 +468,8 @@ button.hang-went:hover{background:#fff}
 @keyframes sk{0%{background-position:100% 0}100%{background-position:0 0}}
 
 /* chat: the thread scrolls inside the card instead of growing the page */
-.bubbles{max-height:min(52vh,520px);overflow-y:auto;padding-right:4px;scroll-behavior:smooth;overscroll-behavior:contain}
+/* No overscroll-behavior here: at the top or bottom of a chat the scroll carries on to the page. */
+.bubbles{max-height:min(52vh,520px);overflow-y:auto;padding-right:4px;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){.bubbles{scroll-behavior:auto}}
 input[type=datetime-local]{accent-color:var(--accent);min-height:44px}
 
