@@ -26,6 +26,7 @@ import { useIsPhone } from "../lib/phone";
 import RichText from "../components/RichText";
 import VerifiedBadge from "../components/VerifiedBadge";
 import Dropdown from "../components/Dropdown";
+import CampusSide from "../components/CampusSide";
 
 // The map is a big download, so it loads only when its tab is opened.
 const CampusMap = lazy(() => import("./CampusMap"));
@@ -128,7 +129,7 @@ export default function Campus() {
                   <button type="button" role="tab" aria-selected={tab === "map"} onClick={() => pickTab("map")}>Map</button>
                 </div>
               </header>
-              {tab === "events" && <EventsView events={events} ready={ready} isHost={isHost} role={role} hostLabel={hostLabel} reviewer={reviewer} />}
+              {tab === "events" && <EventsView events={events} ready={ready} isHost={isHost} role={role} hostLabel={hostLabel} reviewer={reviewer} mine={mine} />}
               {tab === "clubs" && <ClubsView mine={mine} all={orgs} />}
               {tab === "map" && <Suspense fallback={<div className="skeleton sk-card" aria-busy="true" />}><CampusMap embedded /></Suspense>}
               {!reviewer && tab !== "map" && (
@@ -167,13 +168,14 @@ function Explainer() {
   );
 }
 
-function EventsView({ events, ready, isHost, role, hostLabel, reviewer }: { events: ReturnType<typeof useCampusEvents>["events"]; ready: boolean; isHost: boolean; role: Role | null; hostLabel: string | null; reviewer: boolean }) {
+function EventsView({ events, ready, isHost, role, hostLabel, reviewer, mine }: { mine: Org[]; events: ReturnType<typeof useCampusEvents>["events"]; ready: boolean; isHost: boolean; role: Role | null; hostLabel: string | null; reviewer: boolean }) {
   const [form, setForm] = useState(false);
   const [all, setAll] = useState(false);
   // a one-line-per-event view, for scanning a busy week; the choice is kept on this device
   const [dense, setDense] = useState(() => { try { return localStorage.getItem("orbit-events-dense") === "1"; } catch { return false; } });
   const toggleDense = () => setDense((d) => { try { localStorage.setItem("orbit-events-dense", d ? "0" : "1"); } catch { /* it still switches */ } return !d; });
-  const [when, setWhen] = useState<"all" | "today" | "week" | "going" | "official">("all");
+  const [when, setWhen] = useState<"all" | "today" | "week" | "going" | "official" | "clubs">("all");
+  const [day, setDay] = useState<string | null>(null);
   const now = new Date();
   const live = events.filter((e) => isOpen(e, now) && e.status === "published");
   const mineElsewhere = events.filter((e) => e.mineHost && !e.orgId && e.status !== "published" && isOpen(e, now));
@@ -182,24 +184,30 @@ function EventsView({ events, ready, isHost, role, hostLabel, reviewer }: { even
   const inWeek = (iso: string) => new Date(iso).getTime() - now.getTime() < 7 * 24 * 3600_000;
   type Ev = (typeof everything)[number];
   const base: { id: typeof when; label: string; keep: (e: Ev) => boolean }[] = [
-    { id: "all", label: "All", keep: () => true },
+    { id: "all", label: "Upcoming", keep: () => true },
     { id: "today", label: "Today", keep: (e) => dayKey(e.startsAt) === now.toDateString() },
     { id: "week", label: "This week", keep: (e) => inWeek(e.startsAt) },
     { id: "going", label: "Going", keep: (e) => e.mine === "going" || e.mine === "interested" },
     { id: "official", label: "Official", keep: (e) => e.kind === "official" },
+    { id: "clubs", label: "Clubs", keep: (e) => e.kind !== "official" },
   ];
   const filters = base.map((f) => ({ ...f, count: everything.filter(f.keep).length }));
-  const list = everything.filter(filters.find((f) => f.id === when)!.keep);
+  const list = everything.filter(filters.find((f) => f.id === when)!.keep).filter((e) => !day || dayKey(e.startsAt) === day);
   const next = list.find((e) => e.status === "published" && !e.canceled);
   const rest = list.filter((e) => e !== next);
   const shown = all ? rest : rest.slice(0, 6);
   const groups: [string, typeof rest][] = [];
   for (const e of shown) { const k = dayLabel(e.startsAt, now); const g = groups.find((x) => x[0] === k); if (g) g[1].push(e); else groups.push([k, [e]]); }
 
+  // The heading follows the time of day, like a person would say it.
+  const hr = now.getHours(), dow = now.getDay();
+  const heading = day ? "That day on campus" : dow === 0 || dow === 6 ? "Your weekend" : hr < 12 ? "What\u2019s happening today" : hr < 17 ? "Coming up on campus" : "Tonight on campus";
+
   // Posting an event takes over the page, so there is one thing to look at.
   if (form && isHost) return <section className="cevents" aria-label="New event"><EventForm hostLabel={hostLabel} role={role} onDone={() => setForm(false)} /></section>;
 
   return (
+    <div className="ev-layout">
     <section className="cevents" aria-label="Campus events" data-dense={dense ? "" : undefined}>
       <CohostInvites />
 
@@ -223,7 +231,7 @@ function EventsView({ events, ready, isHost, role, hostLabel, reviewer }: { even
         <p className="rows-empty"><b>Nothing {when === "today" ? "today" : "here"}.</b> <button type="button" className="link-btn" onClick={() => { setWhen("all"); setAll(false); }}>Show all events</button></p>
       ) : (
         <>
-          {next && <div className="club-next"><h2>Up next</h2><ul className="ev-list"><EventCard e={next} reviewer={reviewer} featured /></ul></div>}
+          {next && <div className="club-next"><h2>{heading}</h2><ul className="ev-list"><EventCard e={next} reviewer={reviewer} featured /></ul></div>}
           {groups.map(([label, items]) => (
             <div key={label} className="ev-day"><h2>{label}</h2><ul className="ev-list">{items.map((e) => <EventCard key={e.id} e={e} reviewer={reviewer} />)}</ul></div>
           ))}
@@ -233,6 +241,8 @@ function EventsView({ events, ready, isHost, role, hostLabel, reviewer }: { even
       <Explainer />
       {rest.length > 6 && <button type="button" className="link-btn more-link" onClick={() => setAll((v) => !v)}>{all ? "Show fewer" : `Show all ${rest.length + 1}`}</button>}
     </section>
+    <CampusSide events={everything} mine={mine} day={day} onDay={(k) => { setDay(k); setAll(false); }} />
+    </div>
   );
 }
 
