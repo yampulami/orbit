@@ -210,51 +210,33 @@ export default function Profile() {
       {uid && <KindSetting userId={uid} />}
       {uid && !staff && email && !email.endsWith("@guest.orbit") && supabase && <GraduationPanel userId={uid} compact />}
 
-      <section className="track">
-        <div>
-          <h2>Appearance</h2>
-          <p className="muted">Light, dark, or match your device.</p>
-        </div>
-        <ThemeSegment />
-      </section>
-
-      {installable !== "installed" && installable !== "unavailable" && (
-        <section className="notif-card" aria-label="Install Orbit">
-          <div>
-            <h2>Install Orbit</h2>
-            <p className="muted">{installable === "ios" ? "On iPhone: tap the Share button in Safari, then Add to Home Screen. Orbit then opens like an app and can send you alerts." : "Add Orbit to your device so it opens in its own window, like an app."}</p>
-          </div>
-          {installable === "can-install" && <div className="notif-row"><span>Open Orbit like an app</span><button type="button" className="btn primary" onClick={() => void install()}>Install</button></div>}
-        </section>
-      )}
-
-      <section className="notif-card" aria-label="Active status">
-        <div>
-          <h2>Active status</h2>
-          <p className="muted">People you message see a small green orb next to your name while you have Orbit open. If you turn this off, they will not see it, and you will not see theirs.</p>
-        </div>
+      <section className="notif-card" aria-label="Preferences">
+        <h2>Preferences</h2>
         <div className="notif-row">
-          <span id="n-active">Show when I am active</span>
+          <span>Appearance</span>
+          <ThemeSegment />
+        </div>
+        {installable !== "installed" && installable !== "unavailable" && (
+          installable === "can-install"
+            ? <div className="notif-row"><span>Open Orbit like an app</span><button type="button" className="btn" onClick={() => void install()}>Install</button></div>
+            : <div className="notif-row"><span>On iPhone: Share, then Add to Home Screen<small className="pref-hint">Orbit then opens like an app and can send alerts.</small></span></div>
+        )}
+        <div className="notif-row">
+          <span id="n-active">Show when I am active<small className="pref-hint">A green orb by your name while Orbit is open. Off hides theirs too.</small></span>
           <button type="button" role="switch" aria-checked={showingActive} aria-labelledby="n-active" className="switch" onClick={() => { setShowActive(!showingActive); haptic("select"); }}><span /></button>
         </div>
-      </section>
-
-      <section className="notif-card" aria-label="Touch feedback">
-        <div>
-          <h2>Touch feedback</h2>
-          <p className="muted">A small tap you can feel when you press buttons, tick things off, send a message or get one. Works on phones; nothing happens on a computer.</p>
+        <div className="notif-row">
+          <span id="n-haptics">Haptic feedback<small className="pref-hint">A small tap you can feel on phones.</small></span>
+          <button type="button" role="switch" aria-checked={feel} aria-labelledby="n-haptics" className="switch" onClick={() => { setHaptics(!feel); haptic("success"); }}><span /></button>
         </div>
         <div className="notif-row">
-          <span id="n-haptics">Haptic feedback</span>
-          <button type="button" role="switch" aria-checked={feel} aria-labelledby="n-haptics" className="switch" onClick={() => { setHaptics(!feel); haptic("success"); }}><span /></button>
+          <span id="n-track">Track my streak and badges<small className="pref-hint">Counts active weeks on this device. No points or rankings.</small></span>
+          <button type="button" role="switch" aria-checked={p.enabled} aria-labelledby="n-track" className="switch" onClick={() => progress.setEnabled(!p.enabled)}><span /></button>
         </div>
       </section>
 
       <section className="notif-card" aria-label="Notifications">
-        <div>
-          <h2>Notifications</h2>
-          <p className="muted">The bell in the top bar collects what needs you. Choose what it includes. If something sits unread for a while, one email gathers it.</p>
-        </div>
+        <h2>Notifications</h2>
         {([["hangouts", "Hangouts waiting for your answer"], ["reminders", "Reminders when they are due"], ["places", "Places on the map waiting for a vote"]] as const).map(([k, label]) => (
           <div className="notif-row" key={k}>
             <span id={`n-${k}`}>{label}</span>
@@ -262,37 +244,32 @@ export default function Profile() {
           </div>
         ))}
         <div className="notif-row">
-          <span id="n-email">Email me what I missed</span>
-          <button type="button" role="switch" aria-checked={nudges.email !== false} aria-labelledby="n-email" className="switch" onClick={() => uid && setNudge(uid, "email", nudges.email === false)}><span /></button>
-        </div>
-        {nudges.email !== false && (
-          <div className="notif-sub" role="group" aria-label="What to email">
-            {([["emailMessages", "Messages and group adds"], ["emailSocial", "Likes, comments, replies and friends"], ["emailCampus", "Campus and club news"], ["emailEvents", "Reminders for events I am going to"]] as const).map(([k, label]) => (
-              <div className="notif-row" key={k}>
-                <span id={`n-${k}`}>{label}</span>
-                <button type="button" role="switch" aria-checked={nudges[k] !== false} aria-labelledby={`n-${k}`} className="switch" onClick={() => uid && setNudge(uid, k, nudges[k] === false)}><span /></button>
-              </div>
-            ))}
-            <div className="notif-row">
-              <span id="n-emailDaily">One email a day at most</span>
-              <button type="button" role="switch" aria-checked={nudges.emailDaily === true} aria-labelledby="n-emailDaily" className="switch" onClick={() => uid && setNudge(uid, "emailDaily", nudges.emailDaily !== true)}><span /></button>
-            </div>
-          </div>
-        )}
-        <div className="notif-row">
           <span id="n-device">Alert me on this device</span>
           <button type="button" role="switch" aria-checked={device.on} aria-labelledby="n-device" className="switch" onClick={toggleDevice} disabled={!device.supported}><span /></button>
         </div>
         {device.on && <div className="notif-row"><span>Check that it works</span><button type="button" className="btn" onClick={() => void testAlert()}>Send a test alert</button></div>}
-        <p className="muted notif-note">{pushSupported() ? "Reminders and hangouts about to start reach this device even when Orbit is closed. On iPhone, add Orbit to your Home Screen first." : "Alerts only reach you while Orbit is open in a tab or window."}</p>
-      </section>
-
-      <section className="track">
-        <div>
-          <h2>Track my streak and badges</h2>
-          <p className="muted">Counts the weeks you post, reply, plan or join something. No points, no rankings. Saved on this device only.</p>
+        <div className="notif-row">
+          <span id="n-email">Email me what I missed<small className="pref-hint">One email gathers what sat unread for a while.</small></span>
+          <button type="button" role="switch" aria-checked={nudges.email !== false} aria-labelledby="n-email" className="switch" onClick={() => uid && setNudge(uid, "email", nudges.email === false)}><span /></button>
         </div>
-        <button type="button" role="switch" aria-checked={p.enabled} aria-label="Track my streak and badges" className="switch" onClick={() => progress.setEnabled(!p.enabled)}><span /></button>
+        {nudges.email !== false && (
+          <details className="notif-more">
+            <summary>Choose what to email</summary>
+            <div className="notif-sub" role="group" aria-label="What to email">
+              {([["emailMessages", "Messages and group adds"], ["emailSocial", "Likes, comments, replies and friends"], ["emailCampus", "Campus and club news"], ["emailEvents", "Reminders for events I am going to"]] as const).map(([k, label]) => (
+                <div className="notif-row" key={k}>
+                  <span id={`n-${k}`}>{label}</span>
+                  <button type="button" role="switch" aria-checked={nudges[k] !== false} aria-labelledby={`n-${k}`} className="switch" onClick={() => uid && setNudge(uid, k, nudges[k] === false)}><span /></button>
+                </div>
+              ))}
+              <div className="notif-row">
+                <span id="n-emailDaily">One email a day at most</span>
+                <button type="button" role="switch" aria-checked={nudges.emailDaily === true} aria-labelledby="n-emailDaily" className="switch" onClick={() => uid && setNudge(uid, "emailDaily", nudges.emailDaily !== true)}><span /></button>
+              </div>
+            </div>
+          </details>
+        )}
+        {!pushSupported() && <p className="muted notif-note">Alerts only reach you while Orbit is open in a tab or window.</p>}
       </section>
 
       {p.enabled && (

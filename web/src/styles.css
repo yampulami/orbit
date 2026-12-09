@@ -6888,3 +6888,7 @@ input[aria-invalid=true]{border-color:var(--accent)}
   body[data-typing=chat] .convo .comment-form{position:static;padding:0;margin:0}
 }
 .asst-sphere{will-change:transform}
+.pref-hint{display:block;font-size:.8rem;color:var(--ink-soft);margin-top:2px}
+.notif-more{border-top:1px solid var(--line)}
+.notif-more>summary{cursor:pointer;padding:10px 0;font-size:.9rem;color:var(--ink-soft)}
+.notif-more .notif-sub{padding-left:12px}
