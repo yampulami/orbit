@@ -113,6 +113,7 @@ export default function Feed() {
   const [posting, setPosting] = useState(false);
   const [posted, setPosted] = useState("");
   const [sharing, setSharing] = useState<Row | null>(null);
+  const [shareAt, setShareAt] = useState<DOMRect | null>(null);
   // Quoting: the post being quoted shows above the box, and the new post points at it. Quoted posts that are not in the newest list are fetched by id.
   const [quoting, setQuoting] = useState<Row | null>(null);
   const [fetched, setFetched] = useState<Record<string, Row | null>>({});
@@ -379,7 +380,7 @@ export default function Feed() {
             ))}
           </nav>
         </div>
-        {sharing && <ShareMenu text={sharing.payload.body ?? sharing.payload.text ?? ""} author={sharing.author_name} url={`${siteUrl()}/app/feed?post=${sharing.id}`} onClose={() => setSharing(null)} />}
+        {sharing && <ShareMenu text={sharing.payload.body ?? sharing.payload.text ?? ""} author={sharing.author_name} url={`${siteUrl()}/app/feed?post=${sharing.id}`} anchor={shareAt} onClose={() => setSharing(null)} />}
         <div className="posts ruled" id="posts" tabIndex={-1}>
           {shown.length === 0 && (
             <div className="feed-empty">
@@ -433,7 +434,7 @@ export default function Feed() {
                         </div>
                       )}
                     </span>
-                    <button type="button" aria-label={`Share, ${p.author_name}’s post`} onClick={() => setSharing(p)}><Send size={16} aria-hidden="true" />Share</button>
+                    <button type="button" aria-label={`Share, ${p.author_name}’s post`} onClick={(e) => { setShareAt(e.currentTarget.getBoundingClientRect()); setSharing(p); }}><Send size={16} aria-hidden="true" />Share</button>
                     {p.author_id === me && <button type="button" aria-label={`Delete, your post “${subject}”`} onClick={() => remove(p)}><Trash2 size={16} aria-hidden="true" />Delete</button>}
                     <RepliedBy comments={p.post_comments} />
                     <span className="rp-keys" aria-hidden="true">j next · k back · l like · r replies</span>

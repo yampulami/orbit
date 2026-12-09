@@ -8,6 +8,8 @@ import { notice } from "../lib/notice";
 type Props = {
   /** What is being shared: the words, who wrote them, and a link back to it. */
   text: string; author: string; url: string;
+  /** The button that opened it: the menu opens right beside it instead of covering the page. */
+  anchor?: DOMRect | null;
   onClose: () => void;
 };
 
@@ -28,7 +30,15 @@ export function shareTargets(text: string, author: string, url: string) {
 }
 
 /** Share a post: send it to a friend in a message, email it, copy the link, or open it in another app. */
-export default function ShareMenu({ text, author, url, onClose }: Props) {
+export default function ShareMenu({ text, author, url, anchor, onClose }: Props) {
+  const W = 340;
+  const vw = typeof window === "undefined" ? 1200 : window.innerWidth;
+  const vh = typeof window === "undefined" ? 800 : window.innerHeight;
+  const left = Math.max(12, Math.min((anchor?.left ?? (vw - W) / 2), vw - W - 12));
+  const below = anchor ? vh - anchor.bottom > 400 : true;
+  const pos = anchor
+    ? (below ? { top: anchor.bottom + 8 } : { bottom: vh - anchor.top + 8 })
+    : { top: Math.max(12, (vh - 420) / 2) };
   const { friends } = useFriends();
   const [picking, setPicking] = useState(false);
   const [sent, setSent] = useState<string[]>([]);
@@ -57,8 +67,8 @@ export default function ShareMenu({ text, author, url, onClose }: Props) {
   const open = (href: string) => window.open(href, "_blank", "noopener,noreferrer");
 
   return (
-    <div className="modal-back" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal share" role="dialog" aria-modal="true" aria-label="Share this post">
+    <div className="share-back" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="share-pop" style={{ ...pos, left, width: Math.min(W, vw - 24) }} role="dialog" aria-label="Share this post">
         <header className="share-head">
           <h2>Share</h2>
           <button type="button" className="ac-icon" aria-label="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button>

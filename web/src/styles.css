@@ -6924,3 +6924,7 @@ input[aria-invalid=true]{border-color:var(--accent)}
 .settings-grid .account-card .btn{align-self:start}
 .settings-grid .track h2{margin-bottom:0}
 .settings-grid .notif-row{padding:5px 0}
+/* Share: a small menu beside the Share button, on the page itself: no dimming, no blur, no scroll of its own */
+.share-back{position:fixed;inset:0;z-index:60;background:none}
+.share-pop{position:fixed;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;box-shadow:0 14px 36px -14px rgba(16,20,18,.45);max-height:calc(100dvh - 24px);overflow:visible}
+.share-pop .share-friends ul{max-height:150px}
