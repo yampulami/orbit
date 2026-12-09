@@ -63,18 +63,22 @@ export default function ShareMenu({ text, author, url, onClose }: Props) {
           <h2>Share</h2>
           <button type="button" className="ac-icon" aria-label="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button>
         </header>
-        <blockquote className="share-quote"><strong>{author}</strong><span>{clip(text, 140)}</span></blockquote>
+        <blockquote className="share-quote"><strong>{author}</strong><span>{clip(text, 90)}</span></blockquote>
+
+        <div className="share-link">
+          <input readOnly aria-label="Link to this post" value={url} onFocus={(e) => e.currentTarget.select()} />
+          <button type="button" className="btn sm" onClick={() => void copy()}>{copied ? <><Check size={14} aria-hidden="true" /> Copied</> : <><Link2 size={14} aria-hidden="true" /> Copy</>}</button>
+        </div>
 
         <div className="share-grid">
-          {friendsLive && <button type="button" className="share-opt" aria-expanded={picking} onClick={() => setPicking((v) => !v)}><span className="share-ic" style={{ background: "var(--accent)" }}><MessageSquare size={20} aria-hidden="true" /></span>Message</button>}
-          <button type="button" className="share-opt" onClick={() => open(t.email)}><span className="share-ic" style={{ background: "#e0793a" }}><Mail size={20} aria-hidden="true" /></span>Email</button>
-          <button type="button" className="share-opt" onClick={() => void copy()}><span className="share-ic" style={{ background: "#1fa97a" }}>{copied ? <Check size={20} aria-hidden="true" /> : <Link2 size={20} aria-hidden="true" />}</span>{copied ? "Copied" : "Copy link"}</button>
-          <button type="button" className="share-opt" onClick={() => open(t.whatsapp)}><span className="share-ic" style={{ background: "#25b05a" }}>W</span>WhatsApp</button>
-          <button type="button" className="share-opt" onClick={() => open(t.x)}><span className="share-ic" style={{ background: "#14120f" }}>X</span>X</button>
-          <button type="button" className="share-opt" onClick={() => open(t.facebook)}><span className="share-ic" style={{ background: "#2f6fe0" }}>f</span>Facebook</button>
-          <button type="button" className="share-opt" onClick={() => open(t.telegram)}><span className="share-ic" style={{ background: "#2a9fd8" }}>T</span>Telegram</button>
-          <button type="button" className="share-opt" onClick={() => open(t.reddit)}><span className="share-ic" style={{ background: "#e8532a" }}>r</span>Reddit</button>
-          {canNative && <button type="button" className="share-opt" onClick={() => { void navigator.share({ text: `${clip(text, 200)} (${author} on Orbit)`, url }).catch(() => undefined); }}><span className="share-ic" style={{ background: "var(--ink-soft)" }}><Share2 size={20} aria-hidden="true" /></span>More</button>}
+          {friendsLive && <button type="button" className="share-opt" aria-expanded={picking} onClick={() => setPicking((v) => !v)}><span className="share-ic"><MessageSquare size={20} aria-hidden="true" /></span>Message</button>}
+          <button type="button" className="share-opt" onClick={() => open(t.email)}><span className="share-ic"><Mail size={20} aria-hidden="true" /></span>Email</button>
+          <button type="button" className="share-opt" onClick={() => open(t.whatsapp)}><span className="share-ic">W</span>WhatsApp</button>
+          <button type="button" className="share-opt" onClick={() => open(t.x)}><span className="share-ic">X</span>X</button>
+          <button type="button" className="share-opt" onClick={() => open(t.facebook)}><span className="share-ic">f</span>Facebook</button>
+          <button type="button" className="share-opt" onClick={() => open(t.telegram)}><span className="share-ic">T</span>Telegram</button>
+          <button type="button" className="share-opt" onClick={() => open(t.reddit)}><span className="share-ic">r</span>Reddit</button>
+          {canNative && <button type="button" className="share-opt" onClick={() => { void navigator.share({ text: `${clip(text, 200)} (${author} on Orbit)`, url }).catch(() => undefined); }}><span className="share-ic"><Share2 size={20} aria-hidden="true" /></span>More</button>}
         </div>
 
         {picking && friendsLive && (
@@ -94,7 +98,6 @@ export default function ShareMenu({ text, author, url, onClose }: Props) {
           </div>
         )}
 
-        <label className="share-link"><span className="sr">Link to this post</span><input readOnly value={url} onFocus={(e) => e.currentTarget.select()} /></label>
       </div>
     </div>
   );
