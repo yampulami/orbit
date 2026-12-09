@@ -11,3 +11,11 @@ export function findGroupFor(groups: Group[], friends: { id: string; name: strin
   const last = (g: Group) => g.messages[g.messages.length - 1]?.at ?? "";
   return same.sort((a, b) => last(b).localeCompare(last(a)))[0];
 }
+
+/** A new group is named after the people in it, since later plans of any kind go into the same chat: "Cam, Siddant and Yami". */
+export function groupNameFor(friends: { name: string }[], myName?: string): string {
+  const first = (n: string) => n.trim().split(/\s+/)[0];
+  const names = [...friends.map((f) => first(f.name)), ...(myName?.trim() ? [first(myName)] : [])];
+  const text = names.length > 4 ? `${names.slice(0, 3).join(", ")} +${names.length - 3}` : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] ?? "Hangout";
+  return text.slice(0, 60);
+}

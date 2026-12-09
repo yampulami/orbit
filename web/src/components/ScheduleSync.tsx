@@ -70,7 +70,7 @@ function nextOccurrence(weekday: number, minute: number, now: Date): Date {
 }
 
 /** One time on offer: a free stretch, or a slot that repeats weekly. */
-type Option = { id: string; start: Date; starts: Date[]; day: string; time: string; when: string; available: string[]; missing: string[]; note: string };
+type Option = { id: string; start: Date; day: string; time: string; when: string; available: string[]; missing: string[]; note: string };
 
 /**
  * Find a time, people first: tap the faces and the best time is there, with the others one tap away. The main filters sit in one slim bar, with preferences a button away.
@@ -104,8 +104,6 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
   const { available: voting } = useTimePolls();
   const [weekly, setWeekly] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
-  const [startAt, setStartAt] = useState<Record<string, number>>({});
-  const [confirm, setConfirm] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
   const [error, setError] = useState("");
 
@@ -124,7 +122,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
   const shared: Person[] = useMemo(() => chosen.flatMap((f) => free.sharing.filter((p) => p.id === f.id)), [chosen, free.sharing]);
   const notSharing = loaded ? chosen.filter((f) => !shared.some((p) => p.id === f.id)).map((f) => f.name) : [];
   const chosenKey = chosen.map((f) => f.id).join(",");
-  useEffect(() => { setSel(null); setConfirm(null); setBallot(null); setError(""); }, [chosenKey, duration, days, weekly]);
+  useEffect(() => { setSel(null); setBallot(null); setError(""); }, [chosenKey, duration, days, weekly]);
 
   const spot = places.find((p) => p.id === whereId);
   // Picking where you will meet makes room for the walk from the buildings your classes are in.
@@ -194,7 +192,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
         const start = nextOccurrence(w.weekday, w.start, now);
         const clash = clashesWith(input, start, duration)[0];
         return {
-          id: `w${w.weekday}-${w.start}`, start, starts: [start], available: w.available, missing: w.missing,
+          id: `w${w.weekday}-${w.start}`, start, available: w.available, missing: w.missing,
           day: `Every ${DAY_NAMES[w.weekday].slice(0, 3)}`, time: timeLabel(w.start),
           when: `Every ${DAY_NAMES[w.weekday]}, ${timeLabel(w.start)} to ${timeLabel(w.end)}`,
           note: [`First one ${dayLabel(start)}`, ...(clash ? [`you have ${clash.label} then`] : [])].join(", but "),
@@ -202,10 +200,10 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
       })
     : stretches.map((x) => {
         const id = x.from.toISOString();
-        const start = x.starts.find((d) => d.getTime() === startAt[id]) ?? x.pick;
+        const start = x.pick;
         const ev = eventAt(start, later(start));
         return {
-          id, start, starts: x.starts, available: x.available, missing: x.missing,
+          id, start, available: x.available, missing: x.missing,
           day: soon(start, now), time: clock(start),
           when: `${soon(start, now)}, ${clock(start)} to ${clock(later(start))}`,
           note: [yours(x.from, x.to), ...(ev ? [`Also on: ${ev.title}`] : [])].filter(Boolean).join(" · "),
@@ -221,36 +219,38 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
   const firstNames = chosen.map((f) => f.name.split(" ")[0]);
   const unknown = `Not counting ${listOf(notSharing.map((n) => n.split(" ")[0]))}, who ${notSharing.length === 1 ? "hasn’t" : "haven’t"} shared free time.`;
   const theirs = groupId ? undefined : findGroupFor(groups, chosen); // a group with exactly these people already
-  const whatHappens = groupId ? "Plans a hangout in this group." : theirs ? `Posts it in ${theirs.name}, your chat with ${listOf(firstNames)}.` : `Makes a group, adds ${listOf(firstNames)} and plans it there.`;
+  /** Where it goes, as the button says it. */
+  const sendTo = groupId ? "this group" : theirs ? theirs.name : firstNames.length > 2 ? `${firstNames.length} friends` : listOf(firstNames);
+  const newChat = !groupId && !theirs; // sending will start a group chat
 
   async function plan(start: Date) {
     setError("");
     const when = toLocalInput(start);
     // Things change while you read the list, so check once more that you are not already booked then.
     const clash = clashesWith(busyInputNow(), start, duration)[0];
-    if (clash) { setError(`You already have "${clash.label}" at that time. Pick another.`); setConfirm(null); return; }
+    if (clash) { setError(`You already have "${clash.label}" at that time. Pick another.`); return; }
     setMaking(true);
     const hangout = { title: kindOf.title, place: spot?.name ?? "Pick a spot", when, len: duration };
-    if (groupId) {
-      hangActions.createHangout(groupId, hangout);
-      setMaking(false); setConfirm(null);
-      haptic("success");
-      notice.show({ icon: "calendar", title: "Hangout planned", message: "Everyone in the group can answer it now. Pick a place in the chat.", ms: 4000 });
-      return;
+    let target = groupId, name = "this group", made = false, invited: string[] = [], hangoutId: string | undefined;
+    if (groupId) hangoutId = hangActions.createHangout(groupId, hangout);
+    else {
+      const out = await planWithFriends({ friends: chosen, hangout });
+      if (out.error) { setMaking(false); setError(out.error); return; }
+      ({ id: target, name, invited, hangoutId } = out);
+      made = !out.reused;
     }
-    const label = firstNames.slice(0, 3).join(", ");
-    const out = await planWithFriends({ name: label ? `${kindOf.title} with ${label}` : kindOf.title, friends: chosen, hangout });
-    setMaking(false); setConfirm(null);
-    if (out.error) { setError(out.error); return; }
+    setMaking(false);
     haptic("success");
-    const how = out.reused ? `It is in ${out.name}.` : out.invited.length ? `${out.invited.join(", ")} got an invite link.` : `${listOf(firstNames)} ${firstNames.length === 1 ? "is" : "are"} in the group.`;
-    notice.show({ icon: "calendar", title: "Plan made", message: `${how} Pick a place in the chat.`, ms: 4500 });
-    nav("/app/chats?tab=groups", { state: { group: out.id } });
+    // Sending is one tap, so taking it back is one tap too. A group that was made just for this goes with it.
+    notice.show({
+      icon: "calendar", title: `Sent to ${name}`, ms: 8000,
+      message: invited.length ? `${invited.join(", ")} got an invite link.` : "Pick a place in the chat.",
+      actions: [{ label: "Undo", onClick: () => { if (made) void hangActions.deleteGroup(target!); else if (hangoutId) hangActions.setCanceled(hangoutId, true); } }],
+    });
+    if (!groupId) nav("/app/chats?tab=groups", { state: { group: target } });
   }
 
-  const voteGoes = groupId ? "" : theirs ? `Goes to ${theirs.name}.` : `Makes a group and adds ${listOf(firstNames)}.`;
-
-  const toggleBallot = (d: Date) => setBallot((b) => (!b ? b : b.includes(d.getTime()) ? b.filter((x) => x !== d.getTime()) : b.length < 3 ? [...b, d.getTime()] : b));
+    const toggleBallot = (d: Date) => setBallot((b) => (!b ? b : b.includes(d.getTime()) ? b.filter((x) => x !== d.getTime()) : b.length < 3 ? [...b, d.getTime()] : b));
 
   /** Offer the picked times to the group (making a private group of the chosen friends first when there is none). */
   async function askToVote() {
@@ -260,7 +260,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
     const list = offered.map((d) => `${dayLabel(d)} ${clock(d)}`).join(", ");
     let target = groupId;
     if (!target) {
-      const out = await planWithFriends({ name: `${kindOf.title} with ${firstNames.slice(0, 3).join(", ")}`, friends: chosen, about: "and vote on a time" });
+      const out = await planWithFriends({ friends: chosen, about: "and vote on a time" });
       if (out.error) { setMaking(false); setError(out.error); return; }
       target = out.id;
     }
@@ -390,17 +390,10 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
                 {answer.note && <p className="muted fat-note">{answer.note}</p>}
                 {notSharing.length > 0 && <p className="muted fat-note">{unknown}</p>}
               </div>
-              {canPlan && confirm !== answer.id && (
+              {canPlan && (
                 <div className="fat-act">
-                  <button type="button" className="btn primary" onClick={() => setConfirm(answer.id)}>Plan it</button>
-                  {answer.starts.length > 1 && <Dropdown className="fit end quiet" label="Start time" value={answer.start.getTime()} onChange={(v) => setStartAt((m) => ({ ...m, [answer.id]: v }))} options={answer.starts.map((d) => ({ value: d.getTime(), label: `Start ${clock(d)}` }))} />}
-                </div>
-              )}
-              {canPlan && confirm === answer.id && (
-                <div className="sync-confirm">
-                  <p className="muted">{whatHappens}</p>
-                  <button type="button" className="btn sm primary" disabled={making} onClick={() => void plan(answer.start)}>{making ? "Making it…" : "Confirm"}</button>
-                  <button type="button" className="btn sm" disabled={making} onClick={() => setConfirm(null)}>Cancel</button>
+                  <button type="button" className="btn primary" disabled={making} onClick={() => void plan(answer.start)}>{making ? "Sending…" : `Send to ${sendTo}`}</button>
+                  {newChat && <small className="muted">Starts a group chat</small>}
                 </div>
               )}
             </div>
@@ -416,7 +409,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
                   <div>
                     {row.times.map((o) => {
                       const on = ballot ? ballot.includes(o.start.getTime()) : o.id === answer.id;
-                      return <button key={o.id} type="button" className="fat-time" aria-pressed={on} aria-label={`${o.day} ${o.time}`} onClick={() => { if (ballot) toggleBallot(o.start); else { setSel(o.id); setConfirm(null); setError(""); } }}>{o.time}</button>;
+                      return <button key={o.id} type="button" className="fat-time" aria-pressed={on} aria-label={`${o.day} ${o.time}`} onClick={() => { if (ballot) toggleBallot(o.start); else { setSel(o.id); setError(""); } }}>{o.time}</button>;
                     })}
                   </div>
                 </div>
@@ -424,18 +417,18 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
             </div>
           )}
 
-          {canVote && !ballot && options.length > 1 && <button type="button" className="link-btn fat-link" onClick={() => { setBallot(options.slice(0, 3).map((o) => o.start.getTime())); setConfirm(null); }}>Let them vote instead</button>}
+          {canVote && !ballot && options.length > 1 && <button type="button" className="link-btn fat-link" onClick={() => { setBallot(options.slice(0, 3).map((o) => o.start.getTime())); }}>Let them vote instead</button>}
           {ballot && (
             <div className="sync-go">
-              <button type="button" className="btn sm primary" disabled={ballot.length < 2 || making} onClick={() => void askToVote()}>{making ? "Sending…" : "Send the vote"}</button>
+              <button type="button" className="btn sm primary" disabled={ballot.length < 2 || making} onClick={() => void askToVote()}>{making ? "Sending…" : `Send vote to ${sendTo}`}</button>
               <button type="button" className="link-btn" disabled={making} onClick={() => setBallot(null)}>Cancel</button>
-              {voteGoes && <span className="muted fat-note">{voteGoes}</span>}
+              {newChat && <span className="muted fat-note">Starts a group chat</span>}
             </div>
           )}
 
           <details className="sync-adv sync-check">
-            <summary>Check a time</summary>
-            <DateTimeField label="Time to check" hideLabel value={checkAt} onChange={(v) => { setCheckAt(v); setConfirm(null); setError(""); }} min={toLocalInput(now)} optional placeholder="Pick a day and time" />
+            <summary>Pick another time</summary>
+            <DateTimeField label="Time to check" hideLabel value={checkAt} onChange={(v) => { setCheckAt(v); setError(""); }} min={toLocalInput(now)} optional placeholder="Pick a day and time" />
             {checkStart && checkEnd && (checkPast
               ? <p className="muted">That time has passed.</p>
               : (
@@ -450,14 +443,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
                     {notSharing.map((n) => <li key={n}><b>{n.split(" ")[0]}</b><span>Not shared</span></li>)}
                   </ul>
                   {canPlan && checkFree && ballot && <div className="sync-go"><button type="button" className="btn sm" aria-pressed={ballot.includes(checkStart.getTime())} onClick={() => toggleBallot(checkStart)}>{ballot.includes(checkStart.getTime()) ? "Remove from vote" : "Add to vote"}</button></div>}
-                  {canPlan && checkFree && !ballot && confirm !== "check" && <div className="sync-go"><button type="button" className="btn sm" onClick={() => setConfirm("check")}>Plan this time</button></div>}
-                  {canPlan && checkFree && !ballot && confirm === "check" && (
-                    <div className="sync-confirm">
-                      <p className="muted">{whatHappens}</p>
-                      <button type="button" className="btn sm primary" disabled={making} onClick={() => void plan(checkStart)}>{making ? "Making it…" : "Confirm"}</button>
-                      <button type="button" className="btn sm" disabled={making} onClick={() => setConfirm(null)}>Cancel</button>
-                    </div>
-                  )}
+                  {canPlan && checkFree && !ballot && <div className="sync-go"><button type="button" className="btn sm primary" disabled={making} onClick={() => void plan(checkStart)}>{making ? "Sending…" : `Send to ${sendTo}`}</button></div>}
                 </div>
               ))}
             {checkStart && checkEnd && !checkPast && (
