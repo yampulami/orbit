@@ -6818,3 +6818,17 @@ input[aria-invalid=true]{border-color:var(--accent)}
 .pw-open{cursor:pointer}
 .pw-open h3 button{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .pw-open:hover h3{text-decoration:underline;text-underline-offset:3px}
+/* Find a time: who, when, send */
+.fat-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.fat-h{margin:0;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.fat-sum{margin:0;font-size:.86rem;color:var(--ink-soft)}
+.fat-sum .link-btn{margin-left:6px}
+.fat-change{display:grid;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.fat-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fat-slot{display:grid;gap:2px;justify-items:center;padding:10px 4px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.fat-slot span{font-size:.78rem;color:var(--ink-soft)}
+.fat-slot b{font-size:.95rem;font-weight:600;white-space:nowrap}
+.fat-slot[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.fat-slot[aria-pressed="true"] span{color:inherit}
+.fat-other{display:grid;gap:10px}
+.fat-answer .fat-act{display:grid;gap:6px;justify-items:stretch;text-align:center}

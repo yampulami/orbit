@@ -1,7 +1,7 @@
 import Avatar from "./Avatar";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { SlidersHorizontal, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import Dropdown from "./Dropdown";
 import MemberPicker from "./MemberPicker";
 import { useFriends } from "../lib/friends";
@@ -27,9 +27,6 @@ const FACES = 5;
 const LENGTHS = [{ m: 30, l: "30 min" }, { m: 60, l: "1 hour" }, { m: 90, l: "1.5 hours" }, { m: 120, l: "2 hours" }, { m: 180, l: "3 hours" }];
 const WINDOWS = [{ d: 1, l: "Today" }, { d: 3, l: "Next 3 days" }, { d: 7, l: "This week" }, { d: 14, l: "Next 2 weeks" }];
 const GRID_FROM = 8 * 60, GRID_TO = 22 * 60;
-/** Where a minute of the day sits on a day bar, as a percentage. */
-const pct = (min: number) => ((Math.min(Math.max(min, GRID_FROM), GRID_TO) - GRID_FROM) / (GRID_TO - GRID_FROM)) * 100;
-
 /** What the plan is for: it sets a sensible length and title, and the hours that suit it. */
 const KINDS = [
   { id: "hangout", label: "Hangout", title: "Hang out", minutes: 90, from: 10 * 60, to: 22 * 60 },
@@ -42,7 +39,6 @@ type KindId = (typeof KINDS)[number]["id"];
 const NOT_BEFORE = [{ m: 8 * 60, l: "From any time" }, { m: 9 * 60, l: "From 9 AM" }, { m: 10 * 60, l: "From 10 AM" }, { m: 11 * 60, l: "From 11 AM" }, { m: 12 * 60, l: "From noon" }, { m: 14 * 60, l: "From 2 PM" }, { m: 17 * 60, l: "From 5 PM" }];
 const NOT_AFTER = [{ m: 22 * 60, l: "Until late" }, { m: 21 * 60, l: "Until 9 PM" }, { m: 20 * 60, l: "Until 8 PM" }, { m: 18 * 60, l: "Until 6 PM" }, { m: 16 * 60, l: "Until 4 PM" }];
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
-const DAYPARTS = [{ id: "morning", label: "Mornings", from: 8 * 60, to: 12 * 60 }, { id: "afternoon", label: "Afternoons", from: 12 * 60, to: 17 * 60 }, { id: "evening", label: "Evenings", from: 17 * 60, to: 22 * 60 }];
 const KIND_WORD: Record<BusyItem["kind"], string> = { class: "class", hangout: "plan", event: "event", meetup: "pod meetup", reminder: "reminder" };
 /** "event, interested" or "plan, not answered": what a thing of yours is, and how sure it is. */
 const kindWord = (i: BusyItem, staff: boolean) => (i.kind === "class" && staff ? "work" : KIND_WORD[i.kind]) + (i.maybe ? (i.kind === "event" ? ", interested" : ", not answered") : "");
@@ -73,7 +69,7 @@ function nextOccurrence(weekday: number, minute: number, now: Date): Date {
 type Option = { id: string; start: Date; day: string; time: string; when: string; available: string[]; missing: string[]; note: string };
 
 /**
- * Find a time, people first: tap the faces and the best time is there, with the others one tap away. The main filters sit in one slim bar, with preferences a button away.
+ * Find a time in three steps: who, when (three suggested times, or your own), send. Everything with a sensible default sits behind "Change".
  * Inside a group (`groupId`) a chosen time becomes a hangout in that group; otherwise it goes into the group that has just those friends, making one and adding them if there is none.
  */
 export default function ScheduleSync({ groupId, people: given, initialPicked, title = "Find a time" }: { groupId?: string; /** Friends already ticked when it opens. */ initialPicked?: string[]; /** A fixed set of people (a group or a household), instead of picking friends. Only those who share with you count. */ people?: { id: string; name: string }[]; title?: string }) {
@@ -87,7 +83,10 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
   const [whereId, setWhereId] = useState("");
   const [picked, setPicked] = useState<string[]>(initialPicked ?? []);
   const [free, setFree] = useState<{ key: string; sharing: Person[] }>({ key: "", sharing: [] });
-  const [prefs, setPrefs] = useState(false);
+  /** The "Change" panel: everything that has a sensible default. */
+  const [change, setChange] = useState(false);
+  /** Choosing your own day and time instead of a suggested one. */
+  const [other, setOther] = useState(false);
   const [duration, setDuration] = useState(60);
   const [days, setDays] = useState(7);
   const [kind, setKind] = useState<KindId>("hangout");
@@ -122,7 +121,7 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
   const shared: Person[] = useMemo(() => chosen.flatMap((f) => free.sharing.filter((p) => p.id === f.id)), [chosen, free.sharing]);
   const notSharing = loaded ? chosen.filter((f) => !shared.some((p) => p.id === f.id)).map((f) => f.name) : [];
   const chosenKey = chosen.map((f) => f.id).join(",");
-  useEffect(() => { setSel(null); setBallot(null); setError(""); }, [chosenKey, duration, days, weekly]);
+  useEffect(() => { setSel(null); setBallot(null); setOther(false); setError(""); }, [chosenKey, duration, days, weekly]);
 
   const spot = places.find((p) => p.id === whereId);
   // Picking where you will meet makes room for the walk from the buildings your classes are in.
@@ -210,9 +209,9 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
         };
       });
   const answer = options.find((o) => o.id === sel) ?? options[0];
-  // The other times, a line per day in calendar order.
-  const byDay = [...options].sort((a, b) => a.start.getTime() - b.start.getTime())
-    .reduce<{ day: string; times: Option[] }[]>((all, o) => { const row = all.find((r) => r.day === o.day); if (row) row.times.push(o); else all.push({ day: o.day, times: [o] }); return all; }, []);
+  const inOrder = (list: Option[]) => [...list].sort((a, b) => a.start.getTime() - b.start.getTime());
+  // The three best, in calendar order. Voting shows them all, so there is something to choose between.
+  const slots = inOrder(options.slice(0, 3));
 
   const canPlan = !!groupId || (!given && chosen.length > 0);
   const canVote = canPlan && voting && !weekly;
@@ -286,12 +285,11 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
   const lengthWord = LENGTHS.find((l) => l.m === duration)?.l ?? `${duration} min`;
   const reset = () => { pickKind(kind); setSkipDays([]); setAttend("all"); setRequired([]); setBuffer(false); setWhereId(""); setMaybes(true); setWeekly(false); };
   const usualHours = notBefore === Math.max(kindOf.from, 8 * 60) && notAfter === kindOf.to;
-  const daypart = usualHours ? "any" : DAYPARTS.find((d) => d.from === notBefore && d.to === notAfter)?.id ?? "custom";
-  const pickDaypart = (id: string) => {
-    const d = DAYPARTS.find((x) => x.id === id);
-    setNotBefore(d ? d.from : Math.max(kindOf.from, 8 * 60)); setNotAfter(d ? d.to : kindOf.to);
-  };
-  const prefCount = [daypart === "custom", skipDays.length > 0, !!whereId, attend !== "all", must.length > 0, buffer, weekly, !maybes].filter(Boolean).length;
+  const changed = [!usualHours, skipDays.length > 0, !!whereId, attend !== "all", must.length > 0, buffer, weekly, !maybes].some(Boolean);
+  /** What is being looked for, in one line next to "Change". */
+  const summary = [kindOf.label, lengthWord, weekly ? "every week" : WINDOWS.find((w) => w.d === days)?.l.toLowerCase(), spot?.name].filter(Boolean).join(" · ");
+  /** What the one Send button sends: the suggested time, or your own once you are free then. */
+  const sending = other ? (checkStart && !checkPast && checkFree ? checkStart : null) : answer?.start ?? null;
   const ready = !!given || chosen.length > 0;
 
   return (
@@ -311,17 +309,24 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
           />
         )}
 
-      <div className="fat-bar" role="group" aria-label="Filters">
-        <Dropdown className="fit" label="What you are planning" value={kind} onChange={pickKind} options={KINDS.map((k) => ({ value: k.id, label: k.label }))} />
-        <Dropdown className="fit" label="How long" value={duration} onChange={setDuration} options={LENGTHS.map((l) => ({ value: l.m, label: l.l }))} />
-        {!weekly && <Dropdown className="fit" label="How soon" value={days} onChange={setDays} options={WINDOWS.map((w) => ({ value: w.d, label: w.l }))} />}
-        <Dropdown className="fit" label="Time of day" value={daypart} onChange={pickDaypart} options={[{ value: "any", label: "Any time" }, ...DAYPARTS.map((d) => ({ value: d.id, label: d.label })), ...(daypart === "custom" ? [{ value: "custom", label: "My hours" }] : [])]} />
-        <button type="button" className="fat-more" aria-expanded={prefs} onClick={() => setPrefs((v) => !v)}>
-          <SlidersHorizontal size={15} aria-hidden="true" /> Preferences{prefCount > 0 && <i>{prefCount}</i>}
-        </button>
-      </div>
+      {!ready && everyone.length > 0 && <p className="muted fat-hint">Tap a friend to see when you’re both free.</p>}
 
-      {prefs && (
+      {ready && !loaded && <p className="muted fat-hint" role="status">Checking when they’re free…</p>}
+
+      {ready && loaded && (
+        <section className="fat-answer" aria-live="polite">
+          <div className="fat-head">
+            <h3 className="fat-h">{ballot ? "Which times?" : "When?"}</h3>
+            <p className="fat-sum">{summary} <button type="button" className="link-btn" aria-expanded={change} onClick={() => setChange((v) => !v)}>{change ? "Done" : "Change"}</button></p>
+          </div>
+
+          {change && (
+            <div className="fat-change">
+              <div className="fat-bar" role="group" aria-label="What you are looking for">
+                <Dropdown className="fit" label="What you are planning" value={kind} onChange={pickKind} options={KINDS.map((k) => ({ value: k.id, label: k.label }))} />
+                <Dropdown className="fit" label="How long" value={duration} onChange={setDuration} options={LENGTHS.map((l) => ({ value: l.m, label: l.l }))} />
+                {!weekly && <Dropdown className="fit" label="How soon" value={days} onChange={setDays} options={WINDOWS.map((w) => ({ value: w.d, label: w.l }))} />}
+              </div>
         <dl className="fat-prefs">
           <dt>Days</dt>
           <dd className="fat-days">{WEEK.map((d) => <button key={d} type="button" aria-pressed={!skipDays.includes(d)} aria-label={DAY_NAMES[d]} onClick={() => toggleDay(d)}>{DAY_NAMES[d].slice(0, 2)}</button>)}</dd>
@@ -349,22 +354,16 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
             <button type="button" className="fat-opt" aria-pressed={weekly} onClick={() => setWeekly((v) => !v)}>Every week</button>
             <button type="button" className="fat-opt" aria-pressed={buffer} title="Leave 15 minutes around your other things" onClick={() => setBuffer((v) => !v)}>15 min gaps</button>
             <button type="button" className="fat-opt" aria-pressed={maybes} title="Count invites you have not answered and events you are interested in as busy" onClick={() => setMaybes((v) => !v)}>Maybes are busy</button>
-            {(prefCount > 0 || !usualHours) && <button type="button" className="link-btn fat-reset" onClick={reset}>Reset</button>}
+            {changed && <button type="button" className="link-btn fat-reset" onClick={reset}>Reset</button>}
           </dd>
         </dl>
-      )}
+              {canVote && !ballot && options.length > 1 && <button type="button" className="link-btn fat-link" onClick={() => { setBallot(options.slice(0, 3).map((o) => o.start.getTime())); setOther(false); setChange(false); }}>Let them vote on a time instead</button>}
+            </div>
+          )}
 
-      {error && <p className="error" role="alert">{error}</p>}
+          {notSharing.length > 0 && <p className="muted sync-note">{unknown}</p>}
 
-      {!ready && everyone.length > 0 && <p className="muted fat-hint">Tap a friend to see when you’re both free.</p>}
-
-      {ready && !loaded && <p className="muted fat-hint" role="status">Checking when they’re free…</p>}
-
-      {ready && loaded && (
-        <section className="fat-answer" aria-live="polite">
-          {notSharing.length > 0 && (!answer || ballot) && <p className="muted sync-note">{unknown}</p>}
-
-          {!answer && (weekly
+          {!answer && !other && (weekly
             ? <p className="muted">No time repeats every week for everyone. Try a shorter length.</p>
             : (
               <div className="sync-none">
@@ -379,98 +378,66 @@ export default function ScheduleSync({ groupId, people: given, initialPicked, ti
               </div>
             ))}
 
-          {answer && !ballot && (
-            <div className="fat-pick">
-              <div className="fat-pick-when">
-                <p className="fat-who">
-                  <span className="fat-heads" aria-hidden="true">{chosen.filter((f) => answer.available.includes(f.id)).map((f) => <Avatar key={f.id} name={f.name} id={f.id} size={22} />)}</span>
-                  {listOf(answer.available.map(nameOf))}{answer.missing.length > 0 && <> · {listOf(answer.missing.map(nameOf))} can’t</>}
-                </p>
-                <p className="fat-when">{answer.when}</p>
-                {answer.note && <p className="muted fat-note">{answer.note}</p>}
-                {notSharing.length > 0 && <p className="muted fat-note">{unknown}</p>}
-              </div>
-              {canPlan && (
-                <div className="fat-act">
-                  <button type="button" className="btn primary" disabled={making} onClick={() => void plan(answer.start)}>{making ? "Sending…" : `Send to ${sendTo}`}</button>
-                  {newChat && <small className="muted">Starts a group chat</small>}
-                </div>
-              )}
+          {ballot && <p className="fat-note"><b>Tap two or three times</b> for them to vote on. {ballot.length} picked.</p>}
+
+          <div className="fat-slots" role="group" aria-label={ballot ? "Times to vote on" : "Times that work"}>
+            {(ballot ? inOrder(options) : slots).map((o) => {
+              const on = ballot ? ballot.includes(o.start.getTime()) : !other && o.id === answer?.id;
+              return (
+                <button key={o.id} type="button" className="fat-slot" aria-pressed={on} onClick={() => { if (ballot) toggleBallot(o.start); else { setSel(o.id); setOther(false); setError(""); } }}>
+                  <span>{o.day}</span><b>{o.time}</b>
+                </button>
+              );
+            })}
+            <button type="button" className="fat-slot" aria-pressed={other} aria-expanded={other} onClick={() => { setOther((v) => !v); setError(""); }}><span>Other</span><b>time</b></button>
+          </div>
+
+          {!ballot && !other && answer && (
+            <div className="fat-pick-when">
+              <p className="fat-who">
+                <span className="fat-heads" aria-hidden="true">{chosen.filter((f) => answer.available.includes(f.id)).map((f) => <Avatar key={f.id} name={f.name} id={f.id} size={22} />)}</span>
+                {listOf(answer.available.map(nameOf))}{answer.missing.length > 0 && <> · {listOf(answer.missing.map(nameOf))} can’t</>}
+              </p>
+              {answer.note && <p className="muted fat-note">{answer.note}</p>}
             </div>
           )}
 
-          {answer && ballot && <p className="fat-note"><b>Tap two or three times</b> for them to vote on. {ballot.length} picked.</p>}
-
-          {(options.length > 1 || !!ballot) && (
-            <div className="fat-times" role="group" aria-label={ballot ? "Times to vote on" : "All the times"}>
-              {byDay.map((row) => (
-                <div key={row.day} className="fat-row">
-                  <span>{row.day}</span>
-                  <div>
-                    {row.times.map((o) => {
-                      const on = ballot ? ballot.includes(o.start.getTime()) : o.id === answer.id;
-                      return <button key={o.id} type="button" className="fat-time" aria-pressed={on} aria-label={`${o.day} ${o.time}`} onClick={() => { if (ballot) toggleBallot(o.start); else { setSel(o.id); setError(""); } }}>{o.time}</button>;
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {canVote && !ballot && options.length > 1 && <button type="button" className="link-btn fat-link" onClick={() => { setBallot(options.slice(0, 3).map((o) => o.start.getTime())); }}>Let them vote instead</button>}
-          {ballot && (
-            <div className="sync-go">
-              <button type="button" className="btn sm primary" disabled={ballot.length < 2 || making} onClick={() => void askToVote()}>{making ? "Sending…" : `Send vote to ${sendTo}`}</button>
-              <button type="button" className="link-btn" disabled={making} onClick={() => setBallot(null)}>Cancel</button>
-              {newChat && <span className="muted fat-note">Starts a group chat</span>}
-            </div>
-          )}
-
-          <details className="sync-adv sync-check">
-            <summary>Pick another time</summary>
-            <DateTimeField label="Time to check" hideLabel value={checkAt} onChange={(v) => { setCheckAt(v); setError(""); }} min={toLocalInput(now)} optional placeholder="Pick a day and time" />
-            {checkStart && checkEnd && (checkPast
-              ? <p className="muted">That time has passed.</p>
-              : (
-                <div className="sc-out" role="status">
-                  <p><b>{dayLabel(checkStart)} · {clock(checkStart)}–{clock(checkEnd)}</b></p>
-                  <ul>
-                    <li data-busy={checkMine.length ? "" : undefined}>
-                      <b>You</b>
-                      <span>{checkMine.length ? checkMine.map((i) => `${i.label}, ${clockOf(i.start)}–${clockOf(i.end)} (${kindWord(i, staff)})`).join("; ") : "Free"}</span>
-                    </li>
-                    {shared.map((p) => <li key={p.id} data-busy={busyThen(p) ? "" : undefined}><b>{p.name.split(" ")[0]}</b><span>{busyThen(p) ? "Busy" : "Free"}</span></li>)}
-                    {notSharing.map((n) => <li key={n}><b>{n.split(" ")[0]}</b><span>Not shared</span></li>)}
-                  </ul>
-                  {canPlan && checkFree && ballot && <div className="sync-go"><button type="button" className="btn sm" aria-pressed={ballot.includes(checkStart.getTime())} onClick={() => toggleBallot(checkStart)}>{ballot.includes(checkStart.getTime()) ? "Remove from vote" : "Add to vote"}</button></div>}
-                  {canPlan && checkFree && !ballot && <div className="sync-go"><button type="button" className="btn sm primary" disabled={making} onClick={() => void plan(checkStart)}>{making ? "Sending…" : `Send to ${sendTo}`}</button></div>}
-                </div>
-              ))}
-            {checkStart && checkEnd && !checkPast && (
-              <div className="sync-grid" aria-label={`The whole of ${dayLabel(checkStart)}`}>
-                <div className="sg-axis" aria-hidden="true">{[8, 10, 12, 14, 16, 18, 20, 22].map((h) => <span key={h} style={{ left: `${pct(h * 60)}%` }}>{h === 12 ? "12" : h > 12 ? h - 12 : h}{h >= 12 ? "p" : "a"}</span>)}</div>
-                {people.map((p) => (
-                  <div key={p.id} className="sg-row">
-                    <span className="sg-name">{p.id === "me" ? "You" : p.name.split(" ")[0]}</span>
-                    <div className="sg-track" role="img" aria-label={`${p.id === "me" ? "Your" : p.name.split(" ")[0] + "'s"} busy and free hours`}>
-                      {busySpans(p, checkStart).map(([s, e], i) => (Math.min(e, GRID_TO) > Math.max(s, GRID_FROM) ? <i key={i} className="sg-busy" style={{ left: `${pct(s)}%`, width: `${pct(e) - pct(s)}%` }} /> : null))}
-                      <i className="sg-pick" data-best="" style={{ left: `${pct(checkMin)}%`, width: `${pct(checkMin + duration) - pct(checkMin)}%` }} />
-                    </div>
+          {other && (
+            <div className="fat-other">
+              <DateTimeField label="Your day and time" hideLabel value={checkAt} onChange={(v) => { setCheckAt(v); setError(""); }} min={toLocalInput(now)} optional placeholder="Pick a day and time" />
+              {checkStart && checkEnd && (checkPast
+                ? <p className="muted">That time has passed.</p>
+                : (
+                  <div className="sc-out" role="status">
+                    <ul>
+                      <li data-busy={checkMine.length ? "" : undefined}>
+                        <b>You</b>
+                        <span>{checkMine.length ? checkMine.map((i) => `${i.label}, ${clockOf(i.start)}–${clockOf(i.end)} (${kindWord(i, staff)})`).join("; ") : "Free"}</span>
+                      </li>
+                      {shared.map((p) => <li key={p.id} data-busy={busyThen(p) ? "" : undefined}><b>{p.name.split(" ")[0]}</b><span>{busyThen(p) ? "Busy" : "Free"}</span></li>)}
+                      {notSharing.map((n) => <li key={n}><b>{n.split(" ")[0]}</b><span>Not shared</span></li>)}
+                    </ul>
+                    {ballot && checkFree && <button type="button" className="btn sm" aria-pressed={ballot.includes(checkStart.getTime())} onClick={() => toggleBallot(checkStart)}>{ballot.includes(checkStart.getTime()) ? "Remove from vote" : "Add to vote"}</button>}
                   </div>
                 ))}
-                <p className="sg-key"><i className="sg-busy" /> busy <i className="sg-pick" /> the time you picked</p>
-                {busyOn(input, checkStart).length === 0
-                  ? <p className="muted sg-none">Nothing of yours on this day.</p>
-                  : (
-                    <ul className="sg-mine" aria-label="Your day">
-                      {busyOn(input, checkStart).map((i, n) => (
-                        <li key={n} data-maybe={i.maybe ? "" : undefined}><span>{clockOf(i.start)}–{clockOf(i.end)}</span><b>{i.label}</b><small>{kindWord(i, staff)}</small></li>
-                      ))}
-                    </ul>
-                  )}
-              </div>
-            )}
-          </details>
+            </div>
+          )}
+
+          {error && <p className="error" role="alert">{error}</p>}
+
+          {canPlan && !ballot && (answer || other) && (
+            <div className="fat-act">
+              <button type="button" className="btn primary" disabled={!sending || making} onClick={() => { if (sending) void plan(sending); }}>{making ? "Sending…" : `Send to ${sendTo}`}</button>
+              {newChat && <small className="muted">Starts a group chat</small>}
+            </div>
+          )}
+          {ballot && (
+            <div className="fat-act">
+              <button type="button" className="btn primary" disabled={ballot.length < 2 || making} onClick={() => void askToVote()}>{making ? "Sending…" : `Send vote to ${sendTo}`}</button>
+              <button type="button" className="link-btn" disabled={making} onClick={() => setBallot(null)}>Cancel</button>
+              {newChat && <small className="muted">Starts a group chat</small>}
+            </div>
+          )}
         </section>
       )}
     </div>
