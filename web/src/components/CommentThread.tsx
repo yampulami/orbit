@@ -89,9 +89,14 @@ export default function CommentThread({ postId, comments, onComment, onReply }: 
     <form className="ct-compose" onSubmit={submit}>
       <Avatar name={(myId && loadProfile(myId)?.name) || "You"} id={myId} size={40} className="ct-av" />
       <div className="ct-box">
-        <textarea ref={commentInput} rows={2} aria-label={focus ? `Reply to ${focus.author_name}` : "Write a reply"} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void submit(e as unknown as FormEvent); } else if (e.key === "Escape") { e.currentTarget.blur(); } }} placeholder={focus ? `Reply to ${focus.author_name}…` : "Write a reply"} />
-        <EmojiButton value={text} onChange={setText} inputRef={commentInput} max={500} />
-        <AttachButton a={att} />
+        <div className="ct-field">
+          <textarea ref={commentInput} rows={2} aria-label={focus ? `Reply to ${focus.author_name}` : "Write a reply"} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void submit(e as unknown as FormEvent); } else if (e.key === "Escape") { e.currentTarget.blur(); } }} placeholder={focus ? `Reply to ${focus.author_name}…` : "Write a reply"} />
+          {/* Tapping a button keeps the cursor in the box, so the box does not shrink from under your finger. The emoji picker is drawn elsewhere and is left alone. */}
+          <div className="ct-tools" onMouseDown={(e) => { if (e.currentTarget.contains(e.target as Node)) e.preventDefault(); }}>
+            <EmojiButton value={text} onChange={setText} inputRef={commentInput} max={500} />
+            <AttachButton a={att} />
+          </div>
+        </div>
         <AttachPreview a={att} />
       </div>
       <button className="ct-post" data-ready={(text.trim() || att.has) && !sending ? "" : undefined} disabled={(!text.trim() && !att.has) || sending}>{sending ? "Posting…" : "Reply"}</button>
