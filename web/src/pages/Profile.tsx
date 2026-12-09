@@ -302,7 +302,7 @@ export default function Profile() {
             <span className="streak-flame" aria-hidden="true"><Flame size={28} strokeWidth={1.75} /></span>
             <div>
               <strong>{weeks === 0 ? "No active weeks yet" : `${weeks} active week${weeks === 1 ? "" : "s"} in a row`}</strong>
-              <p>A week counts when you post, reply, plan a hangout, say Yes, or check in.</p>
+              <p>A week counts when you post, reply, make a plan, say Yes, or check in.</p>
             </div>
           </div>
           {earned.length === 0 ? (

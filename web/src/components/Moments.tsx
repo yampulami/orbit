@@ -67,7 +67,7 @@ export function MomentCard({ m, row = false }: { m: Moment; /** A compact line i
       <label>What<input value={title} maxLength={80} onChange={(e) => { setTitle(e.target.value); setError(""); }} /></label>
       <label>Where<input value={place} maxLength={80} placeholder="Pick a spot" onChange={(e) => setPlace(e.target.value)} /></label>
       {error && <p className="error" role="alert">{error}</p>}
-      <p className="muted">Nothing is sent until you press Send. It becomes a hangout in {m.circleName}, and everyone answers yes or no.</p>
+      <p className="muted">Nothing is sent until you press Send. It becomes a plan in {m.circleName}, and everyone answers yes or no.</p>
       <div className="moment-btns"><button className="btn primary sm">Send to {m.circleName}</button><button type="button" className="btn sm" onClick={() => { setDrafting(false); setError(""); }}>Cancel</button></div>
     </form>
   );

@@ -5,6 +5,7 @@ import { slide } from "../lib/motion";
 import { progress, useProgress } from "../lib/progress";
 import PinButton from "./PinButton";
 import Avatar from "./Avatar";
+import PlanPlace from "./PlanPlace";
 import { useAuth } from "../lib/auth";
 import { usePins } from "../lib/pins";
 import { hangActions, YOU, type Hangout } from "../lib/hangouts";
@@ -34,7 +35,7 @@ export default function HangoutCard({ h, group, tone = 0, plain = false }: { h: 
       {!plain && !past && <div className="hang-pin"><PinButton kind="hangout" id={h.id} title={h.title} /></div>}
       <div className="hang-top"><span className="chip">{h.visibility === "campus" ? (group ? `${group} · open to campus` : "Open to campus") : group}</span><span className="hang-when">{fmtWhen(h.when)}</span></div>
       <h3>{h.title}</h3>
-      <p className="hang-place"><MapPin size={16} strokeWidth={1.75} aria-hidden="true" />{h.place}</p>
+      <p className="hang-place"><MapPin size={16} strokeWidth={1.75} aria-hidden="true" /><PlanPlace h={h} /></p>
       <div className="hang-meta">
         <p className="hang-by">Planned by {h.by === YOU ? "you" : h.by}</p>
         {h.by === YOU && !past && <button type="button" className="hang-x" aria-label={`Cancel ${h.title}`} onClick={cancel}><X size={14} strokeWidth={2.2} aria-hidden="true" />Cancel</button>}

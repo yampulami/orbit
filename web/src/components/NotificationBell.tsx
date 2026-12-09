@@ -62,7 +62,7 @@ export default function NotificationBell() {
   if (nudges.hangouts) {
     const waiting = hangouts.filter((h) => isVisible(h, groups) && !h.rsvps[YOU] && new Date(h.when).getTime() > now.getTime()).sort((a, b) => a.when.localeCompare(b.when));
     for (const h of waiting.slice(0, 4)) rows.push({ id: `h-${h.id}`, icon: Users, title: h.title, sub: `Needs your answer · ${new Date(h.when).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`, go: h.groupId && groups.some((g) => g.id === h.groupId) ? go("/app/chats?tab=groups", { group: h.groupId }) : go("/app/plans", { day: new Date(h.when).toDateString() }) });
-    if (waiting.length > 4) rows.push({ id: "h-more", icon: Users, title: `${waiting.length - 4} more hangouts`, sub: "Waiting for your answer", go: go("/app/feed") });
+    if (waiting.length > 4) rows.push({ id: "h-more", icon: Users, title: `${waiting.length - 4} more plans`, sub: "Waiting for your answer", go: go("/app/feed") });
   }
   if (nudges.reminders) {
     const due = reminders.filter((r) => !r.done && dueAt(r).getTime() <= now.getTime()).sort((a, b) => dueAt(a).getTime() - dueAt(b).getTime());

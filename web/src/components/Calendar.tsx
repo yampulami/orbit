@@ -104,7 +104,7 @@ export default function Calendar({ posts, day, onDay, compact = false, details =
           const key = d.toDateString();
           const mark = byDay.has(key) ? dayMark(byDay.get(key)!) : undefined;
           const cls = ["cal-day", d.getMonth() !== view.getMonth() ? "out" : "", withPosts.has(key) ? "has" : "", withReminders.has(key) ? "rem" : "", key === today.toDateString() ? "today" : "", mark ? `hm-${mark}` : "", key === day ? "sel" : ""].join(" ");
-          const label = d.toLocaleDateString(undefined, { dateStyle: "full" }) + (mark ? `, hangout: ${MARK_TEXT[mark]}` : "") + (withReminders.has(key) ? ", has a reminder" : "");
+          const label = d.toLocaleDateString(undefined, { dateStyle: "full" }) + (mark ? `, plan: ${MARK_TEXT[mark]}` : "") + (withReminders.has(key) ? ", has a reminder" : "");
           return <button key={key} type="button" data-key={key} tabIndex={key === stop ? 0 : -1} className={cls} aria-pressed={key === day} aria-label={label} title={mark ? MARK_TEXT[mark] : withReminders.has(key) ? "Has a reminder" : undefined} onClick={() => onDay(key === day ? null : key)}>{d.getDate()}</button>;
         })}
       </div>

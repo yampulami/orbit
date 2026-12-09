@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useHang, type Hangout } from "../lib/hangouts";
 import { useTimePolls } from "../lib/timePolls";
@@ -6,19 +7,17 @@ import { pendingPlans, type Pending } from "../lib/pending";
 import { clock, dayWord } from "../lib/dayWords";
 import { PlanRow, useClashWith } from "./PlansWaiting";
 
-const FEW = 2;
 const names = (list: string[]) => (list.length > 3 ? `${list.length} people` : list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}` : list[0]);
 
-/** Every plan that is not settled yet, at the top of Plans: the ones waiting on you, then the ones you made that are waiting on others. */
+/** Every plan that is not settled yet, in one line at the top of Plans that opens: the ones waiting on you first. */
 export default function PlansPending() {
   const { groups, hangouts } = useHang();
   const { polls } = useTimePolls();
   const clashWith = useClashWith();
   const nav = useNavigate();
-  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(false);
   const { yours, others } = pendingPlans(hangouts, groups, polls, Date.now());
-  const total = yours.length + others.length;
-  if (!total) return null;
+  if (!yours.length && !others.length) return null;
   const groupName = (id?: string) => groups.find((g) => g.id === id)?.name ?? "";
   const chat = (id?: string) => nav("/app/chats?tab=groups", { state: { group: id } });
 
@@ -38,18 +37,15 @@ export default function PlansPending() {
       </li>
     );
   };
-  const section = (title: string, list: Pending[]) => list.length > 0 && (
-    <>
-      <h2 className="pw-h">{title}</h2>
-      <ul className="pw-list">{(all ? list : list.slice(0, FEW)).map(row)}</ul>
-    </>
-  );
+  // One quiet line, so the calendar stays at the top; the rows say for themselves what is needed.
+  const line = [yours.length ? `${yours.length} ${yours.length === 1 ? "needs" : "need"} your answer` : "", others.length ? `${others.length} waiting on others` : ""].filter(Boolean).join(" · ");
 
   return (
     <section className="pw pp" aria-label="Pending plans">
-      {section("Needs your answer", yours)}
-      {section("Waiting on others", others)}
-      {(yours.length > FEW || others.length > FEW) && <button type="button" className="pw-cancel" aria-expanded={all} onClick={() => setAll((v) => !v)}>{all ? "Show fewer" : `Show all ${total}`}</button>}
+      <button type="button" className="pp-line" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        {yours.length > 0 && <i aria-hidden="true" />}{line}<ChevronDown size={16} aria-hidden="true" />
+      </button>
+      {open && <ul className="pw-list">{[...yours, ...others].map(row)}</ul>}
     </section>
   );
 }

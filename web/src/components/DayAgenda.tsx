@@ -1,8 +1,9 @@
 import { SweepLi, SweepUl } from "./Sweep";
 import StackedList from "./StackedList";
 import { Link, useNavigate } from "react-router-dom";
-import { GraduationCap, MapPin, Users } from "lucide-react";
+import { GraduationCap, MapPin } from "lucide-react";
 import PinButton from "./PinButton";
+import PlanPlace from "./PlanPlace";
 import RemindersPanel from "./RemindersPanel";
 import { hangActions, isVisible, useHang, YOU } from "../lib/hangouts";
 import { classesOn, clockLabel, useClasses } from "../lib/classes";
@@ -39,7 +40,7 @@ export default function DayAgenda({ day }: { day: string }) {
       <header>
         <h2>{d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</h2>
         <p>{isToday ? "Today" : daysAway === 1 ? "Tomorrow" : daysAway === -1 ? "Yesterday" : daysAway < 0 ? "Past" : d.toLocaleDateString(undefined, { weekday: "long" })}
-          {list.length > 0 && ` · ${list.length} hangout${list.length === 1 ? "" : "s"}`}
+          {list.length > 0 && ` · ${list.length} plan${list.length === 1 ? "" : "s"}`}
           {asking > 0 && daysAway >= 0 && ` · ${asking} need${asking === 1 ? "s" : ""} your answer`}</p>
       </header>
       {rows.length > 0 && (
@@ -62,9 +63,9 @@ export default function DayAgenda({ day }: { day: string }) {
       )}
       <div className="agenda-grid">
         <div className="agenda-hangs">
-          <h3><Users size={15} aria-hidden="true" />Plans <span className="agenda-sub">from your groups</span></h3>
+          <h3 className="sr">Plans</h3>
           {list.length === 0 ? (
-            <p className="rem-empty">No hangouts yet. <Link to="/app/groups">Plan a hangout</Link></p>
+            <p className="rem-empty">No plans yet. <Link to="/app/plans?tab=free">Make a plan</Link></p>
           ) : (
             <SweepUl>
               {list.map((h) => {
@@ -75,7 +76,7 @@ export default function DayAgenda({ day }: { day: string }) {
                   <SweepLi key={h.id} className={"a-" + (mine ?? "pending") + (chat ? " row-open" : "")}>
                     <div className="agenda-info">
                       <strong>{chat ? <button type="button" className="row-go" aria-label={`${h.title}, open the chat`} onClick={chat}>{h.title}</button> : h.title}</strong>
-                      <span>{clock(h.when)} · <MapPin size={12} aria-hidden="true" />{h.place}</span>
+                      <span>{clock(h.when)} · <MapPin size={12} aria-hidden="true" /><PlanPlace h={h} /></span>
                     </div>
                     <PinButton kind="hangout" id={h.id} title={h.title} />
                     <div className="cal-hbtns" role="group" aria-label={`Are you going to ${h.title}?`}>
