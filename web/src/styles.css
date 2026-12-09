@@ -6855,3 +6855,20 @@ input[aria-invalid=true]{border-color:var(--accent)}
 @media (max-width:560px){.ag-row.x-event{flex-wrap:wrap}.ag-row.x-event>b+span{flex:1 1 150px;min-width:0}.ag-row.x-event .ebadge{margin-left:auto}}
 .plan-place .dd,.plan-place .dd-btn{width:auto;max-width:none}
 .plan-place .dd-btn>span{overflow:visible;text-overflow:clip;white-space:nowrap}
+/* The page that slides in after a swipe must not make the screen scroll sideways for a moment. */
+@media (max-width:700px){.shell>.content{overflow-x:clip}}
+/* Typing on a phone: keep the field above the keyboard (see lib/keyboard.ts). */
+@media (max-width:700px){
+  body[data-typing] .crestbar,body[data-typing] .tabbar,body[data-typing] .fab,body[data-typing] .asst-fab{display:none}
+  body[data-typing] .main{padding-bottom:calc(var(--kb,0px) + 24px)}
+  body[data-typing] .modal-back{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100dvh)}
+  body[data-typing] .modal-back>*{max-height:100%;overflow-y:auto}
+  /* a chat fills exactly the part of the screen you can see: name, messages, then the box you are typing in */
+  body[data-typing=chat] .convo:has(.comment-form),body[data-typing=chat] .cc-pane:has(.cc-compose){position:fixed;left:0;right:0;top:var(--vvt,0px);z-index:100;height:var(--vvh,100dvh);min-height:0;display:flex;flex-direction:column;gap:8px;margin:0;padding:8px 12px;border:0;border-radius:0;background:var(--bg)}
+  /* a leftover transform on anything around the chat would stop it being pinned to the screen */
+  body[data-typing=chat] .main,body[data-typing=chat] .main :has(.comment-form,.cc-compose){transform:none!important;filter:none!important;animation:none!important}
+  body[data-typing=chat] .convo>*,body[data-typing=chat] .cc-pane>*{flex:none}
+  body[data-typing=chat] .convo>.bubbles,body[data-typing=chat] .cc-pane>.cc-msgs{flex:1 1 0;height:auto;min-height:0;max-height:none}
+  body[data-typing=chat] .convo>.convo-head~:has(~.bubbles){display:none}
+  body[data-typing=chat] .convo .comment-form{position:static;padding:0;margin:0}
+}

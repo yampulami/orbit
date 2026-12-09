@@ -34,6 +34,8 @@ import OfflineBanner from "./OfflineBanner";
 import Shortcuts from "./Shortcuts";
 import PullToRefresh from "./PullToRefresh";
 import { useIsPhone } from "../lib/phone";
+import { useSwipeTabs } from "../lib/swipeTabs";
+import { useKeyboard } from "../lib/keyboard";
 import { GO } from "../lib/shortcuts";
 import { useIsStaff } from "../lib/accountKind";
 
@@ -146,6 +148,7 @@ export default function Shell() {
 
   // Phone: the top bar tucks away when you scroll down and comes back when you scroll up, like a phone app.
   const phone = useIsPhone();
+  useKeyboard(phone);
   const [hideTop, setHideTop] = useState(false);
   useEffect(() => {
     if (!phone) { setHideTop(false); return; }
@@ -160,6 +163,10 @@ export default function Shell() {
   }, [phone]);
   useEffect(() => { setHideTop(false); }, [loc.pathname]);
   const pageTitle = pageName(loc.pathname) ?? "Orbit";
+  // Phone: swipe left or right for the next place on the bottom bar. The new page slides in from the side you swiped towards.
+  const swiped = useRef<{ to: string; step: 1 | -1 } | null>(null);
+  useSwipeTabs(phone, base.map((t) => t.to), loc.pathname, (to, step) => { swiped.current = { to, step }; nav(to); });
+  const slideFrom = swiped.current?.to === loc.pathname ? swiped.current.step * 28 : 0;
   // The phone's bottom bar (tablets keep the flat one below): the four places, then More, which is also lit on the pages that live inside it.
   const solid = [HomeSolid, MessagesSolid, PlansSolid, CampusSolid];
   const tabs: CrestItem[] = base.map((t, n) => {
@@ -245,7 +252,7 @@ export default function Shell() {
           <GlobalSearch />
           <NotificationBell />
         </div>
-        <motion.main key={loc.pathname} id="main" tabIndex={-1} ref={main} className="main" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={enter}>
+        <motion.main key={loc.pathname} id="main" tabIndex={-1} ref={main} className="main" initial={slideFrom ? { opacity: 0, x: slideFrom } : { opacity: 0, y: 6 }} animate={{ opacity: 1, x: 0, y: 0 }} transition={enter}>
           {/* A page that is still downloading shows its outline instead of an empty screen. */}
           <Suspense fallback={<div className="page" aria-busy="true" aria-label="Loading"><div className="skeleton sk-line" /><div className="skeleton sk-card" /><div className="skeleton sk-card" /></div>}>
             <Outlet />
