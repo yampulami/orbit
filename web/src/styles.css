@@ -6918,3 +6918,9 @@ input[aria-invalid=true]{border-color:var(--accent)}
 .share-opt{gap:5px;font-size:.72rem;font-weight:500;color:var(--ink-soft)}
 .share-ic{width:40px;height:40px;background:var(--panel);color:var(--ink);font-size:.9rem;border:1px solid var(--line)}
 .share-ic svg{width:18px;height:18px}
+.settings-grid .track,.settings-grid .notif-card{padding:8px 0;margin:0}
+.settings-grid .account-main{gap:4px}
+.settings-grid .account-card{gap:12px}
+.settings-grid .account-card .btn{align-self:start}
+.settings-grid .track h2{margin-bottom:0}
+.settings-grid .notif-row{padding:5px 0}

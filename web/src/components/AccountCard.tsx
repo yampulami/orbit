@@ -36,7 +36,7 @@ export function AccountCard({ email, username }: { email: string; username: stri
           <div><dt>Email</dt><dd>{email}</dd></div>
           {username && <div><dt>Username</dt><dd>@{username}</dd></div>}
         </dl>
-        <p className="muted">Only you can see this. {username ? "Sign in with either one and your password." : "Sign in with your email and password."}</p>
+        <p className="muted">Private to you. {username ? "Either one signs you in." : "Sign in with your email."}</p>
 
         {open && (
           <form className="account-form" onSubmit={submit}>
