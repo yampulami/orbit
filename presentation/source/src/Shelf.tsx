@@ -60,7 +60,7 @@ export function Sprints() {
   useEffect(() => {
     const resize = () => setK(fit());
     window.addEventListener("resize", resize);
-    const t = setTimeout(() => setOpen((v) => v ?? "Week 8"), 900);
+    const t = setTimeout(() => setOpen((v) => v ?? "Week 1"), 900);
     return () => {
       window.removeEventListener("resize", resize);
       clearTimeout(t);
