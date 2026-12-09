@@ -21,10 +21,10 @@ export function PlanRow({ h, group, clash }: { h: Hangout; group: string; clash:
     undo.show(a === "yes" ? `You’re in for “${h.title}”` : `You said you can’t make “${h.title}”`, { onUndo: () => hangActions.setRsvp(h.id, null), commit: () => {} });
   };
   return (
-    <li className="pw-row">
+    <li className={"pw-row" + (open ? " row-open" : "")}>
       <div className="pw-when"><b>{dayWord(d)}</b><span>{clock(d)}</span></div>
-      <div className={"pw-what" + (open ? " pw-open" : "")} onClick={open}>
-        <h3>{open ? <button type="button">{h.title}</button> : h.title}</h3>
+      <div className="pw-what">
+        <h3>{open ? <button type="button" className="row-go" onClick={open}>{h.title}</button> : h.title}</h3>
         <p>{[h.by === YOU ? "You planned this" : `${h.by} planned this`, h.place, group, yes > 0 ? `${yes} going` : ""].filter(Boolean).join(" · ")}</p>
         {clash && <p className="pw-clash">Overlaps {clash}</p>}
       </div>

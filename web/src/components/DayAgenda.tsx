@@ -1,6 +1,6 @@
 import { SweepLi, SweepUl } from "./Sweep";
 import StackedList from "./StackedList";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { GraduationCap, MapPin, Users } from "lucide-react";
 import PinButton from "./PinButton";
 import RemindersPanel from "./RemindersPanel";
@@ -14,6 +14,7 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hou
 /** Everything on one day, in one place: the hangouts to answer, and the reminders with a quick way to add one. */
 export default function DayAgenda({ day }: { day: string }) {
   const { groups, hangouts } = useHang();
+  const nav = useNavigate();
   const d = new Date(day);
   const isToday = day === new Date().toDateString();
   const list = hangouts
@@ -68,10 +69,12 @@ export default function DayAgenda({ day }: { day: string }) {
             <SweepUl>
               {list.map((h) => {
                 const mine = h.rsvps[YOU];
+                // A plan made in one of your groups opens that chat; the whole row is the button.
+                const chat = h.groupId && groups.some((g) => g.id === h.groupId) ? () => nav("/app/chats?tab=groups", { state: { group: h.groupId } }) : undefined;
                 return (
-                  <SweepLi key={h.id} className={"a-" + (mine ?? "pending")}>
+                  <SweepLi key={h.id} className={"a-" + (mine ?? "pending") + (chat ? " row-open" : "")}>
                     <div className="agenda-info">
-                      <strong>{h.title}</strong>
+                      <strong>{chat ? <button type="button" className="row-go" aria-label={`${h.title}, open the chat`} onClick={chat}>{h.title}</button> : h.title}</strong>
                       <span>{clock(h.when)} · <MapPin size={12} aria-hidden="true" />{h.place}</span>
                     </div>
                     <PinButton kind="hangout" id={h.id} title={h.title} />
