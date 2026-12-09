@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import DayStrip from "../components/DayStrip";
 import { useIsPhone } from "../lib/phone";
+import PlansPending from "../components/PlansPending";
 import DayAgenda from "../components/DayAgenda";
 import UpcomingList from "../components/UpcomingList";
 // The month calendar and the week board are big: they are only loaded on a larger screen, and a phone gets a day strip and a list instead.
@@ -83,6 +84,7 @@ export default function Plans() {
       <div className="page plans-phone">
         <h1 className="sr">Plans</h1>
         {switcher}
+        <PlansPending />
         <DayStrip day={day} onDay={setDay} />
         <DayAgenda day={day} />
         <UpcomingList limit={4} />
@@ -97,6 +99,7 @@ export default function Plans() {
       <h1 className="sr">Plans</h1>
       {switcher}
       <h2 className="plans-head">{head}</h2>
+      <PlansPending />
       <div className="plans2">
         <div className="plans-col">
           <Suspense fallback={<div className="skeleton sk-card" />}><Calendar posts={posts} day={day} onDay={(k) => setDay(k ?? new Date().toDateString())} details={false} /></Suspense>

@@ -7,7 +7,7 @@ Everything is built. Four things need you, because they involve secrets or proje
 - `web/src/lib/push.ts`: after a student allows device alerts (Profile, or the nudges step of onboarding) this registers their device and saves its address in `push_subscriptions`. Turning alerts off removes it. It does nothing until `VITE_VAPID_PUBLIC_KEY` is set.
 - `web/public/sw.js`: shows the alert and opens `/app/plans` when tapped. If Orbit is already open and in view it stays quiet, because the app alerts for itself.
 - `supabase/migrations/20261022110000_push_sender.sql`: adds `reminders.due_at` (the exact moment a reminder is due) and `push_sent` (so nothing is pushed twice). Students cannot read or write `push_sent`.
-- `supabase/functions/send-due-pushes/index.ts`: finds reminders that just came due and hangouts starting in the next 30 minutes (for the organizer and everyone who said yes), skips people who turned that kind of nudge off, sends the push, and forgets addresses the browser says are gone.
+- `supabase/functions/send-due-pushes/index.ts`: finds reminders that just came due, group plans that were just made (for members who have not answered) and hangouts starting in the next 30 minutes (for the organizer and everyone who said yes), skips people who turned that kind of nudge off, sends the push, and forgets addresses the browser says are gone.
 
 Reminders made before this migration have no `due_at`, so they are never pushed. New and edited ones are.
 

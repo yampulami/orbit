@@ -1,4 +1,4 @@
-// Sends web pushes for reminders that just came due and hangouts that are about to start, even when Orbit is closed.
+// Sends web pushes for reminders that just came due, plans that were just made and hangouts that are about to start, even when Orbit is closed.
 // Run it every minute (see PUSH-SETUP.md). It is safe to run twice: `push_sent` remembers what was already pushed.
 //
 // Secrets it needs (set with `supabase secrets set`, never put them in the app or in git):
@@ -6,20 +6,47 @@
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided to the function by Supabase itself.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { planJobs, type NewPlan } from "../_shared/planPush.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 webpush.setVapidDetails(env("VAPID_SUBJECT"), env("VAPID_PUBLIC_KEY"), env("VAPID_PRIVATE_KEY"));
 
 type Sub = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string };
-type Job = { kind: "reminder" | "hangout"; item: string; user: string; nudge: "reminders" | "hangouts"; title: string; body: string; url: string };
+type Job = { kind: "reminder" | "hangout" | "plan"; item: string; user: string; nudge: "reminders" | "hangouts"; title: string; body: string; url: string };
 
 const LEAD_MINUTES = 30; // hangouts: push this long before they start
 const REMINDER_WINDOW_HOURS = 6; // reminders: skip ones that came due longer ago than this (for example after downtime)
+const PLAN_SETTLE_SECONDS = 20; // new plans: wait out the app's Undo before telling anyone
+const PLAN_WINDOW_MINUTES = 60; // ... and do not announce one made longer ago than this
+
+/** "Maya planned Coffee", for everyone in the group who has not answered yet. */
+async function newPlanJobs(now: Date): Promise<Job[]> {
+  const made = await db.from("campus_hangouts").select("id,title,group_id,created_by").is("canceled_at", null).not("group_id", "is", null)
+    .gt("starts_at", now.toISOString())
+    .lte("created_at", new Date(now.getTime() - PLAN_SETTLE_SECONDS * 1000).toISOString())
+    .gte("created_at", new Date(now.getTime() - PLAN_WINDOW_MINUTES * 60_000).toISOString());
+  if (made.error) throw new Error(made.error.message);
+  const plans = (made.data ?? []) as NewPlan[];
+  if (!plans.length) return [];
+  const groupIds = [...new Set(plans.map((p) => p.group_id))];
+  const makers = [...new Set(plans.map((p) => p.created_by))];
+  const [members, answered, blocked, blockedBy, names, groups] = await Promise.all([
+    db.from("campus_group_memberships").select("group_id,user_id").in("group_id", groupIds),
+    db.from("campus_hangout_rsvps").select("hangout_id,user_id").in("hangout_id", plans.map((p) => p.id)),
+    db.from("user_blocks").select("blocker_id,blocked_id").in("blocker_id", makers),
+    db.from("user_blocks").select("blocker_id,blocked_id").in("blocked_id", makers),
+    db.from("student_profiles").select("user_id,display_name").in("user_id", makers),
+    db.from("campus_groups").select("id,name").in("id", groupIds),
+  ]);
+  for (const r of [members, answered, blocked, blockedBy, names, groups]) if (r.error) throw new Error(r.error.message);
+  return planJobs(plans, members.data ?? [], answered.data ?? [], [...(blocked.data ?? []), ...(blockedBy.data ?? [])],
+    new Map((names.data ?? []).map((n) => [n.user_id, n.display_name])), new Map((groups.data ?? []).map((g) => [g.id, g.name])));
+}
 
 async function collectJobs(): Promise<Job[]> {
   const now = new Date();
-  const jobs: Job[] = [];
+  const jobs: Job[] = await newPlanJobs(now);
 
   const rem = await db.from("reminders").select("id,user_id,title").eq("done", false)
     .lte("due_at", now.toISOString()).gte("due_at", new Date(now.getTime() - REMINDER_WINDOW_HOURS * 3600_000).toISOString());
@@ -51,7 +78,7 @@ Deno.serve(async (req) => {
 
     const users = [...new Set(all.map((j) => j.user))];
     const [done, prefs, subs] = await Promise.all([
-      db.from("push_sent").select("kind,item_id,user_id").in("user_id", users),
+      db.from("push_sent").select("kind,item_id,user_id").in("user_id", users).in("item_id", [...new Set(all.map((j) => j.item))]),
       db.from("student_profiles").select("user_id,nudges").in("user_id", users),
       db.from("push_subscriptions").select("id,user_id,endpoint,p256dh,auth").in("user_id", users),
     ]);
