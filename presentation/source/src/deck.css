@@ -97,3 +97,68 @@
 .deckpage .pop { animation: pop 500ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 120ms); }
 @keyframes pop { from { opacity: 0; transform: scale(0.85); } }
 .deckpage>section{position:relative;width:1920px;height:1080px;overflow:hidden;counter-increment:none}
+/* ---------- Life: every slide moves a little, using only movement and fading so it stays smooth ---------- */
+.deckpage { overflow: hidden; font-variant-numeric: tabular-nums; }
+.deckpage .title { animation: title-in 760ms cubic-bezier(.2,.8,.2,1) both 60ms; }
+.deckpage .eyebrow { animation: eyebrow-in 640ms cubic-bezier(.2,.8,.2,1) both; }
+.deckpage .lead, .deckpage .pill { animation: fade-up 700ms cubic-bezier(.2,.8,.2,1) both 220ms; }
+@keyframes title-in { from { opacity: 0; transform: translateY(34px); } }
+@keyframes eyebrow-in { from { opacity: 0; transform: translateX(-22px); } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(16px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes slide-r { from { opacity: 0; transform: translateX(-56px); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* cards settle with a touch of spring */
+.deckpage .rise { animation: rise 720ms cubic-bezier(.2,.9,.25,1.08) both; animation-delay: calc(120ms + var(--i, 0) * 110ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(30px) scale(.97); } }
+
+/* tech stack: the layers slide in one by one */
+.deckpage section#stack .row.rise { animation-name: slide-r; }
+/* the decisions table fills in row by row */
+.deckpage section#decisions tr { animation: slide-r 560ms cubic-bezier(.2,.8,.2,1) both; }
+.deckpage section#decisions tr:nth-child(1) { animation-delay: 150ms; }
+.deckpage section#decisions tr:nth-child(2) { animation-delay: 260ms; }
+.deckpage section#decisions tr:nth-child(3) { animation-delay: 370ms; }
+.deckpage section#decisions tr:nth-child(4) { animation-delay: 480ms; }
+.deckpage section#decisions tr:nth-child(5) { animation-delay: 590ms; }
+.deckpage section#decisions tr:nth-child(6) { animation-delay: 700ms; }
+.deckpage section#decisions tr:nth-child(7) { animation-delay: 810ms; }
+.deckpage section#decisions tr:nth-child(8) { animation-delay: 920ms; }
+.deckpage section#decisions tr:nth-child(9) { animation-delay: 1030ms; }
+
+/* arrows draw themselves, then the arrowheads appear */
+.deckpage svg[style*="overflow:visible"] line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 650ms ease-out forwards; animation-delay: 700ms; }
+.deckpage svg[style*="overflow:visible"] polygon { animation: fade-in 260ms ease-out both; animation-delay: 1250ms; }
+.deckpage svg[style*="overflow:visible"]:nth-of-type(2) line { animation-delay: 900ms; }
+.deckpage svg[style*="overflow:visible"]:nth-of-type(3) line { animation-delay: 1100ms; }
+.deckpage svg[style*="overflow:visible"]:nth-of-type(4) line { animation-delay: 1300ms; }
+.deckpage svg[style*="overflow:visible"]:nth-of-type(5) line { animation-delay: 1500ms; }
+.deckpage svg[style*="overflow:visible"]:nth-of-type(2) polygon { animation-delay: 1450ms; }
+.deckpage svg[style*="overflow:visible"]:nth-of-type(3) polygon { animation-delay: 1650ms; }
+.deckpage svg[style*="overflow:visible"]:nth-of-type(4) polygon { animation-delay: 1850ms; }
+.deckpage svg[style*="overflow:visible"]:nth-of-type(5) polygon { animation-delay: 2050ms; }
+
+/* the live-demo timeline draws left to right, and each stop sends out a slow ripple */
+.deckpage section#dayplan div[style*="height:2px"] { transform-origin: left center; animation: line-grow 1300ms cubic-bezier(.3,.7,.2,1) both 200ms; }
+@keyframes line-grow { from { transform: scaleX(0); } }
+.deckpage section#dayplan .pop[style*="border-radius:50%"]::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--hot); opacity: 0; animation: ring 2800ms ease-out infinite; animation-delay: calc(900ms + var(--i, 1) * 420ms); }
+@keyframes ring { 0% { transform: scale(1); opacity: .75; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
+
+/* the lock on the security slide breathes */
+.deckpage section#security div[style*="width:128px"] { position: relative; }
+.deckpage section#security div[style*="width:128px"]::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--hot); opacity: 0; animation: ring 3200ms ease-out infinite 1200ms; }
+
+/* the page you are on, in the footer dots, gently pulses */
+.deckpage .dot.on { position: relative; }
+.deckpage .dot.on::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; opacity: 0; animation: ring 2600ms ease-out infinite 800ms; }
+
+/* dark slides: a soft warm light drifts slowly behind everything */
+.deckpage[data-tone="dark"] { background: var(--night); }
+.deckpage[data-tone="dark"] > section.dark { background: transparent; }
+.deckpage[data-tone="dark"]::before { content: ""; position: absolute; z-index: -1; left: -300px; top: -420px; width: 1500px; height: 1500px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,122,69,.20), rgba(255,122,69,0) 100%); will-change: transform; animation: drift 22s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(1000px, 520px, 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .deckpage *, .deckpage *::before, .deckpage *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; }
+}
