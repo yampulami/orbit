@@ -36,7 +36,7 @@ export default function UpcomingList({ limit = 5, moreTo, hide = [], title = "Co
     <section className={"up" + (items.some(isPinned) ? " has-pins" : "")} aria-label={title}>
       <header><h3>{title}</h3>{items.length > 0 && <span className="muted">{items.length}</span>}</header>
       {items.length === 0 ? (
-        <p className="up-empty">Nothing here. Pick a day on the calendar to add a reminder, or plan a hangout.</p>
+        <p className="up-empty">Nothing here. Pick a day on the calendar to add a reminder, or make a plan.</p>
       ) : (
         <SweepUl>
           {shown.map((it, i) => {

@@ -258,7 +258,7 @@ export const hangActions = {
     const h = { ...plan, when: new Date(plan.when).toISOString(), len: plan.len ?? HANG_LEN };
     if (live && who) {
       const w = who;
-      saving.set(id, run("Planning that hangout", async () => {
+      saving.set(id, run("Making that plan", async () => {
         const made = await supabase!.from("campus_hangouts").insert({ id, campus_key: w.campusKey, group_id: groupId, visibility: h.visibility ?? "group", created_by: w.id, title: h.title, place_name: h.place, starts_at: h.when, duration_minutes: h.len });
         if (made.error) return made;
         const mid = crypto.randomUUID();
@@ -274,10 +274,15 @@ export const hangActions = {
     progress.log("plan");
     return id;
   },
+  /** Choose or change where a plan is. The database lets only whoever made it do this. */
+  setPlace(hangoutId: string, place: string) {
+    set({ ...state, hangouts: state.hangouts.map((h) => (h.id === hangoutId ? { ...h, place } : h)) });
+    if (live && who) void (saving.get(hangoutId) ?? Promise.resolve()).then(() => run("Changing the place", () => supabase!.from("campus_hangouts").update({ place_name: place }).eq("id", hangoutId), () => sendNudge(state.hangouts.find((h) => h.id === hangoutId)?.groupId, { table: "campus_hangouts", id: hangoutId, op: "upsert" })));
+  },
   /** Cancelling only hides a hangout, so it can be brought back with Undo. */
   setCanceled(hangoutId: string, canceled: boolean) {
     set({ ...state, hangouts: state.hangouts.map((h) => (h.id === hangoutId ? { ...h, canceled } : h)) });
-    if (live && who) void (saving.get(hangoutId) ?? Promise.resolve()).then(() => run("Cancelling that hangout", () => supabase!.from("campus_hangouts").update({ canceled_at: canceled ? new Date().toISOString() : null }).eq("id", hangoutId), () => sendNudge(state.hangouts.find((h) => h.id === hangoutId)?.groupId, { table: "campus_hangouts", id: hangoutId, op: "upsert" })));
+    if (live && who) void (saving.get(hangoutId) ?? Promise.resolve()).then(() => run("Cancelling that plan", () => supabase!.from("campus_hangouts").update({ canceled_at: canceled ? new Date().toISOString() : null }).eq("id", hangoutId), () => sendNudge(state.hangouts.find((h) => h.id === hangoutId)?.groupId, { table: "campus_hangouts", id: hangoutId, op: "upsert" })));
   },
   /** Demo mode only: people are typed names. With a database, friends join with the group's invite code instead. */
   addMembers(groupId: string, names: string[]) {

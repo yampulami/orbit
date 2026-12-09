@@ -160,7 +160,7 @@ function Explainer() {
         <dl className="cevent-explain">
           <div><dt><span className="ebadge official"><BadgeCheck size={12} aria-hidden="true" /> Official campus event</span></dt><dd>Posted by staff, like a department, the library or an instructor. Open to everyone.</dd></div>
           <div><dt><span className="ebadge student"><UserRound size={12} aria-hidden="true" /> Student event</span></dt><dd>Put on by a club a coordinator approved. Open to everyone. Report anything that is wrong.</dd></div>
-          <div><dt><span className="ebadge group"><Users size={12} aria-hidden="true" /> Group hangout</span></dt><dd>A private plan with friends in a group. Only the group sees it.</dd></div>
+          <div><dt><span className="ebadge group"><Users size={12} aria-hidden="true" /> Group plan</span></dt><dd>A private plan with friends in a group. Only the group sees it.</dd></div>
         </dl>
       )}
     </div>

@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import DayStrip from "../components/DayStrip";
 import { useIsPhone } from "../lib/phone";
+import { CalendarPlus } from "lucide-react";
 import PlansPending from "../components/PlansPending";
 import DayAgenda from "../components/DayAgenda";
 import UpcomingList from "../components/UpcomingList";
@@ -13,7 +14,6 @@ const FindATime = lazy(() => import("./Sync"));
 import ClassesPanel from "../components/ClassesPanel";
 import { useIsStaff } from "../lib/accountKind";
 import { feedApi as api, type Row } from "../lib/feedData";
-import { isVisible, useHang, YOU } from "../lib/hangouts";
 
 export default function Plans() {
   const phone = useIsPhone();
@@ -36,17 +36,6 @@ export default function Plans() {
   const asked = (loc.state as { day?: string } | null)?.day ?? null;
   const [day, setDay] = useState<string>(asked ?? new Date().toDateString());
   useEffect(() => { if (asked) setDay(asked); }, [asked, loc.key]);
-  // One sentence about the day you are looking at.
-  const { groups, hangouts } = useHang();
-  const planned = hangouts.filter((h) => isVisible(h, groups) && !h.canceled && new Date(h.when).toDateString() === day);
-  const daysAway = Math.round((new Date(day).getTime() - new Date(new Date().toDateString()).getTime()) / 864e5);
-  const waiting = daysAway < 0 ? 0 : planned.filter((h) => !h.rsvps[YOU]).length;
-  const when = daysAway === 0 ? "today" : daysAway === 1 ? "tomorrow" : daysAway === -1 ? "yesterday" : new Date(day).toLocaleDateString(undefined, { weekday: "long" });
-  // Lead with the plan that comes next (or the first of the day), the way the Feed does.
-  const byTime = [...planned].sort((a, b) => new Date(a.when).getTime() - new Date(b.when).getTime());
-  const lead = (daysAway === 0 ? byTime.find((h) => new Date(h.when).getTime() > Date.now()) : undefined) ?? byTime[0];
-  const clock = lead ? new Date(lead.when).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "";
-  const head = !lead ? `Nothing planned ${when}` : `${lead.title} ${when} at ${clock}${waiting > 0 ? `, ${waiting === 1 ? "waiting for your answer" : `${waiting} plans wait for your answer`}` : ""}`;
   // J and K step through the days, T jumps back to today (not while typing).
   useEffect(() => {
     if (phone || tab === "free") return;
@@ -63,9 +52,12 @@ export default function Plans() {
   useEffect(() => { if (!phone) api.list().then(setPosts).catch(() => setPosts([])); }, [phone]);
 
   const switcher = (
-    <div className="chats-switch plans-switch" role="tablist" aria-label="Plans">
-      <button type="button" role="tab" aria-selected={tab === "plans"} onClick={() => goTab("plans")}>Plans</button>
-      <button type="button" role="tab" aria-selected={tab === "free"} onClick={() => goTab("free")}>Find a time</button>
+    <div className="plans-top">
+      <div className="chats-switch plans-switch" role="tablist" aria-label="Plans">
+        <button type="button" role="tab" aria-selected={tab === "plans"} onClick={() => goTab("plans")}>Plans</button>
+        <button type="button" role="tab" aria-selected={tab === "free"} onClick={() => goTab("free")}>Find a time</button>
+      </div>
+      {tab === "plans" && <button type="button" className="btn primary sm plans-new" onClick={() => goTab("free")}><CalendarPlus size={16} aria-hidden="true" />New plan</button>}
     </div>
   );
 
@@ -81,7 +73,7 @@ export default function Plans() {
 
   if (phone) {
     return (
-      <div className="page plans-phone">
+      <div className="page plans-phone plans-page">
         <h1 className="sr">Plans</h1>
         {switcher}
         <PlansPending />
@@ -95,10 +87,9 @@ export default function Plans() {
   }
 
   return (
-    <div className="page">
+    <div className="page plans-page">
       <h1 className="sr">Plans</h1>
       {switcher}
-      <h2 className="plans-head">{head}</h2>
       <PlansPending />
       <div className="plans2">
         <div className="plans-col">
@@ -106,7 +97,6 @@ export default function Plans() {
           <UpcomingList limit={3} />
           <p className="rail-links">
             <button type="button" className="rm-link" aria-expanded={showClasses} onClick={() => setShowClasses((v) => !v)}>{scheduleName}</button>
-            {" · "}<button type="button" className="rm-link" onClick={() => goTab("free")}>Find a time with friends</button>
           </p>
           {showClasses && <ClassesPanel startOpen />}
         </div>

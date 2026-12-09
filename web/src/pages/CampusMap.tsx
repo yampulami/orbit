@@ -210,7 +210,7 @@ export default function CampusMap({ embedded = false }: { embedded?: boolean }) 
                 </>
               ) : (
                 <div className="map-card-actions">
-                  <button type="button" className="btn primary" onClick={() => nav("/app/groups", { state: { place: picked.name } })}><CalendarPlus size={16} aria-hidden="true" />Plan a hangout here</button>
+                  <button type="button" className="btn primary" onClick={() => nav("/app/groups", { state: { place: picked.name } })}><CalendarPlus size={16} aria-hidden="true" />Make a plan here</button>
                   <a className="btn" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${picked.lat}&mlon=${picked.lng}#map=19/${picked.lat}/${picked.lng}`}>Open in maps</a>
                 </div>
               )}

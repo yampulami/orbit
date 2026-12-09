@@ -206,7 +206,7 @@ export default function Groups() {
             {barOpen && (
               <div className="convo-actions">
                 <button type="button" className="btn" onClick={() => { setAdding((v) => !v); setPlanning(false); setSyncing(false); setIconing(false); setError(""); }} aria-expanded={adding}><UserPlus size={16} aria-hidden="true" />{hangLive ? "Add people" : "Add friends"}</button>
-                <button type="button" className="btn" onClick={() => { setPlanning((v) => !v); setAdding(false); setSyncing(false); setError(""); }} aria-expanded={planning}><CalendarPlus size={16} aria-hidden="true" />Plan a hangout</button>
+                <button type="button" className="btn" onClick={() => { setPlanning((v) => !v); setAdding(false); setSyncing(false); setError(""); }} aria-expanded={planning}><CalendarPlus size={16} aria-hidden="true" />Make a plan</button>
                 <button type="button" className="btn" onClick={() => { setSyncing((v) => !v); setAdding(false); setPlanning(false); setError(""); }} aria-expanded={syncing}><Clock size={16} aria-hidden="true" />Find a free time</button>
                 {group.id === household && <button type="button" className="btn" onClick={() => nav("/app/roommates")}><House size={16} aria-hidden="true" />Chores and bills</button>}
                 <details className="convo-more">
@@ -270,7 +270,7 @@ export default function Groups() {
             )}
             {planning && (
               <form className="plan-form" onSubmit={plan}>
-                <p className="vis-note plan-intro">A hangout is a plan with your friends. For a big event for the whole campus, look at Campus events in Plans.</p>
+                <p className="vis-note plan-intro">A plan is for you and your friends. For a big event for the whole campus, look at Campus events in Plans.</p>
                 <label className="field">What<input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Coffee break" /></label>
                 <div className="field"><label htmlFor="plan-where">Where</label><SuggestInput id="plan-where" value={place} onChange={setPlace} options={campusPlaces.map((p) => p.name)} placeholder="Pick a campus place or type your own" /></div>
                 <DateTimeField label="When" value={when} min={nowLocal} onChange={setWhen} />
@@ -281,7 +281,7 @@ export default function Groups() {
                     <button type="button" role="radio" aria-checked={!openToCampus} onClick={() => setOpenToCampus(false)}>Just {group.name}</button>
                     <button type="button" role="radio" aria-checked={openToCampus} onClick={() => setOpenToCampus(true)}>Everyone on campus</button>
                   </div>
-                  {openToCampus && <p className="vis-note">Anyone at your university will see this hangout and can say yes. It is still a student hangout, not an official campus event. Official events come from staff in Plans.</p>}
+                  {openToCampus && <p className="vis-note">Anyone at your university will see this plan and can say yes. It is still a student plan, not an official campus event. Official events come from staff in Plans.</p>}
                 </div>
                 <button className="btn primary">{openToCampus ? "Share with campus" : `Share with ${group.name}`}</button>
               </form>

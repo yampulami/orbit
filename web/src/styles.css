@@ -6836,3 +6836,22 @@ input[aria-invalid=true]{border-color:var(--accent)}
 .fat-slot[aria-pressed="true"] span{color:inherit}
 .fat-other{display:grid;gap:10px}
 .fat-answer .fat-act{display:grid;gap:6px;justify-items:stretch;text-align:center}
+/* Plans: one heading (the day), everything else quiet */
+.plans-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.plans-top .plans-switch{margin:0;flex:1}
+.plans-new{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pw.pp{padding:0;max-width:none}
+.pp-line{display:inline-flex;align-items:center;gap:8px;justify-self:start;border:0;background:none;padding:6px 0;font:inherit;font-size:.92rem;font-weight:600;color:var(--ink);cursor:pointer}
+.pp-line i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.pp-line svg{transition:transform .2s}
+.pp-line[aria-expanded="true"] svg{transform:rotate(180deg)}
+.plans-page .agenda-hangs h3.sr+*{margin-top:0}
+.plans-page .up header h3,.plans-page .wb-head h2,.plans-page .agenda h3:not(.sr){font-family:inherit;font-size:.85rem;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink-soft)}
+.plan-place{position:relative;z-index:2;display:inline-block;vertical-align:middle}
+.plan-place .dd-btn{min-height:28px;height:28px;padding:0 6px;border-color:transparent;background:transparent;font:inherit}
+.plan-place .dd-btn:hover{background:var(--panel)}
+.plan-place .dd-btn{margin-left:-6px}
+/* Narrow screens: the badge drops under the event instead of squeezing its name apart. */
+@media (max-width:560px){.ag-row.x-event{flex-wrap:wrap}.ag-row.x-event>b+span{flex:1 1 150px;min-width:0}.ag-row.x-event .ebadge{margin-left:auto}}
+.plan-place .dd,.plan-place .dd-btn{width:auto;max-width:none}
+.plan-place .dd-btn>span{overflow:visible;text-overflow:clip;white-space:nowrap}
