@@ -165,7 +165,7 @@ const SPECIAL: Record<string, Pick<Item, "bg" | "view" | "opens">> = {
 };
 
 const ITEMS: Item[] = SLIDES.flatMap((s) => {
-  const base: Item = { id: s.id, notes: s.notes, ...(SPECIAL[s.id] ?? { bg: TONE[s.tone] ?? TONE[""], view: () => <Page html={slide(s.id).html} /> }) };
+  const base: Item = { id: s.id, notes: s.notes, ...(SPECIAL[s.id] ?? { bg: TONE[s.tone] ?? TONE[""], view: () => <Page html={slide(s.id).html} tone={s.tone} /> }) };
   if (s.id !== "architecture") return [base];
   return [
     base,
