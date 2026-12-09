@@ -38,7 +38,7 @@ export default function DayAgenda({ day }: { day: string }) {
       <header>
         <h2>{d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</h2>
         <p>{isToday ? "Today" : daysAway === 1 ? "Tomorrow" : daysAway === -1 ? "Yesterday" : daysAway < 0 ? "Past" : d.toLocaleDateString(undefined, { weekday: "long" })}
-          {list.length > 0 && ` · ${list.length} plan${list.length === 1 ? "" : "s"}`}
+          {list.length > 0 && ` · ${list.length} hangout${list.length === 1 ? "" : "s"}`}
           {asking > 0 && daysAway >= 0 && ` · ${asking} need${asking === 1 ? "s" : ""} your answer`}</p>
       </header>
       {rows.length > 0 && (
@@ -63,7 +63,7 @@ export default function DayAgenda({ day }: { day: string }) {
         <div className="agenda-hangs">
           <h3><Users size={15} aria-hidden="true" />Plans <span className="agenda-sub">from your groups</span></h3>
           {list.length === 0 ? (
-            <p className="rem-empty">No plans yet. <Link to="/app/plans?tab=free">Find a time</Link></p>
+            <p className="rem-empty">No hangouts yet. <Link to="/app/groups">Plan a hangout</Link></p>
           ) : (
             <SweepUl>
               {list.map((h) => {
