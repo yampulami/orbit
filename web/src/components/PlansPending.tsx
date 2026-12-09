@@ -28,10 +28,10 @@ export default function PlansPending() {
     const d = new Date(p.at);
     const state = !p.poll ? `Waiting for ${names(p.waiting)}` : !p.poll.mine ? "Vote on a time" : p.waiting.length ? `Waiting for ${names(p.waiting)} to vote` : "Everyone voted. Lock a time in";
     return (
-      <li key={item.id} className="pw-row">
+      <li key={item.id} className={"pw-row" + (item.groupId ? " row-open" : "")}>
         <div className="pw-when"><b>{dayWord(d)}</b><span>{p.poll ? `${p.poll.options.length} times` : clock(d)}</span></div>
-        <div className={"pw-what" + (item.groupId ? " pw-open" : "")} onClick={item.groupId ? () => chat(item.groupId) : undefined}>
-          <h3>{item.groupId ? <button type="button">{item.title}</button> : item.title}</h3>
+        <div className="pw-what">
+          <h3>{item.groupId ? <button type="button" className="row-go" onClick={() => chat(item.groupId)}>{item.title}</button> : item.title}</h3>
           <p>{[state, groupName(item.groupId)].filter(Boolean).join(" · ")}</p>
         </div>
         {item.groupId && <div className="pw-ans"><button type="button" className="btn" onClick={() => chat(item.groupId)}>{p.poll && !p.poll.mine ? "Vote" : "Open chat"}</button></div>}
