@@ -61,7 +61,7 @@ export default function PersonalEmail({ schoolEmail }: { schoolEmail: string }) 
     <section className="track account-card" aria-label="Personal email">
       <div className="account-main">
         <h2>Keep your account after graduation</h2>
-        <p className="muted">Schools delete student email after graduation. Add a personal email now and your Orbit account, your clubs and the people you know here stay with you. Either address can sign you in.</p>
+        <p className="muted">Schools delete student email after graduation. A personal email keeps your account, clubs and friends, and either address can sign you in.</p>
         <dl className="account-facts">
           <div><dt>School email</dt><dd>{schoolEmail}</dd></div>
           <div><dt>Personal email</dt><dd>{email === undefined ? "…" : email ?? "Not added yet"}</dd></div>
