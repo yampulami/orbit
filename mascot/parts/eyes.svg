@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
+  <ellipse id="cheekL" cx="-40" cy="17" rx="10" ry="6.5" fill="#ff6f5e" opacity="0.35"/>
+  <ellipse id="cheekR" cx="40" cy="17" rx="10" ry="6.5" fill="#ff6f5e" opacity="0.35"/>
+  <ellipse id="eyeL" cx="-22" cy="0" rx="7.5" ry="15" fill="#130502"/>
+  <ellipse id="eyeR" cx="22" cy="0" rx="7.5" ry="15" fill="#130502"/>
+  <circle id="glintL" cx="-20" cy="-7" r="3.2" fill="#fff7f0"/>
+  <circle id="glintR" cx="24" cy="-7" r="3.2" fill="#fff7f0"/>
+  <circle id="glintL2" cx="-24" cy="5" r="1.6" fill="#fff7f0" opacity="0.8"/>
+  <circle id="glintR2" cx="20" cy="5" r="1.6" fill="#fff7f0" opacity="0.8"/>
+</svg>

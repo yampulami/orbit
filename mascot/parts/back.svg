@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
+  <path id="tail" d="M88,2 C116,6 142,-2 150,-28 C153,-40 166,-38 164,-26 C158,10 120,26 88,24 Z" fill="#c4461a"/>
+  <path id="tailTip" d="M150,-28 C153,-40 166,-38 164,-26 C163,-20 158,-16 154,-18 Z" fill="#e8602b"/>
+  <g transform="translate(40,36)">
+    <path d="M-17,2 C-17,-10 -9,-15 2,-15 C13,-15 19,-8 17,2 C16,8 -16,8 -17,2 Z" fill="#c4461a"/>
+    <path d="M-6,-6 L-6,3 M5,-6 L5,3" fill="none" stroke="#8f2f12" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(80,36)">
+    <path d="M-17,2 C-17,-10 -9,-15 2,-15 C13,-15 19,-8 17,2 C16,8 -16,8 -17,2 Z" fill="#c4461a"/>
+    <path d="M-6,-6 L-6,3 M5,-6 L5,3" fill="none" stroke="#8f2f12" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

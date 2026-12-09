@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
+  <defs>
+    <radialGradient id="orbFill" cx="0.34" cy="0.28" r="0.85">
+      <stop offset="0" stop-color="#ffb274"/>
+      <stop offset="0.55" stop-color="#f6713c"/>
+      <stop offset="1" stop-color="#cf4220"/>
+    </radialGradient>
+  </defs>
+  <circle id="orb" cx="0" cy="-90" r="90" fill="url(#orbFill)"/>
+  <path id="ridges" d="M-80,-132 C-44,-118 44,-118 80,-132 M-90,-98 C-50,-86 50,-86 90,-98 M-86,-62 C-48,-52 48,-52 86,-62" fill="none" stroke="#b83c16" stroke-width="3" stroke-linecap="round"/>
+  <path id="ridgesHi" d="M-78,-128 C-43,-114 43,-114 78,-128 M-88,-94 C-49,-82 49,-82 88,-94 M-84,-58 C-47,-48 47,-48 84,-58" fill="none" stroke="#ffc99a" stroke-width="2" stroke-linecap="round"/>
+  <ellipse id="shine" cx="-38" cy="-140" rx="30" ry="15" transform="rotate(-32 -38 -140)" fill="#ffe3cc" opacity="0.35"/>
+</svg>
