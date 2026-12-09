@@ -36,6 +36,7 @@ const subs = new Set<Sub>();
 let pointer = { x: 0, y: 0, at: -Infinity };
 let focus: { el: Element | null; at: number } = { el: null, at: -Infinity };
 let raf = 0;
+let timer = 0;
 let listening = false;
 let reduce: MediaQueryList | null = null;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -62,6 +63,7 @@ function unlisten() {
   document.removeEventListener("focusin", onFocus);
   document.removeEventListener("visibilitychange", onVisible);
   cancelAnimationFrame(raf); raf = 0;
+  window.clearTimeout(timer); timer = 0;
 }
 
 function apply(s: Sub) {
@@ -79,30 +81,41 @@ function frame(now: number) {
   const live = [...subs].filter((s) => s.visible);
   if (live.length === 0 || document.visibilityState === "hidden") return;
   const still = reduce?.matches;
+  let moving = false;
+  let next = Infinity; // when something is due to happen again
   for (const s of live) {
     const mood = s.mood();
     const t = moodTiming(mood);
-    const box = s.el.getBoundingClientRect();
     if (still) { s.look = { ...REST }; apply(s); continue; }
-    if (now - pointer.at < IDLE_MS) s.goal = lookToward(box, pointer.x, pointer.y);
-    else if (focus.el?.isConnected && now - focus.at < FOCUS_MS) {
-      const f = focus.el.getBoundingClientRect();
-      s.goal = lookToward(box, f.left + Math.min(f.width / 2, 120), f.top + f.height / 2);
+    const steering = now - pointer.at < IDLE_MS;
+    const typing = !!focus.el?.isConnected && now - focus.at < FOCUS_MS;
+    if (steering) s.goal = lookToward(s.el.getBoundingClientRect(), pointer.x, pointer.y);
+    else if (typing) {
+      const f = focus.el!.getBoundingClientRect();
+      s.goal = lookToward(s.el.getBoundingClientRect(), f.left + Math.min(f.width / 2, 120), f.top + f.height / 2);
     } else if (now >= s.nextGlance) {
       const back = Math.random() < 0.3;
       s.goal = back ? { ...REST } : { x: rnd(-1, 1) * t.spread, y: rnd(-0.6, 0.6) * t.spread };
       s.nextGlance = now + rnd(...t.glance);
     }
-    const steering = now - pointer.at < IDLE_MS;
-    const ease = steering ? 0.16 : 0.1;
-    s.look = { x: s.look.x + (s.goal.x - s.look.x) * ease, y: s.look.y + (s.goal.y - s.look.y) * ease };
-    apply(s);
+    const far = Math.abs(s.goal.x - s.look.x) + Math.abs(s.goal.y - s.look.y);
+    if (far > 0.02) {
+      const ease = steering ? 0.16 : 0.1;
+      s.look = { x: s.look.x + (s.goal.x - s.look.x) * ease, y: s.look.y + (s.goal.y - s.look.y) * ease };
+      apply(s);
+      moving = true;
+    }
     if (now >= s.nextBlink) { blink(s); s.nextBlink = now + rnd(...t.blink); }
+    next = Math.min(next, s.nextBlink, steering ? pointer.at + IDLE_MS : typing ? focus.at + FOCUS_MS : s.nextGlance);
   }
-  raf = requestAnimationFrame(frame);
+  if (moving) raf = requestAnimationFrame(frame);
+  else if (next < Infinity) timer = window.setTimeout(kick, Math.max(50, next - now)); // nothing to draw until then
 }
 
-function kick() { if (!raf && subs.size > 0) raf = requestAnimationFrame(frame); }
+function kick() {
+  window.clearTimeout(timer); timer = 0;
+  if (!raf && subs.size > 0) raf = requestAnimationFrame(frame);
+}
 
 /** Starts watching for one orb. Returns the function that stops. */
 export function attachOrb(el: HTMLElement, mood: () => OrbMood): () => void {

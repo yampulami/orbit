@@ -6872,3 +6872,4 @@ input[aria-invalid=true]{border-color:var(--accent)}
   body[data-typing=chat] .convo>.convo-head~:has(~.bubbles){display:none}
   body[data-typing=chat] .convo .comment-form{position:static;padding:0;margin:0}
 }
+.asst-sphere{will-change:transform}

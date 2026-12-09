@@ -88,16 +88,20 @@ function useStickyRail(ref: React.RefObject<HTMLElement | null>, ready: boolean)
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+/** What Home showed last time. Coming back to it shows this at once while newer posts are fetched, instead of grey placeholders. */
+let kept: { who: string; campus: { name: string; key: string } | null; posts: Row[] } | null = null;
+
 export default function Feed() {
   const isVerified = useVerified();
   const { session } = useAuth();
   const me = session?.user.id ?? "";
   const name = useDisplayName();
 
-  const [campus, setCampus] = useState<{ name: string; key: string } | null>(null);
-  const [posts, setPosts] = useState<Row[]>([]);
+  const had = kept?.who === me ? kept : null;
+  const [campus, setCampus] = useState<{ name: string; key: string } | null>(had?.campus ?? null);
+  const [posts, setPosts] = useState<Row[]>(had?.posts ?? []);
   const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!had);
   const draftKey = `orbit-feed-draft:${me}`;
   const att = useAttachment(4); // up to four photos per post
   const [body, setBody] = useState(() => { try { return localStorage.getItem(`orbit-feed-draft:${session?.user.id ?? ""}`) ?? ""; } catch { return ""; } });
@@ -207,6 +211,7 @@ export default function Feed() {
     setLoading(false);
   };
   useEffect(() => { void load(); }, []);
+  useEffect(() => { if (!loading && !failed) kept = { who: me, campus, posts }; }, [me, campus, posts, loading, failed]);
   useEffect(() => {
     const have = new Set(posts.map((p) => p.id));
     const friendIds = new Set(friends.map((f) => f.id));

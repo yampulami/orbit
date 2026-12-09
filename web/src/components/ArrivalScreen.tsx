@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { arrival, useArrival } from "../lib/arrival";
 import { hangLive, useHangStatus } from "../lib/hangouts";
 import Orb from "./Orb";
-import ArrivalWalker from "./ArrivalWalker";
+// The walking Omega brings the 3D library with him, so he is only downloaded when this screen actually shows.
+const ArrivalWalker = lazy(() => import("./ArrivalWalker"));
 
 /** It stays up for somewhere between 5 and 10 seconds (picked each time), long enough to watch Omega walk and read the lines. */
 const MIN_FROM = 5000, MIN_TO = 10000;
@@ -51,7 +52,9 @@ export default function ArrivalScreen() {
         <motion.div key="arrival" className="arrival" role="status" aria-live="polite"
           initial={{ opacity: reduce ? 0 : 1 }} animate={{ opacity: 1, transition: { duration: 0.3 } }} exit={{ opacity: 0, transition: { duration: reduce ? 0.2 : 0.7, ease } }}>
           <motion.div className="arrival-mark" initial={reduce ? false : { opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={reduce ? undefined : { scale: 1.35, opacity: 0 }} transition={{ duration: 0.7, ease, delay: 0.1 }}>
-            <ArrivalWalker leaving={leaving} onFade={() => setOut(true)} onLanded={() => arrival.landed()} fallback={<Orb size={56} variant="light" mood="loading" className="arrival-orb arrival-orb-solo" poke={false} />} />
+            <Suspense fallback={null}>
+              <ArrivalWalker leaving={leaving} onFade={() => setOut(true)} onLanded={() => arrival.landed()} fallback={<Orb size={56} variant="light" mood="loading" className="arrival-orb arrival-orb-solo" poke={false} />} />
+            </Suspense>
           </motion.div>
           <div className="arrival-text-wrap" aria-hidden="true">
             <AnimatePresence mode="wait">

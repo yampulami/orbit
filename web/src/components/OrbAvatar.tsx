@@ -1,8 +1,7 @@
-import { useId } from "react";
 import { motion } from "framer-motion";
 import type { OrbMood } from "../lib/orbGaze";
 
-/** The Orbit face: a soft orange orb with a little grain, a glossy highlight and eyes that blink now and then.
+/** The Orbit face: a soft orange orb with a glossy highlight and eyes that blink now and then.
  *  Built from the "AI Avatar" component, with the colour changed from blue to the brand orange. A sleepy mood closes the eyes halfway, an excited one blinks quicker. */
 const BLINK = `
 @keyframes av-blink {
@@ -19,7 +18,6 @@ const ORANGE = {
 };
 
 export default function OrbAvatar({ size = 32, mood = "idle", onPoke, label = "Orbit", decorative = false }: { size?: number; mood?: OrbMood; onPoke?: () => void; label?: string; decorative?: boolean }) {
-  const uid = useId().replace(/\W/g, "");
   const eyeW = Math.max(3, Math.round(size * 0.12));
   const eyeH = Math.max(5, Math.round(size * 0.2));
   const gap = Math.max(4, Math.round(size * 0.2));
@@ -38,17 +36,6 @@ export default function OrbAvatar({ size = 32, mood = "idle", onPoke, label = "O
         transition={{ type: "tween", duration: 0.8, ease: [0.34, 1.56, 0.64, 1] }}
         style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none", width: size, height: size, borderRadius: "50%", overflow: "hidden", cursor: "pointer", background: ORANGE.gradient, boxShadow: ORANGE.shadow }}
       >
-        {[{ id: `n${uid}`, f: 0.72, o: 4 }, { id: `g${uid}`, f: 3.2, o: 1 }].map((n) => (
-          <svg key={n.id} aria-hidden="true" width="100%" height="100%" style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: 0.2, mixBlendMode: "overlay" }}>
-            <defs>
-              <filter id={n.id} x="0%" y="0%" width="100%" height="100%">
-                <feTurbulence type="fractalNoise" baseFrequency={n.f} numOctaves={n.o} stitchTiles="stitch" />
-                <feColorMatrix type="saturate" values="0" />
-              </filter>
-            </defs>
-            <rect width="100%" height="100%" filter={`url(#${n.id})`} />
-          </svg>
-        ))}
         <span aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", background: ORANGE.shine }} />
         <span aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "radial-gradient(circle at 62% 68%, rgba(0,0,0,0.18) 0%, transparent 55%)" }} />
         <span style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap, transform: `translateY(${-Math.round(size * 0.04)}px)` }}>
