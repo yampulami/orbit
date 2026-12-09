@@ -36,6 +36,7 @@ import PullToRefresh from "./PullToRefresh";
 import { useIsPhone } from "../lib/phone";
 import { useSwipeTabs } from "../lib/swipeTabs";
 import { useKeyboard } from "../lib/keyboard";
+import { useCloseMenus } from "../lib/closeMenus";
 import { GO } from "../lib/shortcuts";
 import { useIsStaff } from "../lib/accountKind";
 
@@ -149,6 +150,7 @@ export default function Shell() {
   // Phone: the top bar tucks away when you scroll down and comes back when you scroll up, like a phone app.
   const phone = useIsPhone();
   useKeyboard(phone);
+  useCloseMenus();
   const [hideTop, setHideTop] = useState(false);
   useEffect(() => {
     if (!phone) { setHideTop(false); return; }
