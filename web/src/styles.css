@@ -6832,3 +6832,22 @@ input[aria-invalid=true]{border-color:var(--accent)}
 .fat-slot[aria-pressed="true"] span{color:inherit}
 .fat-other{display:grid;gap:10px}
 .fat-answer .fat-act{display:grid;gap:6px;justify-items:stretch;text-align:center}
+/* Plans as one list */
+.plans-one{display:grid;gap:12px;max-width:720px;align-content:start}
+.plans-one .plans-switch{margin-bottom:0}
+.plans-one .rail-links{margin:0}
+.plans-one .daystrip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:0 -2px;min-width:0}
+.plans-one .daystrip::-webkit-scrollbar{display:none}
+.plans-one .ds{flex:1 0 46px;display:grid;justify-items:center;gap:1px;padding:8px 0 6px;border:0;border-radius:16px;background:var(--surface);color:var(--ink-soft);font:inherit;cursor:pointer}
+.plans-one .ds span{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.plans-one .ds b{font-size:1.1rem;font-weight:600;color:var(--ink)}
+.plans-one .ds i{width:5px;height:5px;border-radius:50%;background:transparent}
+.plans-one .ds i.dot{background:var(--accent)}
+.plans-one .ds.on{background:var(--ink);color:var(--on-ink)}
+.plans-one .ds.on b{color:var(--on-ink)}
+.plans-one .ds.on i.dot{background:currentColor}
+.plans-one>*{min-width:0}
+.cu .pw-row{border-top:1px solid var(--line)}
+.cu .pw-ans{grid-column:auto}
+@media (max-width:560px){.cu.pp .pw-row{grid-template-columns:68px minmax(0,1fr) auto}.cu.pp .pw-ans{grid-column:3;margin-left:0}}
+.cu-day{margin:10px 0 0;font-size:.76rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft)}
