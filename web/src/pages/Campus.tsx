@@ -27,6 +27,10 @@ import RichText from "../components/RichText";
 import VerifiedBadge from "../components/VerifiedBadge";
 import Dropdown from "../components/Dropdown";
 import CampusSide from "../components/CampusSide";
+import EventDrawer from "../components/EventDrawer";
+import { conflictOf, matchesInterests, searchEvents } from "../lib/eventTools";
+import { useClasses } from "../lib/classes";
+import { loadProfile } from "../lib/profile";
 
 // The map is a big download, so it loads only when its tab is opened.
 const CampusMap = lazy(() => import("./CampusMap"));
@@ -174,7 +178,13 @@ function EventsView({ events, ready, isHost, role, hostLabel, reviewer, mine }: 
   // a one-line-per-event view, for scanning a busy week; the choice is kept on this device
   const [dense, setDense] = useState(() => { try { return localStorage.getItem("orbit-events-dense") === "1"; } catch { return false; } });
   const toggleDense = () => setDense((d) => { try { localStorage.setItem("orbit-events-dense", d ? "0" : "1"); } catch { /* it still switches */ } return !d; });
-  const [when, setWhen] = useState<"all" | "today" | "week" | "going" | "official" | "clubs">("all");
+  const [when, setWhen] = useState<"all" | "today" | "week" | "going" | "official" | "clubs" | "foryou">(() => { try { const v = sessionStorage.getItem("orbit-ev-filter"); return (["today", "week", "going", "official", "clubs", "foryou"].includes(v ?? "") ? v : "all") as "all"; } catch { return "all"; } });
+  const [q, setQ] = useState(() => { try { return sessionStorage.getItem("orbit-ev-q") ?? ""; } catch { return ""; } });
+  const [openEv, setOpenEv] = useState<string | null>(null);
+  const classes = useClasses();
+  const uidNow = useAuth().session?.user.id;
+  const interests = (uidNow && loadProfile(uidNow)?.interests) || [];
+  useEffect(() => { try { sessionStorage.setItem("orbit-ev-filter", when); sessionStorage.setItem("orbit-ev-q", q); } catch { /* it still works */ } }, [when, q]);
   const [day, setDay] = useState<string | null>(null);
   const now = new Date();
   const live = events.filter((e) => isOpen(e, now) && e.status === "published");
@@ -190,9 +200,10 @@ function EventsView({ events, ready, isHost, role, hostLabel, reviewer, mine }: 
     { id: "going", label: "Going", keep: (e) => e.mine === "going" || e.mine === "interested" },
     { id: "official", label: "Official", keep: (e) => e.kind === "official" },
     { id: "clubs", label: "Clubs", keep: (e) => e.kind !== "official" },
+    ...(interests.length ? [{ id: "foryou" as const, label: "For you", keep: (e: Ev) => matchesInterests(e, interests) }] : []),
   ];
   const filters = base.map((f) => ({ ...f, count: everything.filter(f.keep).length }));
-  const list = everything.filter(filters.find((f) => f.id === when)!.keep).filter((e) => !day || dayKey(e.startsAt) === day);
+  const list = everything.filter(filters.find((f) => f.id === when)!.keep).filter((e) => !day || dayKey(e.startsAt) === day).filter(searchEvents(q, now) ?? (() => true));
   const next = list.find((e) => e.status === "published" && !e.canceled);
   const rest = list.filter((e) => e !== next);
   const shown = all ? rest : rest.slice(0, 6);
@@ -211,6 +222,9 @@ function EventsView({ events, ready, isHost, role, hostLabel, reviewer, mine }: 
     <section className="cevents" aria-label="Campus events" data-dense={dense ? "" : undefined}>
       <CohostInvites />
 
+      {ready && everything.length > 0 && (
+        <label className="ev-search"><Search size={16} aria-hidden="true" /><input value={q} maxLength={60} placeholder="Try: music tomorrow, workshop this week" aria-label="Search events" onChange={(x) => { setQ(x.target.value); setAll(false); }} /></label>
+      )}
       <div className="ev-top">
       {ready && everything.length > 0 ? (
         <div className="chip-row" role="group" aria-label="Which events">
@@ -231,9 +245,9 @@ function EventsView({ events, ready, isHost, role, hostLabel, reviewer, mine }: 
         <p className="rows-empty"><b>Nothing {when === "today" ? "today" : "here"}.</b> <button type="button" className="link-btn" onClick={() => { setWhen("all"); setAll(false); }}>Show all events</button></p>
       ) : (
         <>
-          {next && <div className="club-next"><h2>{heading}</h2><ul className="ev-list"><EventCard e={next} reviewer={reviewer} featured /></ul></div>}
+          {next && <div className="club-next"><h2>{heading}</h2><ul className="ev-list"><EventCard e={next} reviewer={reviewer} featured conflict={conflictOf(next, everything, classes)} onOpen={(x) => setOpenEv(x.id)} /></ul></div>}
           {groups.map(([label, items]) => (
-            <div key={label} className="ev-day"><h2>{label}</h2><ul className="ev-list">{items.map((e) => <EventCard key={e.id} e={e} reviewer={reviewer} />)}</ul></div>
+            <div key={label} className="ev-day"><h2>{label}</h2><ul className="ev-list">{items.map((e) => <EventCard key={e.id} e={e} reviewer={reviewer} conflict={conflictOf(e, everything, classes)} onOpen={(x) => setOpenEv(x.id)} />)}</ul></div>
           ))}
         </>
       )}
@@ -241,6 +255,7 @@ function EventsView({ events, ready, isHost, role, hostLabel, reviewer, mine }: 
       <Explainer />
       {rest.length > 6 && <button type="button" className="link-btn more-link" onClick={() => setAll((v) => !v)}>{all ? "Show fewer" : `Show all ${rest.length + 1}`}</button>}
     </section>
+    {openEv && everything.find((x) => x.id === openEv) && <EventDrawer e={everything.find((x) => x.id === openEv)!} conflict={conflictOf(everything.find((x) => x.id === openEv)!, everything, classes)} onClose={() => setOpenEv(null)} />}
     <CampusSide events={everything} mine={mine} day={day} onDay={(k) => { setDay(k); setAll(false); }} />
     </div>
   );

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import GradientMenu from "./GradientMenu";
 import { BadgeCheck, Check, Clock, Flag, Gamepad2, Hammer, MapPin, MoreHorizontal, Mic, PartyPopper, QrCode, Star, Store, Trophy, UserRound, Users, Utensils, X } from "lucide-react";
 import { eventActions, hostedBy, type CampusEvent } from "../lib/campusEvents";
@@ -36,7 +37,7 @@ export function EventBadge({ e }: { e: Pick<CampusEvent, "kind" | "status"> }) {
 const FLAVOR_ICON: Record<FlavorKey, typeof Hammer> = { workshop: Hammer, talk: Mic, social: PartyPopper, game: Gamepad2, meeting: Users, fair: Store, sport: Trophy, food: Utensils };
 
 /** One campus event as a ticket: a date stub tinted by its club, how close it is, what it is, and answers that react when you tap them. */
-export default function EventCard({ e, reviewer, featured = false }: { e: CampusEvent; reviewer: boolean; featured?: boolean }) {
+export default function EventCard({ e, reviewer, featured = false, conflict = null, onOpen }: { e: CampusEvent; reviewer: boolean; featured?: boolean; conflict?: string | null; onOpen?: (e: CampusEvent) => void }) {
   const [open, setOpen] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [why, setWhy] = useState("");
@@ -73,10 +74,11 @@ export default function EventCard({ e, reviewer, featured = false }: { e: Campus
         <div className="ev-tags">
           <EventBadge e={e} />
           {flavor && live && <span className="ev-flavor">{flavor.label}</span>}
+          {conflict && <span className="ev-conflict-tag" title={conflict}>Clash</span>}
           {checked && <span className="ev-checked"><Check size={11} aria-hidden="true" /> Checked in</span>}
           {when && when.tone !== "past" && <span className={"ev-count " + when.tone}>{when.tone === "live" && <i className="live-dot" aria-hidden="true" />}{when.text}</span>}
         </div>
-        <strong className="ev-title"><RichText text={e.title} /></strong>
+        <strong className="ev-title">{onOpen ? <button type="button" className="ev-open" onClick={() => onOpen(e)}><RichText text={e.title} /></button> : <RichText text={e.title} />}</strong>
         <span className="ev-host">by {hostedBy(e)}{live && (e.kind === "official" || !!e.orgId) && <VerifiedBadge label={e.kind === "official" ? "Verified: official campus office" : "Verified: club approved by a coordinator"} />}</span>
         <p className="ev-meta"><span className="sr">{new Date(e.startsAt).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}, </span>{eventTimes(e)}{e.place && <><span aria-hidden="true"> · </span><MapPin size={12} aria-hidden="true" /> {e.place}</>}</p>
         {e.cohosts.some((c) => c.status === "pending") && e.mineHost && (
@@ -95,6 +97,7 @@ export default function EventCard({ e, reviewer, featured = false }: { e: Campus
         )}
         {live && (
           <div className="ev-actions">
+            {!e.canceled && !e.mineHost && e.place && going && new Date(e.startsAt).getTime() - Date.now() < 2 * 3600_000 && new Date(e.endsAt ?? e.startsAt).getTime() > Date.now() && <Link className="btn" to="/app/campus?tab=map">Get directions</Link>}
             {!e.canceled && e.mineHost && <span className="ev-hosting"><Check size={13} aria-hidden="true" /> You are hosting</span>}
             {!e.canceled && !e.mineHost && (
               <GradientMenu

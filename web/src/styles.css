@@ -6980,3 +6980,21 @@ input[aria-invalid=true]{border-color:var(--accent)}
 .cs-c{color:var(--ink-soft);font-size:.78rem}
 .cs-ask{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:.88rem;cursor:pointer}
 .cs-ask:hover{background:var(--panel)}
+/* Campus: search, clash tag, details drawer */
+.ev-search{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink-soft)}
+.ev-search input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-size:.9rem;outline:none}
+.ev-open{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.ev-open:hover{text-decoration:underline;text-underline-offset:3px}
+.ev-conflict-tag{font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 16%,var(--surface));color:var(--accent-ink,var(--accent))}
+.ev-conflict{margin:0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));font-size:.85rem}
+.ev-drawer{position:fixed;z-index:55;top:0;right:0;bottom:0;width:min(400px,100%);overflow-y:auto;display:grid;align-content:start;gap:12px;padding:20px 22px 28px;background:var(--surface);border-left:1px solid var(--line);box-shadow:-14px 0 36px -20px rgba(16,20,18,.45)}
+.ev-drawer header{display:flex;align-items:center;justify-content:space-between}
+.ev-drawer h2{margin:0;font-family:var(--display);font-size:1.5rem;font-weight:600;line-height:1.15}
+.ev-drawer h3{margin:0 0 4px;font-size:.85rem;font-weight:600}
+.ev-drawer p{margin:0}
+.evd-facts{display:grid;gap:8px;margin:0}
+.evd-facts>div{display:grid;grid-template-columns:64px 1fr;gap:10px;font-size:.9rem}
+.evd-facts dt{color:var(--ink-soft)}.evd-facts dd{margin:0}
+.evd-map{display:inline-flex;align-items:center;gap:4px;margin-left:6px;color:var(--accent);text-decoration:none;font-size:.82rem}
+.evd-actions{display:flex;gap:8px;flex-wrap:wrap}
+.evd-cal{display:inline-flex;align-items:center;gap:6px;justify-self:start}
