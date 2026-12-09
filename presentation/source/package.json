@@ -1,0 +1,1 @@
+{"name":"orbit-html","private":true,"type":"module","scripts":{"build":"vite build","dev":"vite --port 5199"},"dependencies":{"lucide-react":"^1.88.0","motion":"^15.0.1","react":"^19.3.1","react-dom":"^19.3.1"},"devDependencies":{"@tailwindcss/vite":"^4.3.5","@vitejs/plugin-react":"^6.3.1","tailwindcss":"^4.3.5","vite":"^8.4.1","vite-plugin-singlefile":"^2.3.4"}}
