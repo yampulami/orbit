@@ -1,13 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Avatar from "../components/Avatar";
 import AvatarPicker from "../components/AvatarPicker";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import GradientMenu from "../components/GradientMenu";
 import ProfileActivity, { profileTabs, useProfileRows, type ProfileTab } from "../components/ProfileActivity";
 import RichText from "../components/RichText";
 import { gradientFor } from "../lib/look";
 import { loadAbout, type About } from "../lib/about";
-import { Flame, LogOut, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Bell, Flame, GraduationCap, HelpCircle, Lock, LogOut, Pencil, Settings as SettingsIcon, SlidersHorizontal, Trash2, User } from "lucide-react";
 import { NAME_MAX, renameMe, useDisplayName } from "../lib/displayName";
 import { pushSupported } from "../lib/push";
 import { haptic, setHaptics, useHaptics } from "../lib/haptics";
@@ -100,7 +100,7 @@ export default function Profile() {
   const uid = session?.user.id;
   const staff = useIsStaff();
   const [params, setParams] = useSearchParams();
-  const [sub, setSub] = useState<"account" | "prefs" | "notifs">("account");
+  const [sub, setSub] = useState<"account" | "privacy" | "prefs" | "notifs" | "campus" | "help">("account");
   const TABS: ProfileTab[] = ["posts", "reposts", "clubs", "edit", "settings"];
   const asked = params.get("tab");
   const tab: ProfileTab = TABS.includes(asked as ProfileTab) ? (asked as ProfileTab) : "posts";
@@ -133,13 +133,22 @@ export default function Profile() {
       : { icon: "alert", title: "The test alert did not show", message: "Turn on \"Alert me on this device\" first, and allow notifications for Orbit in your browser." });
   }
 
+  const sections = [["account", "Account", User], ["privacy", "Privacy & security", Lock], ["prefs", "Preferences", SlidersHorizontal], ["notifs", "Notifications", Bell], ["campus", "Campus", GraduationCap], ["help", "Help & support", HelpCircle]] as const;
+
   return (
     <div className="page">
-      <h1 className="sr">Profile</h1>
+      <h1 className="sr">{tab === "settings" ? "Settings" : "Profile"}</h1>
+      {tab !== "settings" && <>
       <header className="pf-head">
         <Avatar name={name} id={uid} size={88} className="pf-av" />
         <div className="pf-info">
-          <h2>{name}<AlumBadge id={uid} /></h2>
+          <div className="pf-line">
+            <h2>{name}<AlumBadge id={uid} /></h2>
+            <span className="pf-actions">
+              <button type="button" className="btn sm" onClick={() => setTab(tab === "edit" ? "posts" : "edit")}><Pencil size={14} aria-hidden="true" />{tab === "edit" ? "Done" : "Edit profile"}</button>
+              <button type="button" className="ac-icon" aria-label="Settings" onClick={() => setTab("settings")}><SettingsIcon size={18} aria-hidden="true" /></button>
+            </span>
+          </div>
           {shownUsername
             ? <p className="pf-handle" aria-label={`Username ${shownUsername}`}>@{shownUsername}</p>
             : email && !email.endsWith("@guest.orbit") && <p className="muted pf-sub">{email}</p>}
@@ -148,9 +157,7 @@ export default function Profile() {
         </div>
       </header>
 
-      <div className="pf-tabs"><GradientMenu className="gm-bar" label="Profile sections" captions tabs items={profileTabs(true, { posts: data.posts.length, reposts: data.reposts.length }, setTab, tab)} /></div>
-
-      <p className="plans-keys">Press 1 to 5 to switch sections.</p>
+      <div className="pf-tabs"><GradientMenu className="gm-bar" label="Profile sections" captions tabs items={profileTabs(false, { posts: data.posts.length, reposts: data.reposts.length }, setTab, tab)} /></div>
 
       {(tab === "posts" || tab === "reposts" || tab === "clubs") && uid && <ProfileActivity tab={tab} userId={uid} isMe name={name} data={data} />}
 
@@ -204,24 +211,49 @@ export default function Profile() {
         </>
       )}
 
+      </>}
+
       {tab === "settings" && (
-        <div className="settings-grid">
-      <div className="segment" role="radiogroup" aria-label="Settings section" style={{ gridColumn: "1/-1", justifySelf: "start", marginBottom: 16 }}>
-        {([["account", "Account"], ["prefs", "Preferences"], ["notifs", "Notifications"]] as const).map(([k, label]) => (
-          <button key={k} type="button" role="radio" aria-checked={sub === k} onClick={() => setSub(k)}>{label}</button>
-        ))}
-      </div>
+        <div className="st-page">
+          <header className="st-top">
+            <button type="button" className="ac-icon" aria-label="Back to profile" onClick={() => setTab("posts")}><ArrowLeft size={20} aria-hidden="true" /></button>
+            <h2>Settings</h2>
+          </header>
+          <div className="st-body">
+            <nav className="st-nav" aria-label="Settings sections">
+              <div className="st-me"><Avatar name={name} id={uid} size={40} /><div><strong>{name}</strong>{shownUsername && <span>@{shownUsername}</span>}</div></div>
+              {sections.map(([k, label, Icon]) => (
+                <button key={k} type="button" aria-current={sub === k ? "page" : undefined} onClick={() => setSub(k)}><Icon size={17} aria-hidden="true" />{label}</button>
+              ))}
+            </nav>
+            <div className="st-main">
       {sub === "account" && <>
+      <h2 className="st-h">Account</h2>
+      <p className="muted st-lede">Your sign-in details and recovery email.</p>
       {email && !email.endsWith("@guest.orbit") && <AccountCard email={email} username={shownUsername} />}
       {email && !email.endsWith("@guest.orbit") && supabase && <PersonalEmail schoolEmail={email} />}
+      <section className="signout">
+        <button type="button" className="btn" onClick={async () => { await signOut(); nav("/login", { replace: true }); }}><LogOut size={18} strokeWidth={1.9} aria-hidden="true" />{isGuest ? "Sign out and delete this guest" : "Sign out"}</button>
+        {isGuest && <p className="muted">You are using a guest account. Guests cannot sign back in, so signing out removes it and everything you made.</p>}
+      </section>
+      </>}
+
+      {sub === "campus" && <>
+      <h2 className="st-h">Campus</h2>
+      <p className="muted st-lede">{staff ? "Orbit uses this to ask for your work hours." : "Orbit uses this to ask for your classes and graduation."}</p>
       {uid && <KindSetting userId={uid} />}
       {uid && !staff && email && !email.endsWith("@guest.orbit") && supabase && <GraduationPanel userId={uid} compact />}
+      </>}
 
+      {sub === "help" && <>
+      <h2 className="st-h">Help &amp; support</h2>
+      <p className="muted st-lede">The rules and how your information is handled.</p>
+      <section className="notif-card"><div className="notif-row"><Link to="/terms">Terms of use</Link></div><div className="notif-row"><Link to="/privacy">Privacy policy</Link></div></section>
       </>}
 
       {sub === "prefs" && <>
+      <h2 className="st-h">Preferences</h2>
       <section className="notif-card" aria-label="Preferences">
-        <h2>Preferences</h2>
         <div className="notif-row">
           <span>Appearance</span>
           <ThemeSegment />
@@ -246,9 +278,9 @@ export default function Profile() {
       </section>
 
       </>}
-      {sub === "notifs" && (
+      {sub === "notifs" && <>
+      <h2 className="st-h">Notifications</h2>
       <section className="notif-card" aria-label="Notifications">
-        <h2>Notifications</h2>
         {([["hangouts", "Hangouts waiting for your answer"], ["reminders", "Reminders when they are due"], ["places", "Places on the map waiting for a vote"]] as const).map(([k, label]) => (
           <div className="notif-row" key={k}>
             <span id={`n-${k}`}>{label}</span>
@@ -283,7 +315,7 @@ export default function Profile() {
         )}
         {!pushSupported() && <p className="muted notif-note">Alerts only reach you while Orbit is open in a tab or window.</p>}
       </section>
-      )}
+      </>}
 
       {sub === "prefs" && p.enabled && (
         <section className="orbit-you" aria-label="Your Orbit">
@@ -315,12 +347,9 @@ export default function Profile() {
         </section>
       )}
 
-      {sub === "account" && <>
-      <section className="signout">
-        <button type="button" className="btn" onClick={async () => { await signOut(); nav("/login", { replace: true }); }}><LogOut size={18} strokeWidth={1.9} aria-hidden="true" />{isGuest ? "Sign out and delete this guest" : "Sign out"}</button>
-        {isGuest && <p className="muted">You are using a guest account. Guests cannot sign back in, so signing out removes it and everything you made.</p>}
-      </section>
-
+      {sub === "privacy" && <>
+      <h2 className="st-h">Privacy &amp; security</h2>
+      <p className="muted st-lede">Who you have blocked, and deleting your account.</p>
       {safetyLive && blocked.length > 0 && (
         <section className="blocked-card" aria-label="Blocked people">
           <h2>Blocked people</h2>
@@ -357,6 +386,8 @@ export default function Profile() {
         )}
       </section>
       </>}
+            </div>
+          </div>
         </div>
       )}
     </div>

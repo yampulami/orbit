@@ -5734,8 +5734,8 @@ p,li{text-wrap:pretty}
 /* Wide screens: use the room. Pages grow to 1400px, settings cards sit in columns, and the household set-up forms sit side by side. */
 .page{width:min(1400px,100%)}
 .page.mapview,.page:has(.plans2){width:min(1400px,100%)}
-.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));column-gap:56px;align-items:start}
-.page .settings-grid .track,.page .settings-grid .notif-card{max-width:none}
+.st-main-x{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));column-gap:56px;align-items:start}
+.page .st-main .track,.page .st-main .notif-card{max-width:none}
 .settings-grid>.signout,.settings-grid>.blocked-card,.settings-grid>.danger-zone{grid-column:1/-1}
 .rm-setup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:24px 64px;align-items:start}
 .rm-setup-grid .rm-setup{max-width:560px}
@@ -6893,20 +6893,20 @@ input[aria-invalid=true]{border-color:var(--accent)}
 .notif-more>summary{cursor:pointer;padding:10px 0;font-size:.9rem;color:var(--ink-soft)}
 .notif-more .notif-sub{padding-left:12px}
 /* Settings: compact, so a tab fits one screen */
-.settings-grid{column-gap:40px}
-.settings-grid .track,.settings-grid .notif-card{padding:12px 0;font-size:.88rem}
-.settings-grid .track h2,.settings-grid .notif-card h2{font-size:.98rem;margin-bottom:2px}
-.settings-grid .track p,.settings-grid .notif-card p{font-size:.82rem;line-height:1.4}
-.settings-grid .btn{min-height:34px;padding:6px 14px;font-size:.84rem;white-space:nowrap}
-.settings-grid .notif-row{padding:7px 0;font-size:.88rem}
-.settings-grid .switch{width:44px;height:26px}
-.settings-grid .switch span{top:3px;left:3px;width:20px;height:20px}
-.settings-grid .switch[aria-checked=true] span{transform:translateX(18px)}
-.settings-grid .account-facts{gap:4px}
-.settings-grid .account-facts>div{grid-template-columns:110px minmax(0,1fr);gap:8px}
-.settings-grid .account-facts dt{font-size:.68rem;letter-spacing:.08em;white-space:nowrap}
-.settings-grid .account-facts dd{font-size:.88rem}
-.settings-grid .segment button{min-height:32px;padding:0 12px;font-size:.84rem}
+.st-main-x{column-gap:40px}
+.st-main .track,.st-main .notif-card{padding:12px 0;font-size:.88rem}
+.st-main .track h2,.st-main .notif-card h2{font-size:.98rem;margin-bottom:2px}
+.st-main .track p,.st-main .notif-card p{font-size:.82rem;line-height:1.4}
+.st-main .btn{min-height:34px;padding:6px 14px;font-size:.84rem;white-space:nowrap}
+.st-main .notif-row{padding:7px 0;font-size:.88rem}
+.st-main .switch{width:44px;height:26px}
+.st-main .switch span{top:3px;left:3px;width:20px;height:20px}
+.st-main .switch[aria-checked=true] span{transform:translateX(18px)}
+.st-main .account-facts{gap:4px}
+.st-main .account-facts>div{grid-template-columns:110px minmax(0,1fr);gap:8px}
+.st-main .account-facts dt{font-size:.68rem;letter-spacing:.08em;white-space:nowrap}
+.st-main .account-facts dd{font-size:.88rem}
+.st-main .segment button{min-height:32px;padding:0 12px;font-size:.84rem}
 /* Share: small and calm. Copy link first, then quiet round buttons */
 .modal.share{max-width:400px;padding:18px 20px}
 .share-head h2{font-size:1.05rem}
@@ -6918,13 +6918,32 @@ input[aria-invalid=true]{border-color:var(--accent)}
 .share-opt{gap:5px;font-size:.72rem;font-weight:500;color:var(--ink-soft)}
 .share-ic{width:40px;height:40px;background:var(--panel);color:var(--ink);font-size:.9rem;border:1px solid var(--line)}
 .share-ic svg{width:18px;height:18px}
-.settings-grid .track,.settings-grid .notif-card{padding:8px 0;margin:0}
-.settings-grid .account-main{gap:4px}
-.settings-grid .account-card{gap:12px}
-.settings-grid .account-card .btn{align-self:start}
-.settings-grid .track h2{margin-bottom:0}
-.settings-grid .notif-row{padding:5px 0}
+.st-main .track,.st-main .notif-card{padding:8px 0;margin:0}
+.st-main .account-main{gap:4px}
+.st-main .account-card{gap:12px}
+.st-main .account-card .btn{align-self:start}
+.st-main .track h2{margin-bottom:0}
+.st-main .notif-row{padding:5px 0}
 /* Share: a small menu beside the Share button, on the page itself: no dimming, no blur, no scroll of its own */
 .share-back{position:fixed;inset:0;z-index:60;background:none}
 .share-pop{position:fixed;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;box-shadow:0 14px 36px -14px rgba(16,20,18,.45);max-height:calc(100dvh - 24px);overflow:visible}
 .share-pop .share-friends ul{max-height:150px}
+/* Profile header: name, small Edit profile button and the settings gear on one line */
+.pf-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pf-actions{display:inline-flex;align-items:center;gap:8px;flex:none}
+/* Settings page: a side list and one narrow column */
+.st-page{max-width:1100px;margin:0 auto;padding:4px 0 40px}
+.st-top{display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.st-top h2{margin:0;font-family:var(--display);font-size:1.5rem;font-weight:600}
+.st-body{display:grid;grid-template-columns:210px minmax(0,1fr);gap:40px;padding-top:22px}
+.st-nav{display:grid;gap:2px;align-content:start}
+.st-me{display:flex;align-items:center;gap:10px;padding:0 4px 14px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.st-me div{display:grid;line-height:1.25}.st-me span{color:var(--ink-soft);font-size:.85rem}
+.st-nav button{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:.92rem;cursor:pointer;text-align:left}
+.st-nav button:hover{background:var(--panel)}
+.st-nav button[aria-current=page]{background:var(--panel);font-weight:600}
+.st-main{max-width:720px;min-width:0}
+.st-h{margin:0 0 2px;font-family:var(--display);font-size:1.45rem;font-weight:600}
+.st-lede{margin:0 0 14px;font-size:.9rem}
+.st-main .track,.st-main .notif-card{max-width:none}
+@media (max-width:760px){.st-body{grid-template-columns:1fr;gap:14px}.st-nav{display:flex;flex-wrap:wrap;gap:4px}.st-me{display:none}}
