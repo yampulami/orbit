@@ -2,12 +2,14 @@ import { useState, type FormEvent } from "react";
 import { useAuth } from "../lib/auth";
 import { confirmBackupCode, looksLikeAddress, promoteBackupEmail, removeBackupEmail, sendBackupCode, useBackupEmail } from "../lib/backupEmail";
 import { notice } from "../lib/notice";
+import { useIsStaff } from "../lib/accountKind";
 
 type Step = "idle" | "address" | "code" | "remove" | "switch";
 
 /** Settings: a personal email for the account, so Orbit (and the people you met here) stays reachable after the school deletes your school address.
  *  Both addresses sign you in and reset your password. Changing it asks for your password, and both addresses get a notice. Only you can see this. */
 export default function PersonalEmail({ schoolEmail }: { schoolEmail: string }) {
+  const staff = useIsStaff();
   const { session, refresh } = useAuth();
   const { email, reload } = useBackupEmail(session?.user.id);
   const [step, setStep] = useState<Step>("idle");
@@ -61,7 +63,7 @@ export default function PersonalEmail({ schoolEmail }: { schoolEmail: string }) 
     <section className="track account-card" aria-label="Personal email">
       <div className="account-main">
         <h2>Keep your account after graduation</h2>
-        <p className="muted">Schools delete student email after graduation. A personal email keeps your account, clubs and friends, and either address can sign you in.</p>
+        <p className="muted">{staff ? "A personal email keeps your account if you leave the school, and either address can sign you in." : "Schools delete student email after graduation. A personal email keeps your account, clubs and friends, and either address can sign you in."}</p>
         <dl className="account-facts">
           <div><dt>School email</dt><dd>{schoolEmail}</dd></div>
           <div><dt>Personal email</dt><dd>{email === undefined ? "…" : email ?? "Not added yet"}</dd></div>
