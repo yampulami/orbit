@@ -149,7 +149,11 @@ export default function Assistant() {
 
   // "Ask Orbit" on the Feed opens it from the middle of the page.
   useEffect(() => {
-    const on = () => openFrom({ x: window.innerWidth / 2, y: 140 });
+    const on = (ev: Event) => {
+      openFrom({ x: window.innerWidth / 2, y: 140 });
+      const prompt = (ev as CustomEvent<{ prompt?: string } | undefined>).detail?.prompt;
+      if (prompt) window.setTimeout(() => send(prompt), 250);
+    };
     window.addEventListener("orbit-assistant-open", on);
     return () => window.removeEventListener("orbit-assistant-open", on);
   }); // eslint-disable-line react-hooks/exhaustive-deps

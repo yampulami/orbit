@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import GradientMenu from "./GradientMenu";
 import { BadgeCheck, Check, Clock, Flag, Gamepad2, Hammer, MapPin, MoreHorizontal, Mic, PartyPopper, QrCode, Star, Store, Trophy, UserRound, Users, Utensils, X } from "lucide-react";
 import { eventActions, hostedBy, type CampusEvent } from "../lib/campusEvents";
@@ -10,6 +9,7 @@ import VerifiedBadge from "./VerifiedBadge";
 import { cheer, goingLine } from "../lib/cheer";
 import { checkinActions, checkinOpen, useMyCheckins } from "../lib/checkin";
 import EventCheckin from "./EventCheckin";
+import EventAction from "./EventAction";
 
 export const eventWhen = (e: Pick<CampusEvent, "startsAt" | "endsAt">) => {
   const s = new Date(e.startsAt);
@@ -37,7 +37,7 @@ export function EventBadge({ e }: { e: Pick<CampusEvent, "kind" | "status"> }) {
 const FLAVOR_ICON: Record<FlavorKey, typeof Hammer> = { workshop: Hammer, talk: Mic, social: PartyPopper, game: Gamepad2, meeting: Users, fair: Store, sport: Trophy, food: Utensils };
 
 /** One campus event as a ticket: a date stub tinted by its club, how close it is, what it is, and answers that react when you tap them. */
-export default function EventCard({ e, reviewer, featured = false, conflict = null, onOpen }: { e: CampusEvent; reviewer: boolean; featured?: boolean; conflict?: string | null; onOpen?: (e: CampusEvent) => void }) {
+export default function EventCard({ e, reviewer, featured = false, conflict = null, onOpen }: { e: CampusEvent; reviewer: boolean; featured?: boolean; conflict?: string | null; onOpen?: (e: CampusEvent, manage?: boolean) => void }) {
   const [open, setOpen] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [why, setWhy] = useState("");
@@ -63,7 +63,7 @@ export default function EventCard({ e, reviewer, featured = false, conflict = nu
   }
 
   return (
-    <li className={"ev " + e.kind + (e.canceled ? " canceled" : "") + (live ? "" : " waiting") + (featured ? " featured" : "") + (going ? " is-going" : "")} style={{ ["--h" as string]: hue }}>
+    <li className={"ev " + e.kind + (e.canceled ? " canceled" : "") + (live ? "" : " waiting") + (featured ? " featured" : "") + (going ? " is-going" : "") + (onOpen ? " row" : "")} style={{ ["--h" as string]: hue }}>
       <div className="ev-stub" aria-hidden="true">
         <span className="ev-mon">{d.toLocaleDateString(undefined, { month: "short" })}</span>
         <b>{d.getDate()}</b>
@@ -90,16 +90,15 @@ export default function EventCard({ e, reviewer, featured = false, conflict = nu
         {e.status === "rejected" && <p className="cevent-note" role="status">Not approved{e.note ? `: ${e.note}` : "."} You can post it again with changes.</p>}
         {e.status === "removed" && <p className="cevent-note" role="status">A coordinator removed this event, so students cannot see it.{reviewer ? "" : " Ask a coordinator if you think that was a mistake."}</p>}
         {e.status === "removed" && reviewer && <div className="cevent-actions"><button type="button" className="btn" onClick={() => void eventActions.setRemoved(e.id, false)}>Bring it back</button></div>}
-        {e.description && (
+        {e.description && !onOpen && (
           <p className={"ev-desc" + (open ? " open" : "")}><RichText text={e.description} />{" "}
             {e.description.length > 110 && <button type="button" className="link-btn" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? "Less" : "More"}</button>}
           </p>
         )}
         {live && (
           <div className="ev-actions">
-            {!e.canceled && !e.mineHost && e.place && going && new Date(e.startsAt).getTime() - Date.now() < 2 * 3600_000 && new Date(e.endsAt ?? e.startsAt).getTime() > Date.now() && <Link className="btn" to="/app/campus?tab=map">Get directions</Link>}
-            {!e.canceled && e.mineHost && <span className="ev-hosting"><Check size={13} aria-hidden="true" /> You are hosting</span>}
-            {!e.canceled && !e.mineHost && (
+            {!onOpen && !e.canceled && e.mineHost && <span className="ev-hosting"><Check size={13} aria-hidden="true" /> You are hosting</span>}
+            {!onOpen && !e.canceled && !e.mineHost && (
               <GradientMenu
                 label={`Your answer for ${e.title}`}
                 items={[
@@ -143,6 +142,7 @@ export default function EventCard({ e, reviewer, featured = false, conflict = nu
         )}
         {runCi && e.manage && <div className="ev-ci-panel"><EventCheckin e={e} /></div>}
       </div>
+      {onOpen && live && <div className="ev-side"><EventAction e={e} conflict={conflict} onOpen={onOpen} /></div>}
     </li>
   );
 }

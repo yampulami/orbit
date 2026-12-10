@@ -65,3 +65,25 @@ export const matchesInterests = (e: CampusEvent, interests: string[]) => {
   const hay = `${e.title} ${e.description} ${e.host}`.toLowerCase();
   return interests.some((i) => i.trim() && hay.includes(i.trim().toLowerCase()));
 };
+
+const SOON = 2 * HOUR;
+/** Is it about to start, or on right now? */
+export const startsSoon = (e: Pick<CampusEvent, "startsAt" | "endsAt">, now = Date.now()) => new Date(e.startsAt).getTime() - now < SOON && endOf(e) > now;
+/** A meeting link written into the place or description, for an online event. */
+export const meetingLink = (e: Pick<CampusEvent, "place" | "description">) => `${e.place} ${e.description}`.match(/https?:\/\/[^\s)]+/)?.[0] ?? null;
+
+export type Primary = "join" | "going" | "directions" | "manage" | "conflict" | "meeting" | "details";
+/** The one action that fits where you are with this event. */
+export function primaryFor(e: CampusEvent, conflict: string | null, now = Date.now()): Primary {
+  if (e.canceled) return "details";
+  if (e.mineHost) return "manage";
+  if (meetingLink(e) && startsSoon(e, now)) return "meeting";
+  if (e.mine === "going") return e.place && startsSoon(e, now) ? "directions" : "going";
+  return conflict ? "conflict" : "join";
+}
+
+/** Monday to Sunday of the week that holds this date. */
+export function weekOf(d: Date): Date[] {
+  const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
+}
