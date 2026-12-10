@@ -7223,3 +7223,7 @@ button.aw-item:hover{background:var(--panel)}
 }
 .btn.primary:focus-visible::after{width:16px;margin-left:0;opacity:1}
 @media (prefers-reduced-motion:reduce){.btn::before,.btn::after{transition:none}}
+.ft-line{align-items:flex-start;line-height:1.45;padding-top:6px;padding-bottom:6px}
+.ft-line i{margin-top:calc((1lh - 8px) / 2)}
+.ft-line b{flex:none;margin-left:auto;padding-left:12px}
+.ft-line span{min-width:0}
