@@ -15,14 +15,20 @@ const NEEDS = "needs" as const;
 const categoryOptions = (Object.keys(CATEGORY) as PlaceCategory[]).map((c) => ({ value: c, label: CATEGORY[c].label }));
 
 /** The campus map for the signed-in student's own university. Tap Add a place, tap the map, name it, and other students confirm it. */
-export default function CampusMap({ embedded = false }: { embedded?: boolean }) {
+export default function CampusMap({ embedded = false, place }: { embedded?: boolean; place?: string }) {
   const nav = useNavigate();
   const { status, campus, places, live, open, source, error, partial, reviewed } = useMapPlaces();
   const [cat, setCat] = useState<PlaceCategory | typeof ALL | typeof NEEDS>(ALL);
   // Four kinds of place show at first; the rest open with "More" (and open by themselves if one of them is picked).
   const [allCats, setAllCats] = useState(false);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(place ?? "");
   const [sel, setSel] = useState<string | null>(null);
+  // Coming from an event: pick the building it is in once the places have loaded.
+  useEffect(() => {
+    if (!place || sel) return;
+    const hit = places.find((p) => p.name.toLowerCase() === place.toLowerCase()) ?? places.find((p) => place.toLowerCase().includes(p.name.toLowerCase()) || p.name.toLowerCase().includes(place.toLowerCase()));
+    if (hit) setSel(hit.id);
+  }, [place, places, sel]);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState<{ lat: number; lng: number } | null>(null);
   const [name, setName] = useState("");

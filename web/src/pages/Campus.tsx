@@ -3,7 +3,7 @@ import { useAuth } from "../lib/auth";
 import { Suspense, lazy, useEffect, useState } from "react";
 import ClubGlyph from "../components/ClubGlyph";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { BadgeCheck, CalendarDays, ChevronDown, Compass, Info, Plus, ShieldCheck, UserRound, Users } from "lucide-react";
+import { BadgeCheck, CalendarDays, ChevronDown, Compass, Info, MapPin, Plus, ShieldCheck, SlidersHorizontal, UserRound, Users, X } from "lucide-react";
 import { isOpen, setDemoRole, useCampusEvents, type Role } from "../lib/campusEvents";
 import { CATEGORIES, orgHue, useCampusOrgs, type Org } from "../lib/campusOrgs";
 import { dayLabel } from "../lib/look";
@@ -21,6 +21,8 @@ import EmptyState from "../components/EmptyState";
 import AvatarStack from "../components/AvatarStack";
 import { ArrangeItem, ArrangeList } from "../components/Arrange";
 import { Search } from "lucide-react";
+import { AgendaRow, FeaturedEvent, MonthView, MyAgenda } from "../components/EventViews";
+import { eventFlavor } from "../lib/look";
 import { applyOrder, useSavedOrder } from "../lib/order";
 import { useIsPhone } from "../lib/phone";
 import RichText from "../components/RichText";
@@ -35,9 +37,10 @@ import { loadProfile } from "../lib/profile";
 // The map is a big download, so it loads only when its tab is opened.
 const CampusMap = lazy(() => import("./CampusMap"));
 
-type Tab = "events" | "clubs" | "map";
+type Tab = "events" | "mine" | "clubs" | "map";
 type View = "discover" | "review";
-const asTab = (v: string | null): Tab => (v === "clubs" || v === "map" ? v : "events");
+const TABS: [Tab, string, typeof Compass][] = [["events", "Discover", Compass], ["mine", "My events", CalendarDays], ["clubs", "Clubs", Users], ["map", "Map", MapPin]];
+const asTab = (v: string | null): Tab => (v === "clubs" || v === "map" || v === "mine" ? v : "events");
 
 /** Campus: your clubs down a rail on the left, like servers, and Discover beside it: the events and clubs open to everyone on campus. A club is set up first
  *  (a coordinator approves it), and its events are posted from inside the club. Coordinators also get Review on the rail. */
@@ -58,6 +61,7 @@ export default function Campus() {
   const railClubs = applyOrder(mine.filter((o) => o.status !== "removed"), clubOrder);
   const [creating, setCreating] = useState<"club" | "circle" | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const [posting, setPosting] = useState(false);
   const waitingOrgs = orgs.filter((o) => o.status === "pending");
   const myId = useAuth().session?.user.id;
   const { claims } = useGradClaims(reviewer, myId);
@@ -70,32 +74,35 @@ export default function Campus() {
   const weekEnd = Date.now() + 7 * 24 * 3600_000;
   const thisWeek = events.filter((e) => e.status === "published" && !e.canceled && new Date(e.startsAt).getTime() > Date.now() - 3 * 3600_000 && new Date(e.startsAt).getTime() < weekEnd).length;
   const toJoin = orgs.filter((o) => o.status === "active" && !mine.some((m) => m.id === o.id)).length;
-  const head = tab === "map" ? "The campus map" : tab === "clubs" ? (toJoin === 0 ? "You have joined every club" : `${toJoin} club${toJoin === 1 ? "" : "s"} and circle${toJoin === 1 ? "" : "s"} to join`) : thisWeek === 0 ? "Nothing on this week" : `${thisWeek} event${thisWeek === 1 ? "" : "s"} this week`;
+  const head = tab === "mine" ? "Your agenda" : tab === "map" ? "The campus map" : tab === "clubs" ? (toJoin === 0 ? "You have joined every club" : `${toJoin} club${toJoin === 1 ? "" : "s"} and circle${toJoin === 1 ? "" : "s"} to join`) : thisWeek === 0 ? "Nothing on this week" : `${thisWeek} event${thisWeek === 1 ? "" : "s"} this week`;
 
   return (
     <div className="page campus">
       <div className="campus-shell">
         <nav className="crail" aria-label="Your clubs">
-          <button type="button" className="rail-ico rail-home" aria-label="Discover" aria-current={current === "discover" && !creating ? "page" : undefined} data-tip="Discover" onClick={() => go("discover")}><Compass size={22} aria-hidden="true" /></button>
+          <button type="button" className="rail-ico rail-home rail-narrow" aria-label="Discover" aria-current={current === "discover" && !creating ? "page" : undefined} data-tip="Discover" onClick={() => go("discover")}><Compass size={22} aria-hidden="true" /></button>
+          {TABS.map(([id, label, Icon]) => (
+            <button key={id} type="button" className="rail-ico rail-home rail-wide" aria-label={label} aria-current={current === "discover" && !creating && tab === id ? "page" : undefined} onClick={() => { go("discover"); pickTab(id); }}><Icon size={20} aria-hidden="true" /><span className="rail-lbl">{label}</span></button>
+          ))}
           {reviewer && (
             <button type="button" className="rail-ico rail-home" aria-label="Review" aria-current={current === "review" && !creating ? "page" : undefined} data-tip="Review" onClick={() => go("review")}>
-              <ShieldCheck size={22} aria-hidden="true" />{reviewCount > 0 && <span className="rail-badge">{reviewCount}</span>}
+              <ShieldCheck size={22} aria-hidden="true" /><span className="rail-lbl">Review</span>{reviewCount > 0 && <span className="rail-badge">{reviewCount}</span>}
             </button>
           )}
           <span className="rail-sep" aria-hidden="true" />
-          <span className="rail-cap">Clubs</span>
+          <span className="rail-cap">Your clubs</span>
           <ArrangeList as="div" axis={phone ? "x" : "y"} ids={railClubs.map((o) => o.id)} onChange={setClubOrder} className="rail-clubs">
             {railClubs.map((o) => (
               <ArrangeItem key={o.id} as="div" id={o.id} className="rail-item">
                 <Link to={`/app/campus/clubs/${o.id}`} className="rail-ico" style={{ ["--h" as string]: orgHue(o) }} aria-label={o.name} data-tip={o.name} draggable={false}>
-                  <ClubGlyph icon={o.icon} name={o.name} />
+                  <span className="rail-glyph"><ClubGlyph icon={o.icon} name={o.name} /></span><span className="rail-lbl">{o.name}</span>
                   {o.status === "pending" && <span className="rail-badge wait" aria-hidden="true" />}
                 </Link>
               </ArrangeItem>
             ))}
           </ArrangeList>
           <span className="rail-add">
-            <button type="button" className="rail-ico rail-plus" aria-label="Start a club or circle" aria-expanded={menu} data-tip="Start something" onClick={() => setMenu((v) => !v)}><Plus size={22} aria-hidden="true" /></button>
+            <button type="button" className="rail-ico rail-plus" aria-label="Start a club or circle" aria-expanded={menu} data-tip="Start something" onClick={() => setMenu((v) => !v)}><Plus size={22} aria-hidden="true" /><span className="rail-lbl">Start a club</span></button>
             {menu && (
               <span className="rail-menu" role="menu">
                 <button type="button" role="menuitem" onClick={() => { setMenu(false); setCreating("club"); }}>{reviewer ? "Set up a club" : "Start a club"}</button>
@@ -127,15 +134,22 @@ export default function Campus() {
             <>
               <header className="campus-head">
                 <h2 className="sr">{head}</h2>
-                <div className="segment campus-seg" role="tablist" aria-label="Events, clubs or map">
-                  <button type="button" role="tab" aria-selected={tab === "events"} onClick={() => pickTab("events")}>Events</button>
-                  <button type="button" role="tab" aria-selected={tab === "clubs"} onClick={() => pickTab("clubs")}>Clubs</button>
-                  <button type="button" role="tab" aria-selected={tab === "map"} onClick={() => pickTab("map")}>Map</button>
+                <div className="ch-top">
+                  <p className="ch-date">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
+                  {isHost && tab !== "map" && tab !== "clubs" && <button type="button" className="btn sm primary ch-create" onClick={() => { pickTab("events"); setPosting(true); }}><Plus size={15} aria-hidden="true" /> Create event</button>}
+                </div>
+                <div className="campus-tabs" role="tablist" aria-label="Discover, my events, clubs or map">
+                  {TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => pickTab(id)}>{label}</button>)}
                 </div>
               </header>
-              {tab === "events" && <EventsView events={events} ready={ready} isHost={isHost} role={role} hostLabel={hostLabel} reviewer={reviewer} mine={mine} />}
+              {(tab === "events" || tab === "mine") && <EventsView mode={tab} events={events} ready={ready} isHost={isHost} role={role} hostLabel={hostLabel} reviewer={reviewer} mine={mine} posting={posting} setPosting={setPosting} />}
               {tab === "clubs" && <ClubsView mine={mine} all={orgs} />}
-              {tab === "map" && <Suspense fallback={<div className="skeleton sk-card" aria-busy="true" />}><CampusMap embedded /></Suspense>}
+              {tab === "map" && (
+                <>
+                  <MapNext events={events} onPlace={(pl) => setParams({ tab: "map", place: pl }, { replace: true })} />
+                  <Suspense fallback={<div className="skeleton sk-card" aria-busy="true" />}><CampusMap key={params.get("place") ?? ""} embedded place={params.get("place") ?? undefined} /></Suspense>
+                </>
+              )}
               {!reviewer && tab !== "map" && (
                 <div className="vs-entry">
                   <button type="button" className="link-btn" onClick={() => setVerifying(true)}><BadgeCheck size={14} aria-hidden="true" /> Run student life at your school? Verify your staff role</button>
@@ -172,19 +186,37 @@ function Explainer() {
   );
 }
 
-function EventsView({ events, ready, isHost, role, hostLabel, reviewer, mine }: { mine: Org[]; events: ReturnType<typeof useCampusEvents>["events"]; ready: boolean; isHost: boolean; role: Role | null; hostLabel: string | null; reviewer: boolean }) {
-  const [form, setForm] = useState(false);
+/** On the map tab: where your next event is, with a button that finds the building. */
+function MapNext({ events, onPlace }: { events: ReturnType<typeof useCampusEvents>["events"]; onPlace: (place: string) => void }) {
+  const t = Date.now();
+  const live = events.filter((e) => e.status === "published" && !e.canceled && e.place && new Date(e.endsAt ?? e.startsAt).getTime() > t);
+  const e = live.find((x) => x.mine === "going" || x.mineHost) ?? live[0];
+  if (!e) return null;
+  return (
+    <div className="map-next">
+      <span><b>{e.place}</b><small>{e.title} • {new Date(e.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</small></span>
+      <button type="button" className="btn dark" onClick={() => onPlace(e.place)}>Directions</button>
+    </div>
+  );
+}
+
+type Ws = { when: "all" | "today" | "week"; src: "all" | "official" | "clubs"; cat: string | null; going: boolean; foryou: boolean };
+const NO_FILTERS: Ws = { when: "all", src: "all", cat: null, going: false, foryou: false };
+
+function EventsView({ mode, events, ready, isHost, role, hostLabel, reviewer, mine, posting: form, setPosting: setForm }: { mode: "events" | "mine"; mine: Org[]; events: ReturnType<typeof useCampusEvents>["events"]; ready: boolean; isHost: boolean; role: Role | null; hostLabel: string | null; reviewer: boolean; posting: boolean; setPosting: (v: boolean) => void }) {
   const [all, setAll] = useState(false);
   // a one-line-per-event view, for scanning a busy week; the choice is kept on this device
   const [dense, setDense] = useState(() => { try { return localStorage.getItem("orbit-events-dense") === "1"; } catch { return false; } });
   const toggleDense = () => setDense((d) => { try { localStorage.setItem("orbit-events-dense", d ? "0" : "1"); } catch { /* it still switches */ } return !d; });
-  const [when, setWhen] = useState<"all" | "today" | "week" | "going" | "official" | "clubs" | "foryou">(() => { try { const v = sessionStorage.getItem("orbit-ev-filter"); return (["today", "week", "going", "official", "clubs", "foryou"].includes(v ?? "") ? v : "all") as "all"; } catch { return "all"; } });
+  const [f, setF] = useState<Ws>(() => { try { return { ...NO_FILTERS, ...JSON.parse(sessionStorage.getItem("orbit-ev-f2") ?? "{}") }; } catch { return NO_FILTERS; } });
   const [q, setQ] = useState(() => { try { return sessionStorage.getItem("orbit-ev-q") ?? ""; } catch { return ""; } });
-  const [openEv, setOpenEv] = useState<string | null>(null);
+  const [shownAs, setShownAs] = useState<"agenda" | "calendar">("agenda");
+  const [more, setMore] = useState(false);
+  const [openEv, setOpenEv] = useState<{ id: string; manage: boolean } | null>(() => { const id = new URLSearchParams(window.location.search).get("event"); return id ? { id, manage: false } : null; });
   const classes = useClasses();
   const uidNow = useAuth().session?.user.id;
   const interests = (uidNow && loadProfile(uidNow)?.interests) || [];
-  useEffect(() => { try { sessionStorage.setItem("orbit-ev-filter", when); sessionStorage.setItem("orbit-ev-q", q); } catch { /* it still works */ } }, [when, q]);
+  useEffect(() => { try { sessionStorage.setItem("orbit-ev-f2", JSON.stringify(f)); sessionStorage.setItem("orbit-ev-q", q); } catch { /* it still works */ } }, [f, q]);
   const [day, setDay] = useState<string | null>(null);
   const now = new Date();
   const live = events.filter((e) => isOpen(e, now) && e.status === "published");
@@ -192,23 +224,28 @@ function EventsView({ events, ready, isHost, role, hostLabel, reviewer, mine }: 
   const everything = [...mineElsewhere, ...live].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const dayKey = (iso: string) => new Date(iso).toDateString();
   const inWeek = (iso: string) => new Date(iso).getTime() - now.getTime() < 7 * 24 * 3600_000;
-  type Ev = (typeof everything)[number];
-  const base: { id: typeof when; label: string; keep: (e: Ev) => boolean }[] = [
-    { id: "all", label: "Upcoming", keep: () => true },
-    { id: "today", label: "Today", keep: (e) => dayKey(e.startsAt) === now.toDateString() },
-    { id: "week", label: "This week", keep: (e) => inWeek(e.startsAt) },
-    { id: "going", label: "Going", keep: (e) => e.mine === "going" || e.mine === "interested" },
-    { id: "official", label: "Official", keep: (e) => e.kind === "official" },
-    { id: "clubs", label: "Clubs", keep: (e) => e.kind !== "official" },
-    ...(interests.length ? [{ id: "foryou" as const, label: "For you", keep: (e: Ev) => matchesInterests(e, interests) }] : []),
-  ];
-  const filters = base.map((f) => ({ ...f, count: everything.filter(f.keep).length }));
-  const list = everything.filter(filters.find((f) => f.id === when)!.keep).filter((e) => !day || dayKey(e.startsAt) === day).filter(searchEvents(q, now) ?? (() => true));
-  const next = list.find((e) => e.status === "published" && !e.canceled);
-  const rest = list.filter((e) => e !== next);
-  const shown = all ? rest : rest.slice(0, 6);
+  const cats = [...new Map(everything.map((e) => eventFlavor(e.title, e.description)).filter((x): x is { key: never; label: string } => !!x).map((x) => [x.key as string, x.label])).entries()];
+  const keep = (e: (typeof everything)[number]) =>
+    (f.when === "all" || (f.when === "today" ? dayKey(e.startsAt) === now.toDateString() : inWeek(e.startsAt)))
+    && (f.src === "all" || (f.src === "official" ? e.kind === "official" : e.kind !== "official"))
+    && (!f.cat || eventFlavor(e.title, e.description)?.key === f.cat)
+    && (!f.going || e.mine === "going" || e.mine === "interested" || e.mineHost)
+    && (!f.foryou || matchesInterests(e, interests))
+    && (!day || dayKey(e.startsAt) === day);
+  const list = everything.filter(keep).filter(searchEvents(q, now) ?? (() => true));
+  const extra = (f.src !== "all" ? 1 : 0) + (f.cat ? 1 : 0) + (f.going ? 1 : 0) + (f.foryou ? 1 : 0) + (dense ? 1 : 0);
+  const narrowed = !!q.trim() || !!day || f.when !== "all" || extra > (dense ? 1 : 0);
+  const featured = !narrowed && shownAs === "agenda" ? list.find((e) => e.status === "published" && !e.canceled) : undefined;
+  const rest = list.filter((e) => e !== featured);
+  const shown = all ? rest : rest.slice(0, 8);
+  const soon = shown.filter((e) => !dense && inWeek(e.startsAt));
+  const later = shown.filter((e) => dense || !inWeek(e.startsAt));
   const groups: [string, typeof rest][] = [];
-  for (const e of shown) { const k = dayLabel(e.startsAt, now); const g = groups.find((x) => x[0] === k); if (g) g[1].push(e); else groups.push([k, [e]]); }
+  for (const e of soon) { const k = dayLabel(e.startsAt, now); const g = groups.find((x) => x[0] === k); if (g) g[1].push(e); else groups.push([k, [e]]); }
+  const todayN = everything.filter((e) => dayKey(e.startsAt) === now.toDateString()).length;
+  const open = (e: { id: string }, manage = false) => setOpenEv({ id: e.id, manage });
+  const sel = openEv ? everything.find((x) => x.id === openEv.id) ?? events.find((x) => x.id === openEv.id) : undefined;
+  const reset = () => { setF(NO_FILTERS); setQ(""); setDay(null); setAll(false); };
 
   // The heading follows the time of day, like a person would say it.
   const hr = now.getHours(), dow = now.getDay();
@@ -217,46 +254,84 @@ function EventsView({ events, ready, isHost, role, hostLabel, reviewer, mine }: 
   // Posting an event takes over the page, so there is one thing to look at.
   if (form && isHost) return <section className="cevents" aria-label="New event"><EventForm hostLabel={hostLabel} role={role} onDone={() => setForm(false)} /></section>;
 
+  const chip = (label: string, on: boolean, click: () => void) => <button type="button" className="chip-btn" aria-pressed={on} onClick={() => { click(); setAll(false); }}>{label}</button>;
   return (
-    <div className="ev-layout">
-    <section className="cevents" aria-label="Campus events" data-dense={dense ? "" : undefined}>
+    <div className="ev-layout" data-drawer={sel ? "" : undefined}>
+    <section className="cevents" aria-label={mode === "mine" ? "My events" : "Campus events"}>
       <CohostInvites />
-
-      {ready && everything.length > 0 && (
-        <label className="ev-search"><Search size={16} aria-hidden="true" /><input value={q} maxLength={60} placeholder="Try: music tomorrow, workshop this week" aria-label="Search events" onChange={(x) => { setQ(x.target.value); setAll(false); }} /></label>
-      )}
-      <div className="ev-top">
-      {ready && everything.length > 0 ? (
-        <div className="chip-row" role="group" aria-label="Which events">
-          {filters.map((f) => <button key={f.id} type="button" className="chip-btn" aria-pressed={when === f.id} disabled={f.id !== "all" && f.count === 0} onClick={() => { setWhen(f.id); setAll(false); }}>{f.label}{f.id !== "all" && <span className="chip-n">{f.count}</span>}</button>)}
-        </div>
-      ) : <span />}
-      <div className="ev-tools">
-        {ready && everything.length > 3 && <button type="button" className="chip-btn ev-dense" aria-pressed={dense} onClick={toggleDense} title="One line per event">Compact</button>}
-        {isHost && <button type="button" className="btn sm primary ev-post" onClick={() => setForm(true)}>Post an event</button>}
-      </div>
-      </div>
-
+      {mode === "mine" ? (
+        <MyAgenda events={events} classes={classes} onOpen={open} />
+      ) : (
+        <>
       {!ready ? (
         <div aria-busy="true" aria-label="Loading campus events"><div className="skeleton sk-tile" /></div>
       ) : everything.length === 0 ? (
         <p className="rows-empty"><b>No campus events yet.</b> When a department or club posts one, it shows up here and in your bell.</p>
-      ) : list.length === 0 ? (
-        <p className="rows-empty"><b>Nothing {when === "today" ? "today" : "here"}.</b> <button type="button" className="link-btn" onClick={() => { setWhen("all"); setAll(false); }}>Show all events</button></p>
       ) : (
         <>
-          {next && <div className="club-next"><h2>{heading}</h2><ul className="ev-list"><EventCard e={next} reviewer={reviewer} featured conflict={conflictOf(next, everything, classes)} onOpen={(x) => setOpenEv(x.id)} /></ul></div>}
-          {groups.map(([label, items]) => (
-            <div key={label} className="ev-day"><h2>{label}</h2><ul className="ev-list">{items.map((e) => <EventCard key={e.id} e={e} reviewer={reviewer} conflict={conflictOf(e, everything, classes)} onOpen={(x) => setOpenEv(x.id)} />)}</ul></div>
-          ))}
+          {featured && (
+            <div className="club-next">
+              <div className="ev-sech"><h2>{heading}</h2>{todayN > 0 && <span>{todayN} {todayN === 1 ? "event" : "events"} today</span>}</div>
+              <FeaturedEvent e={featured} conflict={conflictOf(featured, everything, classes)} onOpen={open} />
+            </div>
+          )}
+          <div className="ev-sech explore"><h2>{narrowed ? "Events" : "Explore events"}</h2>
+            <label className="ev-search"><Search size={15} aria-hidden="true" /><input value={q} maxLength={60} placeholder="Try: music tomorrow" aria-label="Search events" onChange={(x) => { setQ(x.target.value); setAll(false); }} /></label>
+          </div>
+          <div className="ev-top">
+            <div className="chip-row" role="group" aria-label="When">
+              {chip("Upcoming", f.when === "all", () => setF({ ...f, when: "all" }))}
+              {chip("Today", f.when === "today", () => setF({ ...f, when: "today" }))}
+              {chip("This week", f.when === "week", () => setF({ ...f, when: "week" }))}
+              {day && <button type="button" className="chip-btn" aria-pressed onClick={() => setDay(null)}>{new Date(day).toLocaleDateString(undefined, { month: "short", day: "numeric" })} <X size={12} aria-hidden="true" /></button>}
+            </div>
+            <div className="ev-tools">
+              <button type="button" className="ev-tool" aria-expanded={more} aria-controls="evf" onClick={() => setMore((v) => !v)}><SlidersHorizontal size={14} aria-hidden="true" /> Filters{extra > 0 && <span className="chip-n">{extra}</span>}</button>
+              <span className="ev-bar" aria-hidden="true" />
+              <button type="button" className="ev-tool" aria-pressed={shownAs === "calendar"} onClick={() => setShownAs(shownAs === "calendar" ? "agenda" : "calendar")}><CalendarDays size={14} aria-hidden="true" /> {shownAs === "calendar" ? "Agenda" : "Calendar"}</button>
+            </div>
+          </div>
+          {more && (
+            <div className="ev-filters" id="evf" role="group" aria-label="More filters">
+              <div><span>Source</span><div className="chip-row">
+                {chip("All", f.src === "all", () => setF({ ...f, src: "all" }))}
+                {chip("Official", f.src === "official", () => setF({ ...f, src: "official" }))}
+                {chip("Student clubs", f.src === "clubs", () => setF({ ...f, src: "clubs" }))}
+              </div></div>
+              {cats.length > 0 && <div><span>Category</span><div className="chip-row">
+                {chip("All", !f.cat, () => setF({ ...f, cat: null }))}
+                {cats.map(([k, label]) => chip(label, f.cat === k, () => setF({ ...f, cat: f.cat === k ? null : k })))}
+              </div></div>}
+              <div><span>Show</span><div className="chip-row">
+                {chip("Going or saved", f.going, () => setF({ ...f, going: !f.going }))}
+                {interests.length > 0 && chip("For you", f.foryou, () => setF({ ...f, foryou: !f.foryou }))}
+                {chip("One line each", dense, toggleDense)}
+                <label className="ev-date">Date <input type="date" aria-label="Pick a date" value={day ? new Date(day).toLocaleDateString("en-CA") : ""} onChange={(x) => setDay(x.target.value ? new Date(x.target.value + "T00:00").toDateString() : null)} /></label>
+              </div></div>
+            </div>
+          )}
+          {shownAs === "calendar" ? <MonthView events={list} onOpen={open} />
+          : list.length === 0 ? (
+            <p className="rows-empty"><b>Nothing here.</b> <button type="button" className="link-btn" onClick={reset}>Clear filters</button></p>
+          ) : (
+            <>
+              {groups.map(([label, items]) => (
+                <div key={label} className="ev-day"><h3>{label}</h3><ul className="ev-list">{items.map((e) => <EventCard key={e.id} e={e} reviewer={reviewer} conflict={conflictOf(e, everything, classes)} onOpen={open} />)}</ul></div>
+              ))}
+              {later.length > 0 && <div className="ev-day"><h3>{dense ? "All events" : "Later"}</h3><ul className="ev-agendalist">{later.map((e) => <AgendaRow key={e.id} e={e} onOpen={open} />)}</ul></div>}
+              {rest.length > 8 && <button type="button" className="link-btn more-link" onClick={() => setAll((v) => !v)}>{all ? "Show fewer" : `Show all ${rest.length}`}</button>}
+            </>
+          )}
         </>
       )}
       <AttendedList />
       <Explainer />
-      {rest.length > 6 && <button type="button" className="link-btn more-link" onClick={() => setAll((v) => !v)}>{all ? "Show fewer" : `Show all ${rest.length + 1}`}</button>}
+        </>
+      )}
     </section>
-    {openEv && everything.find((x) => x.id === openEv) && <EventDrawer e={everything.find((x) => x.id === openEv)!} conflict={conflictOf(everything.find((x) => x.id === openEv)!, everything, classes)} onClose={() => setOpenEv(null)} />}
-    <CampusSide events={everything} mine={mine} day={day} onDay={(k) => { setDay(k); setAll(false); }} />
+    {sel
+      ? <EventDrawer e={sel} manage={openEv!.manage} conflict={conflictOf(sel, everything, classes)} onClose={() => setOpenEv(null)} />
+      : <CampusSide events={everything} mine={mine} day={day} onDay={(k) => { setDay(k); setAll(false); }} />}
     </div>
   );
 }

@@ -68,7 +68,15 @@ export default function CampusSide({ events, mine, day, onDay }: { events: Campu
         </section>
       )}
 
-      <button type="button" className="cs-ask" onClick={() => window.dispatchEvent(new CustomEvent("orbit-assistant-open"))}><Sparkles size={16} aria-hidden="true" /> Ask Orbit what to do on campus</button>
+      <section className="cs-block cs-assist" aria-label="Ask Orbit">
+        <h2><Sparkles size={15} aria-hidden="true" /> Ask Orbit</h2>
+        <p className="muted">Find something to do on campus.</p>
+        <ul>
+          {["What’s happening after my last class?", "Find events related to my interests", "What are my clubs doing this week?", "Where is my next event?"].map((q) => (
+            <li key={q}><button type="button" onClick={() => window.dispatchEvent(new CustomEvent("orbit-assistant-open", { detail: { prompt: q } }))}>{q}<ChevronRight size={14} aria-hidden="true" /></button></li>
+          ))}
+        </ul>
+      </section>
     </aside>
   );
 }
