@@ -7148,3 +7148,27 @@ button.aw-item:hover{background:var(--panel)}
 .ev-drawer{grid-template-columns:minmax(0,1fr)}
 .ev-drawer a,.ev-drawer p{overflow-wrap:anywhere;word-break:break-word}
 .ev-drawer *{min-width:0}
+
+/* ── The popup (event details and manage) ── */
+.pop-layer{position:fixed;inset:0;z-index:80}
+.pop-veil{position:absolute;inset:0;background:rgba(10,12,11,.28);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.pop-wrap{position:relative;display:flex;align-items:center;justify-content:center;height:100%;padding:24px;pointer-events:none}
+.pop{position:relative;display:flex;flex-direction:column;width:min(480px,100%);max-height:88dvh;overflow:hidden;border-radius:28px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 24px 60px -28px rgba(0,0,0,.45);outline:none;pointer-events:auto}
+.pop-x{position:absolute;top:14px;right:14px;z-index:1;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:var(--panel);color:var(--ink-soft);cursor:pointer}
+.pop-x:hover{color:var(--ink)}
+.pop-x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pop-head{flex:none;padding:22px 60px 8px 24px}
+.pop-head h2{margin:0;font-family:var(--display);font-size:1.45rem;font-weight:600;line-height:1.15;overflow-wrap:anywhere}
+.pop-head p{margin:4px 0 0;color:var(--ink-soft);font-size:.9rem}
+.pop-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;gap:12px;align-content:start;padding:8px 24px 16px;overflow-wrap:anywhere}
+.pop-body h3{margin:0 0 4px;font-size:.85rem;font-weight:600}
+.pop-body p{margin:0}
+.pop-foot{flex:none;display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 24px 22px}
+.pop-foot .ev-act{justify-content:flex-end}
+.pop-sure{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pop-sure span{flex:1 1 100%;font-size:.9rem}
+.pop-cancel{justify-self:start}
+@media (max-width:560px){
+  .pop-wrap{align-items:flex-end;padding:8px}
+  .pop{border-radius:24px}
+}
