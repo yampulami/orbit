@@ -6,6 +6,7 @@ import { countdown, eventFlavor, hueFor } from "../lib/look";
 import { primaryFor, weekOf } from "../lib/eventTools";
 import { eventTimes } from "./EventCard";
 import EventAction from "./EventAction";
+import { HoverButton } from "./FancyButton";
 
 type Open = (e: CampusEvent, manage?: boolean) => void;
 const hour = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).replace(":00", "");
@@ -28,7 +29,7 @@ export function FeaturedEvent({ e, conflict, onOpen }: { e: CampusEvent; conflic
         <span className="ev-fstate">{state}{when.tone !== "past" && <i> • {when.text}</i>}</span>
         <span className="ev-fact">
           {quick && <EventAction e={e} conflict={conflict} onOpen={onOpen} />}
-          <button type="button" className={"btn" + (quick ? "" : " dark")} onClick={() => onOpen(e)}>Event details</button>
+          <HoverButton onClick={() => onOpen(e)}>Event details</HoverButton>
         </span>
       </div>
     </article>
