@@ -29,7 +29,8 @@ import RichText from "../components/RichText";
 import VerifiedBadge from "../components/VerifiedBadge";
 import Dropdown from "../components/Dropdown";
 import CampusSide from "../components/CampusSide";
-import EventPopup from "../components/EventPopup";
+import EventDrawer from "../components/EventDrawer";
+import { FlowButton } from "../components/FancyButton";
 import { conflictOf, matchesInterests, searchEvents } from "../lib/eventTools";
 import { useClasses } from "../lib/classes";
 import { loadProfile } from "../lib/profile";
@@ -136,7 +137,7 @@ export default function Campus() {
                 <h2 className="sr">{head}</h2>
                 <div className="ch-top">
                   <p className="ch-date">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
-                  {isHost && tab !== "map" && tab !== "clubs" && <button type="button" className="btn sm primary ch-create" onClick={() => { pickTab("events"); setPosting(true); }}><Plus size={15} aria-hidden="true" /> Create event</button>}
+                  {isHost && tab !== "map" && tab !== "clubs" && <FlowButton className="ch-create" onClick={() => { pickTab("events"); setPosting(true); }}>Create event</FlowButton>}
                 </div>
                 <div className="campus-tabs" role="tablist" aria-label="Discover, my events, clubs or map">
                   {TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => pickTab(id)}>{label}</button>)}
@@ -195,7 +196,7 @@ function MapNext({ events, onPlace }: { events: ReturnType<typeof useCampusEvent
   return (
     <div className="map-next">
       <span><b>{e.place}</b><small>{e.title} • {new Date(e.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</small></span>
-      <button type="button" className="btn dark" onClick={() => onPlace(e.place)}>Directions</button>
+      <FlowButton onClick={() => onPlace(e.place)}>Directions</FlowButton>
     </div>
   );
 }
@@ -256,7 +257,7 @@ function EventsView({ mode, events, ready, isHost, role, hostLabel, reviewer, mi
 
   const chip = (label: string, on: boolean, click: () => void) => <button type="button" className="chip-btn" aria-pressed={on} onClick={() => { click(); setAll(false); }}>{label}</button>;
   return (
-    <div className="ev-layout">
+    <div className="ev-layout" data-drawer={sel ? "" : undefined}>
     <section className="cevents" aria-label={mode === "mine" ? "My events" : "Campus events"}>
       <CohostInvites />
       {mode === "mine" ? (
@@ -329,8 +330,9 @@ function EventsView({ mode, events, ready, isHost, role, hostLabel, reviewer, mi
         </>
       )}
     </section>
-    <CampusSide events={everything} mine={mine} day={day} onDay={(k) => { setDay(k); setAll(false); }} />
-    {sel && <EventPopup key={sel.id} e={sel} manage={openEv!.manage} from={openEv!.from} conflict={conflictOf(sel, everything, classes)} onClose={() => setOpenEv(null)} />}
+    {sel
+      ? <EventDrawer e={sel} manage={openEv!.manage} conflict={conflictOf(sel, everything, classes)} onClose={() => setOpenEv(null)} />
+      : <CampusSide events={everything} mine={mine} day={day} onDay={(k) => { setDay(k); setAll(false); }} />}
     </div>
   );
 }
