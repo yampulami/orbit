@@ -15,12 +15,15 @@ export default function EventDrawer({ e, conflict, manage = false, onClose }: { 
   const [managing, setManaging] = useState(manage);
   const [sure, setSure] = useState(false);
   useEffect(() => { setManaging(manage); setSure(false); }, [e.id, manage]);
+  // onClose is a new function on every render; keep the latest in a ref so typing elsewhere does not pull focus back to the close button.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => { close.current?.focus({ preventScroll: true }); }, [e.id]);
   useEffect(() => {
-    close.current?.focus();
-    const on = (k: KeyboardEvent) => { if (k.key === "Escape") onClose(); };
+    const on = (k: KeyboardEvent) => { if (k.key === "Escape") closeRef.current(); };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
-  }, [e.id, onClose]);
+  }, []);
   const flavor = eventFlavor(e.title, e.description);
   const when = e.canceled ? null : countdown(e.startsAt, e.endsAt, new Date());
   const kick = e.canceled ? "CANCELLED" : when?.tone === "live" ? "HAPPENING NOW" : (new Date(e.startsAt).toDateString() === new Date().toDateString() ? (new Date(e.startsAt).getHours() >= 17 ? "TONIGHT ON CAMPUS" : "TODAY ON CAMPUS") : new Date(e.startsAt).toLocaleDateString(undefined, { weekday: "long" }).toUpperCase() + " ON CAMPUS");
