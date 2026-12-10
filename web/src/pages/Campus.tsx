@@ -29,7 +29,7 @@ import RichText from "../components/RichText";
 import VerifiedBadge from "../components/VerifiedBadge";
 import Dropdown from "../components/Dropdown";
 import CampusSide from "../components/CampusSide";
-import EventDrawer from "../components/EventDrawer";
+import EventPopup from "../components/EventPopup";
 import { conflictOf, matchesInterests, searchEvents } from "../lib/eventTools";
 import { useClasses } from "../lib/classes";
 import { loadProfile } from "../lib/profile";
@@ -212,7 +212,7 @@ function EventsView({ mode, events, ready, isHost, role, hostLabel, reviewer, mi
   const [q, setQ] = useState(() => { try { return sessionStorage.getItem("orbit-ev-q") ?? ""; } catch { return ""; } });
   const [shownAs, setShownAs] = useState<"agenda" | "calendar">("agenda");
   const [more, setMore] = useState(false);
-  const [openEv, setOpenEv] = useState<{ id: string; manage: boolean } | null>(() => { const id = new URLSearchParams(window.location.search).get("event"); return id ? { id, manage: false } : null; });
+  const [openEv, setOpenEv] = useState<{ id: string; manage: boolean; from: DOMRect | null } | null>(() => { const id = new URLSearchParams(window.location.search).get("event"); return id ? { id, manage: false, from: null } : null; });
   const classes = useClasses();
   const uidNow = useAuth().session?.user.id;
   const interests = (uidNow && loadProfile(uidNow)?.interests) || [];
@@ -243,7 +243,7 @@ function EventsView({ mode, events, ready, isHost, role, hostLabel, reviewer, mi
   const groups: [string, typeof rest][] = [];
   for (const e of soon) { const k = dayLabel(e.startsAt, now); const g = groups.find((x) => x[0] === k); if (g) g[1].push(e); else groups.push([k, [e]]); }
   const todayN = everything.filter((e) => dayKey(e.startsAt) === now.toDateString()).length;
-  const open = (e: { id: string }, manage = false) => setOpenEv({ id: e.id, manage });
+  const open = (e: { id: string }, manage = false) => setOpenEv({ id: e.id, manage, from: (document.activeElement as HTMLElement | null)?.getBoundingClientRect?.() ?? null });
   const sel = openEv ? everything.find((x) => x.id === openEv.id) ?? events.find((x) => x.id === openEv.id) : undefined;
   const reset = () => { setF(NO_FILTERS); setQ(""); setDay(null); setAll(false); };
 
@@ -256,7 +256,7 @@ function EventsView({ mode, events, ready, isHost, role, hostLabel, reviewer, mi
 
   const chip = (label: string, on: boolean, click: () => void) => <button type="button" className="chip-btn" aria-pressed={on} onClick={() => { click(); setAll(false); }}>{label}</button>;
   return (
-    <div className="ev-layout" data-drawer={sel ? "" : undefined}>
+    <div className="ev-layout">
     <section className="cevents" aria-label={mode === "mine" ? "My events" : "Campus events"}>
       <CohostInvites />
       {mode === "mine" ? (
@@ -329,9 +329,8 @@ function EventsView({ mode, events, ready, isHost, role, hostLabel, reviewer, mi
         </>
       )}
     </section>
-    {sel
-      ? <EventDrawer e={sel} manage={openEv!.manage} conflict={conflictOf(sel, everything, classes)} onClose={() => setOpenEv(null)} />
-      : <CampusSide events={everything} mine={mine} day={day} onDay={(k) => { setDay(k); setAll(false); }} />}
+    <CampusSide events={everything} mine={mine} day={day} onDay={(k) => { setDay(k); setAll(false); }} />
+    {sel && <EventPopup key={sel.id} e={sel} manage={openEv!.manage} from={openEv!.from} conflict={conflictOf(sel, everything, classes)} onClose={() => setOpenEv(null)} />}
     </div>
   );
 }
