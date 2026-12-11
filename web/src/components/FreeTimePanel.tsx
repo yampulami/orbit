@@ -11,12 +11,10 @@ import { availabilityActions, useSharing, type Audience } from "../lib/availabil
 import { useFriends } from "../lib/friends";
 import { haptic } from "../lib/haptics";
 import { supabase } from "../lib/supabase";
-import ScheduleSync from "./ScheduleSync";
 import MomentSettings from "./MomentSettings";
-import { MomentsBar } from "./Moments";
 
-/** Schedule Sync, as a page: finding a time, with its settings (who sees your free time, Moments, how it works) behind one line in a column of their own on the right (under the finder on narrow screens). */
-export default function FreeTimePanel({ preselect }: { /** Friends to start with (from the "you are both free" card). */ preselect?: string[] }) {
+/** Who sees your free time, said in one line next to the matching, with the settings (sharing, Moments, how it works) folded under it. */
+export default function FreeTimePanel() {
   const classes = useClasses();
   const sharing = useSharing();
   const { today, input } = useMyBusy(new Date());
@@ -44,14 +42,7 @@ export default function FreeTimePanel({ preselect }: { /** Friends to start with
   const line = !shares ? "How this works" : !sharing.on ? "Friends can’t see when you’re free"
     : who.audience === "selected" ? `Your free time is shared with ${who.allowed.length} ${who.allowed.length === 1 ? "friend" : "friends"}` : "Your free time is shared with all friends";
   return (
-    <section className="freetime" aria-label="Schedule sync">
-      <header><h2><Clock size={16} aria-hidden="true" /> Schedule sync</h2></header>
-      <div className="ft-col">
-        <ScheduleSync initialPicked={preselect} />
-        {live && <div className="nowstrip"><MomentsBar always limit={4} /></div>}
-      </div>
-
-      <aside className="ft-aside" aria-label="Sharing">
+    <aside className="ft-aside" aria-label="Sharing">
         <button type="button" className="ft-line" aria-expanded={settings} onClick={() => setSettings((v) => !v)}>
           {shares && <i data-on={sharing.on ? "" : undefined} aria-hidden="true" />}
           <span>{line}</span>
@@ -121,7 +112,6 @@ export default function FreeTimePanel({ preselect }: { /** Friends to start with
             </div>
           </div>
         )}
-      </aside>
-    </section>
+    </aside>
   );
 }

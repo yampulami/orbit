@@ -11,6 +11,7 @@ const Calendar = lazy(() => import("../components/Calendar"));
 const WeekBoard = lazy(() => import("../components/WeekBoard"));
 // "Find a time" is the other half of this page: it loads only when it is opened.
 const FindATime = lazy(() => import("./Sync"));
+const FreeNow = lazy(() => import("../components/FreeNow"));
 import ClassesPanel from "../components/ClassesPanel";
 import { useIsStaff } from "../lib/accountKind";
 import { feedApi as api, type Row } from "../lib/feedData";
@@ -19,10 +20,11 @@ export default function Plans() {
   const phone = useIsPhone();
   const [posts, setPosts] = useState<Row[]>([]);
   const loc = useLocation();
-  // Two halves of one page: what is planned, and finding a time with friends. A link that names friends to plan with opens the second.
+  // Three parts of one page: what is planned, finding a time with friends, and saying you are free now. A link that names friends to plan with opens the second.
   const [params, setParams] = useSearchParams();
-  const tab: "plans" | "free" = params.get("tab") === "free" || (loc.state as { syncWith?: string[] } | null)?.syncWith ? "free" : "plans";
-  const goTab = (t: "plans" | "free") => setParams(t === "free" ? { tab: "free" } : {}, { replace: true, state: undefined });
+  type Tab = "plans" | "free" | "now";
+  const tab: Tab = params.get("tab") === "free" || (loc.state as { syncWith?: string[] } | null)?.syncWith ? "free" : params.get("tab") === "now" ? "now" : "plans";
+  const goTab = (t: Tab) => setParams(t === "plans" ? {} : { tab: t }, { replace: true, state: undefined });
   const wantsClasses = params.get("classes") === "1";
   const [showClasses, setShowClasses] = useState(wantsClasses);
   const scheduleName = useIsStaff() ? "Work hours" : "Class schedule";
@@ -38,7 +40,7 @@ export default function Plans() {
   useEffect(() => { if (asked) setDay(asked); }, [asked, loc.key]);
   // J and K step through the days, T jumps back to today (not while typing).
   useEffect(() => {
-    if (phone || tab === "free") return;
+    if (phone || tab !== "plans") return;
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (e.metaKey || e.ctrlKey || e.altKey || el?.closest?.("input,textarea,select,[contenteditable=true]")) return;
@@ -54,8 +56,9 @@ export default function Plans() {
   const switcher = (
     <div className="plans-top">
       <div className="chats-switch plans-switch" role="tablist" aria-label="Plans">
-        <button type="button" role="tab" aria-selected={tab === "plans"} onClick={() => goTab("plans")}>Plans</button>
+        <button type="button" role="tab" aria-selected={tab === "plans"} onClick={() => goTab("plans")}>My plans</button>
         <button type="button" role="tab" aria-selected={tab === "free"} onClick={() => goTab("free")}>Find a time</button>
+        <button type="button" role="tab" aria-selected={tab === "now"} onClick={() => goTab("now")}>Free now</button>
       </div>
       {tab === "plans" && <button type="button" className="btn primary sm plans-new" onClick={() => goTab("free")}><CalendarPlus size={16} aria-hidden="true" />New plan</button>}
     </div>
@@ -67,6 +70,16 @@ export default function Plans() {
         <h1 className="sr">Find a time</h1>
         {switcher}
         <Suspense fallback={<div className="skeleton sk-card" aria-busy="true" />}><FindATime /></Suspense>
+      </div>
+    );
+  }
+
+  if (tab === "now") {
+    return (
+      <div className={"page" + (phone ? " plans-phone" : "")}>
+        <h1 className="sr">Free now</h1>
+        {switcher}
+        <Suspense fallback={<div className="skeleton sk-card" aria-busy="true" />}><FreeNow /></Suspense>
       </div>
     );
   }
