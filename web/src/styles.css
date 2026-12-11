@@ -7329,3 +7329,13 @@ button.aw-item:hover{background:var(--panel)}
 .fnow-list li{display:flex;align-items:center;gap:12px}
 .fnow-list span{display:grid;margin-right:auto;min-width:0}
 .fnow-list small{color:var(--ink-soft)}
+
+/* ── Sharing settings: a panel on the right, so opening it moves nothing on the page ── */
+.ft-drawer{position:fixed;z-index:60;top:0;right:0;bottom:0;width:min(400px,100%);overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;padding:20px 22px calc(28px + env(safe-area-inset-bottom));background:var(--surface);border-left:1px solid var(--line);box-shadow:-14px 0 36px -20px rgba(16,20,18,.45)}
+.ft-drawer header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ft-drawer h2{margin:0;font-family:var(--display);font-size:1.4rem;font-weight:600}
+.ft-drawer .ft-set{border-top:1px solid var(--line)}
+.ft-drawer .ft-share{padding:0;background:none;box-shadow:none}
+.ft-drawer .ft-aud{padding:10px 0 0;background:none}
+.ft-drawer .ft-how{padding:0;background:none}
+@media (max-width:760px){.ft-drawer{z-index:80}}

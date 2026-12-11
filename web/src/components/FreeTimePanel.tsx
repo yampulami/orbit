@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Avatar from "./Avatar";
-import { Check, Clock, UserCheck, Users } from "lucide-react";
+import { Check, Clock, UserCheck, Users, X } from "lucide-react";
 import StackedList from "./StackedList";
 import { gradientFor } from "../lib/look";
 import Segmented from "./Segmented";
@@ -13,7 +14,7 @@ import { haptic } from "../lib/haptics";
 import { supabase } from "../lib/supabase";
 import MomentSettings from "./MomentSettings";
 
-/** Who sees your free time, said in one line next to the matching, with the settings (sharing, Moments, how it works) folded under it. */
+/** Who sees your free time, said in one line next to the matching, with the settings (sharing, Moments, how it works) in a panel on the right. */
 export default function FreeTimePanel() {
   const classes = useClasses();
   const sharing = useSharing();
@@ -21,6 +22,16 @@ export default function FreeTimePanel() {
   const { friends } = useFriends();
   const [error, setError] = useState("");
   const [settings, setSettings] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const closer = useRef<HTMLButtonElement>(null);
+  const shut = () => { setSettings(false); opener.current?.focus({ preventScroll: true }); };
+  useEffect(() => {
+    if (!settings) return;
+    closer.current?.focus({ preventScroll: true });
+    const on = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) shut(); };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [settings]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function flip(on: boolean) {
     setError("");
@@ -43,14 +54,16 @@ export default function FreeTimePanel() {
     : who.audience === "selected" ? `Your free time is shared with ${who.allowed.length} ${who.allowed.length === 1 ? "friend" : "friends"}` : "Your free time is shared with all friends";
   return (
     <aside className="ft-aside" aria-label="Sharing">
-        <button type="button" className="ft-line" aria-expanded={settings} onClick={() => setSettings((v) => !v)}>
+        <button ref={opener} type="button" className="ft-line" aria-haspopup="dialog" aria-expanded={settings} onClick={() => setSettings((v) => !v)}>
           {shares && <i data-on={sharing.on ? "" : undefined} aria-hidden="true" />}
           <span>{line}</span>
-          <b>{settings ? "Close" : shares ? "Settings" : "Show"}</b>
+          <b>{shares ? "Settings" : "Show"}</b>
         </button>
 
-        {settings && (
-          <div className="ft-set" role="group" aria-label="Sharing and suggestions">
+        {settings && createPortal(
+          <aside className="ft-drawer" role="dialog" aria-label="Sharing and suggestions">
+          <header><h2>{shares ? "Sharing" : "How this works"}</h2><button ref={closer} type="button" className="ac-icon" aria-label="Close settings" onClick={shut}><X size={18} aria-hidden="true" /></button></header>
+          <div className="ft-set">
             {live && !sharing.missing && (
               <div className="ft-blk">
                 <div className="ft-share">
@@ -111,6 +124,8 @@ export default function FreeTimePanel() {
               </details>
             </div>
           </div>
+          </aside>,
+          document.body,
         )}
     </aside>
   );
