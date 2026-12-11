@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ChevronLeft, SlidersHorizontal, Sparkles } from "lucide-react";
 import MemberPicker from "./MemberPicker";
 import Dropdown from "./Dropdown";
+import SuggestInput from "./SuggestInput";
 import DateTimeField from "./DateTimeField";
 import FreeTimePanel from "./FreeTimePanel";
 import { MomentsBar } from "./Moments";
@@ -142,6 +143,9 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
   }, [inputs]);
 
   const picked: Candidate | undefined = results.find((r) => r.id === slot?.id) ?? results[0];
+  // Three at first, so the column stays about as tall as the screen. A chosen time is never folded away.
+  const [allTimes, setAllTimes] = useState(false);
+  const listed = allTimes || ballot ? results : results.filter((r, i) => i < 3 || r.id === picked?.id);
   const start: Date | null = !ready ? null : custom ? new Date(custom) : slot && picked && slot.id === picked.id ? new Date(slot.start) : picked?.start ?? null;
   const end = start ? new Date(start.getTime() + d.duration * 60000) : null;
   const past = !!start && start.getTime() < now.getTime();
@@ -254,8 +258,7 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
         <header><h2>Review plan</h2><p className="muted">Nothing has been sent yet.</p></header>
         <label className="ftw-field">Activity<input value={d.title} placeholder={kind.title} maxLength={60} onChange={(e) => set({ title: e.target.value })} /></label>
         <div className="ftw-fact"><span>When</span><b>{dayWord(start, now)}, {clock(start)} to {clock(end)}</b><small>{zone()}</small></div>
-        <label className="ftw-field">Where, or an online link<input list="ftw-places" value={d.place} placeholder="Pick a spot later" maxLength={120} onChange={(e) => set({ place: e.target.value })} /></label>
-        <datalist id="ftw-places">{places.filter((p) => p.category !== "transit").slice(0, 80).map((p) => <option key={p.id} value={p.name} />)}</datalist>
+        <div className="ftw-field"><label htmlFor="ftw-where">Where, or an online link</label><SuggestInput id="ftw-where" value={d.place} onChange={(v) => set({ place: v.slice(0, 120) })} options={places.filter((p) => p.category !== "transit").map((p) => p.name)} placeholder="Pick a spot later" /></div>
         <div className="ftw-fact"><span>Invite</span><b>{listOf(invitees)}</b><small>{theirs ? `In ${theirs.name}` : "Starts a group chat"}</small></div>
         {(busyThen.length > 0 || unknown.length > 0) && (
           <ul className="ftw-warn">
@@ -319,7 +322,7 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
               <Dropdown className="fit" label="When" value={d.range} onChange={(v) => set({ range: v })} options={RANGES.map((r) => ({ value: r.id as RangeId, label: r.label }))} />
               <Dropdown className="fit" label="How long" value={d.duration} onChange={(v) => set({ duration: v })} options={LENGTHS.map((m) => ({ value: m, label: lengthWord(m) }))} />
               <Dropdown className="fit" label="Time of day" value={d.time} onChange={(v) => set({ time: v })} options={TIMES.map((t) => ({ value: t.id as TimeId, label: t.label }))} />
-              <button type="button" className="ftw-more" aria-expanded={more} onClick={() => setMore((v) => !v)}><SlidersHorizontal size={15} aria-hidden="true" /> More filters</button>
+              <button type="button" className="ftw-more" aria-expanded={allTimes} onClick={() => setAllTimes((v) => !v)}><SlidersHorizontal size={15} aria-hidden="true" /> More filters</button>
             </div>
             {more && (
               <div className="ftw-morebox">
@@ -379,7 +382,7 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
               {chosen.length > 0 && !loaded && <p className="muted">Checking when they’re free…</p>}
               {ready && results.length > 0 && (
                 <ul className="ftw-slots">
-                  {results.map((c, i) => {
+                  {listed.map((c, i) => {
                     const on = ballot ? ballot.includes(c.start.getTime()) : !custom && c.id === picked?.id;
                     const at = !ballot && slot?.id === c.id ? new Date(slot.start) : c.start;
                     const count = `${c.free.length}/${who.length} known free`;
@@ -404,6 +407,7 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
                   })}
                 </ul>
               )}
+              {ready && !ballot && results.length > 3 && <button type="button" className="link-btn ftw-more" aria-expanded={allTimes} onClick={() => setAllTimes((v) => !v)}>{allTimes ? "Show fewer times" : `Show ${results.length - listed.length} more ${results.length - listed.length === 1 ? "time" : "times"}`}</button>}
               {ready && results.length === 0 && (
                 <div className="ftw-none">
                   <p><b>No shared window in this range.</b></p>
