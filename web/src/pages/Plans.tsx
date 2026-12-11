@@ -6,19 +6,16 @@ import { CalendarPlus } from "lucide-react";
 import PlansPending from "../components/PlansPending";
 import DayAgenda from "../components/DayAgenda";
 import UpcomingList from "../components/UpcomingList";
-// The month calendar and the week board are big: they are only loaded on a larger screen, and a phone gets a day strip and a list instead.
-const Calendar = lazy(() => import("../components/Calendar"));
-const WeekBoard = lazy(() => import("../components/WeekBoard"));
+// The calendar is big: it is only loaded on a larger screen, and a phone gets a day strip and a list instead.
+const MyPlans = lazy(() => import("../components/MyPlans"));
 // "Find a time" is the other half of this page: it loads only when it is opened.
 const FindATime = lazy(() => import("./Sync"));
 const FreeNow = lazy(() => import("../components/FreeNow"));
 import ClassesPanel from "../components/ClassesPanel";
 import { useIsStaff } from "../lib/accountKind";
-import { feedApi as api, type Row } from "../lib/feedData";
 
 export default function Plans() {
   const phone = useIsPhone();
-  const [posts, setPosts] = useState<Row[]>([]);
   const loc = useLocation();
   // Three parts of one page: what is planned, finding a time with friends, and saying you are free now. A link that names friends to plan with opens the second.
   const [params, setParams] = useSearchParams();
@@ -30,11 +27,11 @@ export default function Plans() {
   const scheduleName = useIsStaff() ? "Work hours" : "Class schedule";
   // Arriving from "Add classes" opens the schedule and brings it into view, once the calendar above it has taken its space.
   useEffect(() => {
-    if (!wantsClasses) return;
+    if (!wantsClasses || !phone) return;
     setShowClasses(true);
     const timer = window.setTimeout(() => document.querySelector("section.classes")?.scrollIntoView({ block: "start", behavior: "smooth" }), 500);
     return () => window.clearTimeout(timer);
-  }, [wantsClasses]);
+  }, [wantsClasses, phone]);
   const asked = (loc.state as { day?: string } | null)?.day ?? null;
   const [day, setDay] = useState<string>(asked ?? new Date().toDateString());
   useEffect(() => { if (asked) setDay(asked); }, [asked, loc.key]);
@@ -51,7 +48,6 @@ export default function Plans() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [phone, tab]);
-  useEffect(() => { if (!phone) api.list().then(setPosts).catch(() => setPosts([])); }, [phone]);
 
   const switcher = (
     <div className="plans-top">
@@ -60,7 +56,7 @@ export default function Plans() {
         <button type="button" role="tab" aria-selected={tab === "free"} onClick={() => goTab("free")}>Find a time</button>
         <button type="button" role="tab" aria-selected={tab === "now"} onClick={() => goTab("now")}>Free now</button>
       </div>
-      {tab === "plans" && <button type="button" className="btn primary sm plans-new" onClick={() => goTab("free")}><CalendarPlus size={16} aria-hidden="true" />New plan</button>}
+      {tab === "plans" && phone && <button type="button" className="btn primary sm plans-new" onClick={() => goTab("free")}><CalendarPlus size={16} aria-hidden="true" />New plan</button>}
     </div>
   );
 
@@ -100,25 +96,10 @@ export default function Plans() {
   }
 
   return (
-    <div className="page plans-page">
+    <div className="page plans-page plans-cal">
       <h1 className="sr">Plans</h1>
       {switcher}
-      <PlansPending />
-      <div className="plans2">
-        <div className="plans-col">
-          <Suspense fallback={<div className="skeleton sk-card" />}><Calendar posts={posts} day={day} onDay={(k) => setDay(k ?? new Date().toDateString())} details={false} /></Suspense>
-          <UpcomingList limit={3} />
-          <p className="rail-links">
-            <button type="button" className="rm-link" aria-expanded={showClasses} onClick={() => setShowClasses((v) => !v)}>{scheduleName}</button>
-          </p>
-          {showClasses && <ClassesPanel startOpen />}
-        </div>
-        <div className="plans-main">
-          <DayAgenda day={day} />
-          <Suspense fallback={<div className="skeleton sk-card" />}><WeekBoard day={day} onDay={(k) => setDay(k ?? new Date().toDateString())} /></Suspense>
-        </div>
-      </div>
-      <p className="plans-keys">J and K change the day, T goes back to today.</p>
+      <Suspense fallback={<div className="skeleton sk-card" aria-busy="true" />}><MyPlans day={day} onDay={setDay} openSchedule={wantsClasses} /></Suspense>
     </div>
   );
 }

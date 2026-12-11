@@ -1,0 +1,154 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
+import PlanGrid, { addDays, daysOf, type View } from "./PlanGrid";
+import PlanInspector from "./PlanInspector";
+import ClassesPanel from "./ClassesPanel";
+import { Composer, Drawer, ItemDetails, localInput, type NewPlan } from "./PlanDrawer";
+import { useHang } from "../lib/hangouts";
+import { useReminders } from "../lib/reminders";
+import { useSpace } from "../lib/roommates";
+import { useClasses } from "../lib/classes";
+import { useCampusEvents } from "../lib/campusEvents";
+import { useIsStaff } from "../lib/accountKind";
+import { itemsFor, type Item, type Show, type Source } from "../lib/planItems";
+
+const KEY = "orbit-calendar";
+type Prefs = { view: View } & Show;
+const START: Prefs = { view: "week", hidden: [], allEvents: false, declined: false };
+const read = (): Prefs => { try { return { ...START, ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Prefs>) }; } catch { return START; } };
+const VIEWS: View[] = ["day", "week", "month", "agenda"];
+
+/** The month at a glance: pick a day and the whole calendar goes there. */
+function MiniMonth({ at, onDay, busy }: { at: Date; onDay: (d: Date) => void; busy: Set<string> }) {
+  const [shown, setShown] = useState(() => new Date(at.getFullYear(), at.getMonth(), 1));
+  useEffect(() => setShown(new Date(at.getFullYear(), at.getMonth(), 1)), [at.getFullYear(), at.getMonth()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lead = shown.getDay();
+  const total = new Date(shown.getFullYear(), shown.getMonth() + 1, 0).getDate();
+  const today = new Date().toDateString();
+  const turn = (n: number) => setShown(new Date(shown.getFullYear(), shown.getMonth() + n, 1));
+  return (
+    <div className="pm">
+      <header>
+        <b>{shown.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</b>
+        <button type="button" aria-label="Previous month" onClick={() => turn(-1)}><ChevronLeft size={15} aria-hidden="true" /></button>
+        <button type="button" aria-label="Next month" onClick={() => turn(1)}><ChevronRight size={15} aria-hidden="true" /></button>
+      </header>
+      <div className="pm-grid">
+        {["S", "M", "T", "W", "T", "F", "S"].map((w, i) => <span key={i} aria-hidden="true">{w}</span>)}
+        {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} />)}
+        {Array.from({ length: total }, (_, i) => {
+          const d = new Date(shown.getFullYear(), shown.getMonth(), i + 1);
+          const k = d.toDateString();
+          return <button key={k} type="button" className={(k === today ? "today" : "") + (busy.has(k) ? " busy" : "")} aria-pressed={k === at.toDateString()} aria-label={d.toLocaleDateString(undefined, { dateStyle: "full" }) + (busy.has(k) ? ", has something on" : "")} onClick={() => onDay(d)}>{i + 1}</button>;
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** My plans as one calendar: choose on the left, see the time in the middle, act on the right. */
+export default function MyPlans({ day, onDay, openSchedule }: { day: string; onDay: (key: string) => void; openSchedule: boolean }) {
+  const { groups, hangouts } = useHang();
+  const reminders = useReminders();
+  const space = useSpace();
+  const classes = useClasses();
+  const events = useCampusEvents().events;
+  const staff = useIsStaff();
+  const nav = useNavigate();
+  const [prefs, setPrefs] = useState(read);
+  const [open, setOpen] = useState<Item | null>(null);
+  const [schedule, setSchedule] = useState(openSchedule);
+  const [composing, setComposing] = useState(false);
+  const [draft, setDraft] = useState<NewPlan>({ title: "", place: "", at: "", minutes: 60 });
+  const [filters, setFilters] = useState(false);
+  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* private window */ } }, [prefs]);
+  useEffect(() => { if (openSchedule) setSchedule(true); }, [openSchedule]);
+
+  const at = new Date(day);
+  const go = (d: Date) => onDay(d.toDateString());
+  const data = { groups, hangouts, classes, events, reminders, tasks: space?.tasks ?? [] };
+  const items = itemsFor({ ...data, days: daysOf(prefs.view, at) }, prefs);
+  const picked = itemsFor({ ...data, days: [at] }, prefs).get(at.toDateString()) ?? [];
+  // Dots in the small month: your own things, not weekly classes (they would mark every day).
+  const month = Array.from({ length: 31 }, (_, i) => new Date(at.getFullYear(), at.getMonth(), i + 1));
+  const busy = new Set([...itemsFor({ ...data, classes: [], days: month }, prefs)].filter(([, l]) => l.length).map(([k]) => k));
+
+  const step = (n: number) => go(prefs.view === "month" ? new Date(at.getFullYear(), at.getMonth() + n, 1) : addDays(at, n * (prefs.view === "day" ? 1 : prefs.view === "week" ? 7 : 14)));
+  const days = daysOf(prefs.view, at);
+  const short = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const title = prefs.view === "day" ? at.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })
+    : prefs.view === "month" ? at.toLocaleDateString(undefined, { month: "long", year: "numeric" })
+    : `${short(days[0])} – ${days[0].getMonth() === days[days.length - 1].getMonth() ? days[days.length - 1].getDate() : short(days[days.length - 1])}`;
+
+  /** A new plan on a day: at the time pressed, or the next whole hour. */
+  const start = (d: Date, minutes?: number) => {
+    const now = new Date();
+    const m = minutes ?? (d.toDateString() === now.toDateString() ? Math.min(23, now.getHours() + 1) * 60 : 12 * 60);
+    setDraft((x) => ({ ...x, at: localInput(new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m / 60), m % 60)) }));
+    setComposing(true);
+  };
+  const invite = () => {
+    // Find a time keeps its draft here, so what was typed comes along.
+    try {
+      const had = JSON.parse(sessionStorage.getItem("orbit-find-draft") ?? "{}") as object;
+      sessionStorage.setItem("orbit-find-draft", JSON.stringify({ ...had, title: draft.title, place: draft.place, duration: draft.minutes }));
+    } catch { /* private window */ }
+    nav("/app/plans?tab=free");
+  };
+  const draftDay = draft.at ? new Date(draft.at) : at;
+
+  const SOURCES: { id: Source; label: string }[] = [
+    { id: "plan", label: "Plans" },
+    { id: "class", label: staff ? "Work hours" : "Classes" },
+    { id: "event", label: "Campus events" },
+    { id: "reminder", label: "Reminders" },
+    ...(space ? [{ id: "chore" as const, label: "Chores" }] : []),
+  ];
+  const flip = (s: Source) => setPrefs((p) => ({ ...p, hidden: p.hidden.includes(s) ? p.hidden.filter((x) => x !== s) : [...p.hidden, s] }));
+
+  return (
+    <div className="pc-wrap">
+      <div className="pc">
+        <div className="pc-side" data-open={filters ? "" : undefined}>
+          <MiniMonth at={at} onDay={go} busy={busy} />
+          <fieldset className="pc-cals">
+            <legend>Calendars</legend>
+            {SOURCES.map((s) => (
+              <label key={s.id} className={`s-${s.id}`}><input type="checkbox" checked={!prefs.hidden.includes(s.id)} onChange={() => flip(s.id)} /><i aria-hidden="true" />{s.label}</label>
+            ))}
+          </fieldset>
+          <fieldset className="pc-cals pc-extra">
+            <legend>Also show</legend>
+            <label><input type="checkbox" checked={prefs.allEvents} onChange={(e) => setPrefs({ ...prefs, allEvents: e.target.checked })} /><i aria-hidden="true" />All campus events</label>
+            <label><input type="checkbox" checked={prefs.declined} onChange={(e) => setPrefs({ ...prefs, declined: e.target.checked })} /><i aria-hidden="true" />Declined plans</label>
+          </fieldset>
+          <button type="button" className="link-btn pc-manage" onClick={() => setSchedule(true)}>{staff ? "Set my work hours" : "Set my class schedule"}</button>
+        </div>
+
+        <section className="pc-main" aria-label="Calendar">
+          <header className="pc-bar">
+            <h2>{title}</h2>
+            <div className="pc-nav">
+              <button type="button" aria-label="Earlier" onClick={() => step(-1)}><ChevronLeft size={16} aria-hidden="true" /></button>
+              <button type="button" onClick={() => go(new Date())}>Today</button>
+              <button type="button" aria-label="Later" onClick={() => step(1)}><ChevronRight size={16} aria-hidden="true" /></button>
+            </div>
+            <div className="pc-views" role="group" aria-label="View">
+              {VIEWS.map((v) => <button key={v} type="button" aria-pressed={prefs.view === v} onClick={() => setPrefs({ ...prefs, view: v })}>{v[0].toUpperCase() + v.slice(1)}</button>)}
+            </div>
+            <button type="button" className="pc-filter" aria-expanded={filters} onClick={() => setFilters((v) => !v)}><SlidersHorizontal size={15} aria-hidden="true" />Calendars</button>
+            <button type="button" className="btn primary sm pc-new" onClick={() => start(at)}><Plus size={15} aria-hidden="true" />New plan</button>
+          </header>
+          <PlanGrid view={prefs.view} at={at} items={items} onDay={go} onOpen={setOpen} onSlot={(d, m) => { go(d); start(d, m); }} />
+        </section>
+
+        <PlanInspector at={at} list={picked} onOpen={setOpen} onNew={() => start(at)} />
+      </div>
+
+      {open && <ItemDetails key={open.key} item={open} onClose={() => setOpen(null)} onSchedule={() => { setOpen(null); setSchedule(true); }} />}
+      {composing && <Composer draft={draft} onChange={setDraft} list={itemsFor({ ...data, days: [draftDay] }, { hidden: [], allEvents: false, declined: false }).get(draftDay.toDateString()) ?? []} onClose={() => setComposing(false)} onInvite={invite} />}
+      {schedule && <Drawer title={staff ? "Work hours" : "Class schedule"} onClose={() => setSchedule(false)}><ClassesPanel startOpen /></Drawer>}
+    </div>
+  );
+}
