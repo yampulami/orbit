@@ -7227,3 +7227,10 @@ button.aw-item:hover{background:var(--panel)}
 .ft-line i{margin-top:calc((1lh - 8px) / 2)}
 .ft-line b{flex:none;margin-left:auto;padding-left:12px}
 .ft-line span{min-width:0}
+/* Find a time: the sharing line and its settings sit at the top right of the page */
+@media (min-width:1000px){
+.sync-page{position:relative}
+.sync-page>:not(.freetime){max-width:min(720px,calc(100% - 384px))}
+.sync-page .freetime{grid-template-columns:minmax(0,720px) 360px}
+.sync-page .ft-aside{position:absolute;top:8px;right:0;width:360px}
+}
