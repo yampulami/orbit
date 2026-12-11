@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Check, ChevronLeft, Search, SlidersHorizontal, Sparkles } from "lucide-react";
-import Avatar from "./Avatar";
+import { ChevronLeft, SlidersHorizontal, Sparkles } from "lucide-react";
+import MemberPicker from "./MemberPicker";
 import Dropdown from "./Dropdown";
 import DateTimeField from "./DateTimeField";
 import FreeTimePanel from "./FreeTimePanel";
@@ -62,6 +62,8 @@ const dayWord = (d: Date, now: Date) => {
 };
 const first = (n: string) => n.split(" ")[0];
 const listOf = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+/** "3p", "2:15p": the time under a face, where there is little room. */
+const short = (m: number) => `${Math.floor(m / 60) % 12 || 12}${m % 60 ? `:${String(m % 60).padStart(2, "0")}` : ""}${m % 1440 < 720 ? "a" : "p"}`;
 const are = (names: string[]) => (names.length === 1 && names[0] !== "You" ? "is" : "are");
 const toLocalInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -82,7 +84,6 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
   const set = (next: Partial<Draft>) => setD((x) => ({ ...x, ...next }));
   useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify(d)); } catch { /* ignore */ } }, [d]);
 
-  const [find, setFind] = useState("");
   const [more, setMore] = useState(false);
   const [slot, setSlot] = useState<{ id: string; start: number } | null>(null);
   const [custom, setCustom] = useState("");
@@ -155,21 +156,18 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
 
   /** A few words on one friend, never guessing that an empty schedule means free. */
   const status = (id: string): string => {
-    if (!loaded) return "Checking…";
+    if (!loaded) return "…";
     const p = shared.people.find((x) => x.id === id);
     const k = knowledgeOf(p);
-    if (k === "hidden") return "Not shared";
-    if (k === "unknown") return "No schedule yet";
+    if (k === "hidden") return "not shared";
+    if (k === "unknown") return "no schedule";
     const m = now.getHours() * 60 + now.getMinutes();
     const spans = busySpans(p!, now);
     const busy = spans.find(([s, e]) => m >= s && m < e);
-    if (busy) return `Busy to ${timeLabel(busy[1])}`;
+    if (busy) return `busy to ${short(busy[1])}`;
     const next = spans.find(([s]) => s > m);
-    return next ? `Open to ${timeLabel(next[0])}` : "Nothing else today";
+    return next ? `free to ${short(next[0])}` : "free now";
   };
-  const shown = find.trim()
-    ? friends.filter((f) => f.name.toLowerCase().includes(find.trim().toLowerCase()))
-    : [...chosen, ...friends.filter((f) => !d.picked.includes(f.id))].slice(0, Math.max(6, chosen.length));
 
   // The typed line becomes a search you can see before it runs.
   const parsed = words.trim().length > 3 ? parsePlan(words, friends) : null;
@@ -315,25 +313,7 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
               </div>
             )}
 
-            <section aria-labelledby="ftw-who">
-              <div className="ftw-sech"><h3 id="ftw-who">Participants</h3><span>{chosen.length} selected</span></div>
-              {friends.length > 6 && <label className="ftw-search"><Search size={15} aria-hidden="true" /><input type="search" value={find} placeholder="Search friends" aria-label="Search friends" onChange={(e) => setFind(e.target.value)} /></label>}
-              <ul className="ftw-people">
-                {shown.map((f) => {
-                  const on = d.picked.includes(f.id);
-                  return (
-                    <li key={f.id}>
-                      <button type="button" aria-pressed={on} onClick={() => toggle(f.id)}>
-                        <span className="ftw-face"><Avatar name={f.name} id={f.id} size={48} />{on && <i aria-hidden="true"><Check size={12} strokeWidth={3.4} /></i>}</span>
-                        <b>{first(f.name)}</b>
-                        <small>{status(f.id)}</small>
-                      </button>
-                    </li>
-                  );
-                })}
-                {shown.length === 0 && <li className="muted">Nobody by that name.</li>}
-              </ul>
-            </section>
+            <MemberPicker label="Who’s coming?" people={friends} directory max={5} isOn={(p) => d.picked.includes(p.id)} onToggle={(p) => toggle(p.id)} sub={(p) => status(p.id)} />
 
             <div className="ftw-filters" role="group" aria-label="What you are looking for">
               <Dropdown className="fit" label="When" value={d.range} onChange={(v) => set({ range: v })} options={RANGES.map((r) => ({ value: r.id as RangeId, label: r.label }))} />

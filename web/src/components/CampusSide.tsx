@@ -2,15 +2,13 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, MapPin, Sparkles } from "lucide-react";
 import { type CampusEvent } from "../lib/campusEvents";
-import { type Org, orgHue } from "../lib/campusOrgs";
 import { eventTimes } from "./EventCard";
-import ClubGlyph from "./ClubGlyph";
 import { dayLabel } from "../lib/look";
 
 const WEEK = ["M", "T", "W", "T", "F", "S", "S"];
 
-/** The quiet column beside the events: a month at a glance, what you are going to next, what your clubs have on, and a way to ask Orbit. */
-export default function CampusSide({ events, mine, day, onDay }: { events: CampusEvent[]; mine: Org[]; day: string | null; onDay: (key: string | null) => void }) {
+/** The quiet column beside the events: a month at a glance, what you are going to next, and a way to ask Orbit. */
+export default function CampusSide({ events, day, onDay }: { events: CampusEvent[]; day: string | null; onDay: (key: string | null) => void }) {
   const now = new Date();
   const [shown, setShown] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
   const first = (shown.getDay() + 6) % 7;
@@ -18,8 +16,6 @@ export default function CampusSide({ events, mine, day, onDay }: { events: Campu
   const busy = new Set(events.filter((e) => !e.canceled).map((e) => new Date(e.startsAt).toDateString()));
   const live = events.filter((e) => !e.canceled && new Date(e.endsAt ?? e.startsAt).getTime() > now.getTime());
   const next = live.find((e) => e.mine === "going" || e.mineHost);
-  const weekEnd = now.getTime() + 7 * 24 * 3600_000;
-  const clubWeek = mine.slice(0, 4).map((o) => ({ o, n: live.filter((e) => e.orgId === o.id && new Date(e.startsAt).getTime() < weekEnd).length }));
 
   return (
     <aside className="cside" aria-label="Your campus">
@@ -56,17 +52,6 @@ export default function CampusSide({ events, mine, day, onDay }: { events: Campu
           </div>
         ) : <p className="muted">Say you are going to something and it shows up here.</p>}
       </section>
-
-      {clubWeek.length > 0 && (
-        <section className="cs-block" aria-label="Your clubs this week">
-          <h2>Your clubs this week</h2>
-          <ul className="cs-clubs">
-            {clubWeek.map(({ o, n }) => (
-              <li key={o.id}><Link to={`/app/campus/clubs/${o.id}`} style={{ ["--h" as string]: orgHue(o) }}><span className="cs-ic" aria-hidden="true"><ClubGlyph icon={o.icon} name={o.name} /></span><span className="cs-n">{o.name}</span><span className="cs-c">{n === 0 ? "Quiet" : `${n} event${n === 1 ? "" : "s"}`}</span></Link></li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <section className="cs-block cs-assist" aria-label="Ask Orbit">
         <h2><Sparkles size={15} aria-hidden="true" /> Ask Orbit</h2>

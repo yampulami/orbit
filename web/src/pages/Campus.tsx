@@ -332,7 +332,7 @@ function EventsView({ mode, events, ready, isHost, role, hostLabel, reviewer, mi
     </section>
     {sel
       ? <EventDrawer e={sel} manage={openEv!.manage} conflict={conflictOf(sel, everything, classes)} onClose={() => setOpenEv(null)} />
-      : <CampusSide events={everything} mine={mine} day={day} onDay={(k) => { setDay(k); setAll(false); }} />}
+      : <CampusSide events={everything} day={day} onDay={(k) => { setDay(k); setAll(false); }} />}
     </div>
   );
 }
