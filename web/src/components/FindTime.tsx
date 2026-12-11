@@ -322,7 +322,7 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
               <Dropdown className="fit" label="When" value={d.range} onChange={(v) => set({ range: v })} options={RANGES.map((r) => ({ value: r.id as RangeId, label: r.label }))} />
               <Dropdown className="fit" label="How long" value={d.duration} onChange={(v) => set({ duration: v })} options={LENGTHS.map((m) => ({ value: m, label: lengthWord(m) }))} />
               <Dropdown className="fit" label="Time of day" value={d.time} onChange={(v) => set({ time: v })} options={TIMES.map((t) => ({ value: t.id as TimeId, label: t.label }))} />
-              <button type="button" className="ftw-more" aria-expanded={allTimes} onClick={() => setAllTimes((v) => !v)}><SlidersHorizontal size={15} aria-hidden="true" /> More filters</button>
+              <button type="button" className="ftw-more" aria-expanded={more} onClick={() => setMore((v) => !v)}><SlidersHorizontal size={15} aria-hidden="true" /> More filters</button>
             </div>
             {more && (
               <div className="ftw-morebox">
@@ -372,7 +372,7 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
                 </details>
               </section>
             )}
-            {supabase && <div className="nowstrip"><MomentsBar always limit={3} /></div>}
+            {supabase && !ready && <div className="nowstrip"><MomentsBar always limit={3} /></div>}
           </div>
 
           <aside className="ftw-results" aria-label="Suggested times">
@@ -407,7 +407,7 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
                   })}
                 </ul>
               )}
-              {ready && !ballot && results.length > 3 && <button type="button" className="link-btn ftw-more" aria-expanded={allTimes} onClick={() => setAllTimes((v) => !v)}>{allTimes ? "Show fewer times" : `Show ${results.length - listed.length} more ${results.length - listed.length === 1 ? "time" : "times"}`}</button>}
+              {ready && !ballot && results.length > 3 && <button type="button" className="link-btn ftw-showmore" aria-expanded={allTimes} onClick={() => setAllTimes((v) => !v)}>{allTimes ? "Show fewer times" : `Show ${results.length - listed.length} more ${results.length - listed.length === 1 ? "time" : "times"}`}</button>}
               {ready && results.length === 0 && (
                 <div className="ftw-none">
                   <p><b>No shared window in this range.</b></p>
