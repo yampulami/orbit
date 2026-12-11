@@ -5,7 +5,7 @@ import Dropdown from "./Dropdown";
 import PlanGrid, { addDays, daysOf, type View } from "./PlanGrid";
 import PlanInspector from "./PlanInspector";
 import ClassesPanel from "./ClassesPanel";
-import { Composer, Drawer, ItemDetails, localInput, type NewPlan } from "./PlanDrawer";
+import { Composer, ItemDetails, Pane, localInput, type NewPlan } from "./PlanDrawer";
 import { useHang } from "../lib/hangouts";
 import { useReminders } from "../lib/reminders";
 import { useSpace } from "../lib/roommates";
@@ -59,17 +59,19 @@ export default function MyPlans({ day, onDay, openSchedule }: { day: string; onD
   const staff = useIsStaff();
   const nav = useNavigate();
   const [prefs, setPrefs] = useState(read);
-  const [open, setOpen] = useState<Item | null>(null);
-  const [schedule, setSchedule] = useState(openSchedule);
-  const [composing, setComposing] = useState(false);
+  // The right column shows the picked day, unless one of these has taken it over.
+  const [pane, setPane] = useState<{ item: Item } | "new" | "schedule" | null>(openSchedule ? "schedule" : null);
+  const shut = () => setPane(null);
+  const setOpen = (item: Item) => setPane({ item });
   const [draft, setDraft] = useState<NewPlan>({ title: "", place: "", at: "", minutes: 60 });
   const [filters, setFilters] = useState(false);
   const [managing, setManaging] = useState(false);
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* private window */ } }, [prefs]);
-  useEffect(() => { if (openSchedule) setSchedule(true); }, [openSchedule]);
+  useEffect(() => { if (openSchedule) setPane("schedule"); }, [openSchedule]);
 
   const at = new Date(day);
-  const go = (d: Date) => onDay(d.toDateString());
+  // Moving to another day puts the day panel back, but leaves a half-written plan where it is.
+  const go = (d: Date) => { onDay(d.toDateString()); setPane((p) => (p && typeof p === "object" ? null : p)); };
   const data = { groups, hangouts, classes, events, reminders, tasks: space?.tasks ?? [] };
   const items = itemsFor({ ...data, days: daysOf(prefs.view, at) }, prefs);
   const picked = itemsFor({ ...data, days: [at] }, prefs).get(at.toDateString()) ?? [];
@@ -89,7 +91,7 @@ export default function MyPlans({ day, onDay, openSchedule }: { day: string; onD
     const now = new Date();
     const m = minutes ?? (d.toDateString() === now.toDateString() ? Math.min(23, now.getHours() + 1) * 60 : 12 * 60);
     setDraft((x) => ({ ...x, at: localInput(new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(m / 60), m % 60)) }));
-    setComposing(true);
+    setPane("new");
   };
   const invite = () => {
     // Find a time keeps its draft here, so what was typed comes along.
@@ -127,7 +129,7 @@ export default function MyPlans({ day, onDay, openSchedule }: { day: string; onD
               <div className="pc-cals pc-extra">
                 <label><span>All campus events</span><input type="checkbox" checked={prefs.allEvents} onChange={(e) => setPrefs({ ...prefs, allEvents: e.target.checked })} /><u aria-hidden="true"><Check size={12} strokeWidth={3} /></u></label>
                 <label><span>Declined plans</span><input type="checkbox" checked={prefs.declined} onChange={(e) => setPrefs({ ...prefs, declined: e.target.checked })} /><u aria-hidden="true"><Check size={12} strokeWidth={3} /></u></label>
-                <button type="button" className="link-btn" onClick={() => setSchedule(true)}>{staff ? "Set my work hours" : "Set my class schedule"}</button>
+                <button type="button" className="link-btn" onClick={() => setPane("schedule")}>{staff ? "Set my work hours" : "Set my class schedule"}</button>
               </div>
             )}
           </div>
@@ -148,12 +150,16 @@ export default function MyPlans({ day, onDay, openSchedule }: { day: string; onD
           <PlanGrid view={prefs.view} at={at} items={items} onDay={go} onOpen={setOpen} onSlot={(d, m) => { go(d); start(d, m); }} />
         </section>
 
-        <PlanInspector at={at} list={picked} onOpen={setOpen} onNew={() => start(at)} onDayView={() => setPrefs({ ...prefs, view: "day" })} />
+        {pane === "new" ? (
+          <Composer key="new" draft={draft} onChange={setDraft} list={itemsFor({ ...data, days: [draftDay] }, { hidden: [], allEvents: false, declined: false }).get(draftDay.toDateString()) ?? []} onClose={shut} onInvite={invite} />
+        ) : pane === "schedule" ? (
+          <Pane key="schedule" title={staff ? "Work hours" : "Class schedule"} onClose={shut}><ClassesPanel startOpen /></Pane>
+        ) : pane ? (
+          <ItemDetails key={pane.item.key} item={pane.item} onClose={shut} onSchedule={() => setPane("schedule")} />
+        ) : (
+          <PlanInspector at={at} list={picked} onOpen={setOpen} onNew={() => start(at)} onDayView={() => setPrefs({ ...prefs, view: "day" })} />
+        )}
       </div>
-
-      {open && <ItemDetails key={open.key} item={open} onClose={() => setOpen(null)} onSchedule={() => { setOpen(null); setSchedule(true); }} />}
-      {composing && <Composer draft={draft} onChange={setDraft} list={itemsFor({ ...data, days: [draftDay] }, { hidden: [], allEvents: false, declined: false }).get(draftDay.toDateString()) ?? []} onClose={() => setComposing(false)} onInvite={invite} />}
-      {schedule && <Drawer title={staff ? "Work hours" : "Class schedule"} onClose={() => setSchedule(false)}><ClassesPanel startOpen /></Drawer>}
     </div>
   );
 }

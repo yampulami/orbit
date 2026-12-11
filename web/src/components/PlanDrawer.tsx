@@ -1,5 +1,4 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { X } from "lucide-react";
 import HangoutCard from "./HangoutCard";
@@ -15,24 +14,26 @@ import { timeLabel } from "../lib/freeTime";
 import { notice } from "../lib/notice";
 import { clashes, type Item } from "../lib/planItems";
 
-/** A panel on the right. Escape closes it, and focus goes back to where it came from. */
-export function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/** Takes the place of the day panel on the right until it is closed. Escape closes it, and focus goes back to where it came from. */
+export function Pane({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const shut = useRef(onClose);
   shut.current = onClose;
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
     close.current?.focus({ preventScroll: true });
+    // On a narrow window the column sits under the calendar, so bring it into view.
+    box.current?.scrollIntoView({ block: "nearest" });
     const on = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) shut.current(); };
     window.addEventListener("keydown", on);
     return () => { window.removeEventListener("keydown", on); from?.focus?.({ preventScroll: true }); };
   }, []);
-  return createPortal(
-    <aside className="ft-drawer pd" role="dialog" aria-label={title}>
-      <header><h2>{title}</h2><button ref={close} type="button" className="ac-icon" aria-label="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button></header>
+  return (
+    <aside ref={box} className="pd" aria-label={title}>
+      <header><h2>{title}</h2><button ref={close} type="button" className="pi-icon" aria-label="Close" onClick={onClose}><X size={17} aria-hidden="true" /></button></header>
       {children}
-    </aside>,
-    document.body,
+    </aside>
   );
 }
 
@@ -55,7 +56,7 @@ export function ItemDetails({ item, onClose, onSchedule }: { item: Item; onClose
   const kind = { plan: "Plan", class: "Class", event: "Campus event", reminder: "Reminder", chore: "Chore" }[item.source];
 
   return (
-    <Drawer title={kind} onClose={onClose}>
+    <Pane title={kind} onClose={onClose}>
       {plan ? (
         <>
           <HangoutCard h={plan} group={group?.name ?? ""} tone={0} />
@@ -81,7 +82,7 @@ export function ItemDetails({ item, onClose, onSchedule }: { item: Item; onClose
           {item.source === "chore" && <Link className="btn" to="/app/roommates" state={{ section: "tasks" }}>Open house tasks</Link>}
         </div>
       )}
-    </Drawer>
+    </Pane>
   );
 }
 
@@ -104,7 +105,7 @@ export function Composer({ draft, onChange, list, onClose, onInvite }: { draft: 
     onClose();
   };
   return (
-    <Drawer title="New plan" onClose={onClose}>
+    <Pane title="New plan" onClose={onClose}>
       <div className="pd-body">
         <label className="ftw-field">What<input value={draft.title} maxLength={60} placeholder="Study together" onChange={(e) => set({ title: e.target.value })} /></label>
         <DateTimeField label="When" value={draft.at} onChange={(v) => set({ at: v })} optional placeholder="Pick a day and time" />
@@ -115,6 +116,6 @@ export function Composer({ draft, onChange, list, onClose, onInvite }: { draft: 
         <button type="button" className="btn" disabled={!start || !draft.title.trim()} onClick={save}>Save just for me</button>
         <p className="muted">Nothing is sent yet. Saving for yourself adds it as a reminder only you see.</p>
       </div>
-    </Drawer>
+    </Pane>
   );
 }
