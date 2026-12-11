@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Plus, Settings, SlidersHorizontal } from "lucide-react";
+import Dropdown from "./Dropdown";
 import PlanGrid, { addDays, daysOf, type View } from "./PlanGrid";
 import PlanInspector from "./PlanInspector";
 import ClassesPanel from "./ClassesPanel";
@@ -25,22 +26,23 @@ function MiniMonth({ at, onDay, busy }: { at: Date; onDay: (d: Date) => void; bu
   useEffect(() => setShown(new Date(at.getFullYear(), at.getMonth(), 1)), [at.getFullYear(), at.getMonth()]); // eslint-disable-line react-hooks/exhaustive-deps
   const lead = shown.getDay();
   const total = new Date(shown.getFullYear(), shown.getMonth() + 1, 0).getDate();
+  // Whole weeks, with the days of the months either side filled in faintly.
+  const cells = Array.from({ length: Math.ceil((lead + total) / 7) * 7 }, (_, i) => new Date(shown.getFullYear(), shown.getMonth(), i - lead + 1));
   const today = new Date().toDateString();
   const turn = (n: number) => setShown(new Date(shown.getFullYear(), shown.getMonth() + n, 1));
   return (
-    <div className="pm">
+    <div className="pm pc-card">
       <header>
         <b>{shown.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</b>
         <button type="button" aria-label="Previous month" onClick={() => turn(-1)}><ChevronLeft size={15} aria-hidden="true" /></button>
         <button type="button" aria-label="Next month" onClick={() => turn(1)}><ChevronRight size={15} aria-hidden="true" /></button>
       </header>
       <div className="pm-grid">
-        {["S", "M", "T", "W", "T", "F", "S"].map((w, i) => <span key={i} aria-hidden="true">{w}</span>)}
-        {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} />)}
-        {Array.from({ length: total }, (_, i) => {
-          const d = new Date(shown.getFullYear(), shown.getMonth(), i + 1);
+        {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((w) => <span key={w} aria-hidden="true">{w}</span>)}
+        {cells.map((d) => {
           const k = d.toDateString();
-          return <button key={k} type="button" className={(k === today ? "today" : "") + (busy.has(k) ? " busy" : "")} aria-pressed={k === at.toDateString()} aria-label={d.toLocaleDateString(undefined, { dateStyle: "full" }) + (busy.has(k) ? ", has something on" : "")} onClick={() => onDay(d)}>{i + 1}</button>;
+          const out = d.getMonth() !== shown.getMonth();
+          return <button key={k} type="button" className={[k === today ? "today" : "", busy.has(k) ? "busy" : "", out ? "out" : ""].join(" ").trim() || undefined} aria-pressed={k === at.toDateString()} aria-label={d.toLocaleDateString(undefined, { dateStyle: "full" }) + (busy.has(k) ? ", has something on" : "")} onClick={() => onDay(d)}>{d.getDate()}</button>;
         })}
       </div>
     </div>
@@ -62,6 +64,7 @@ export default function MyPlans({ day, onDay, openSchedule }: { day: string; onD
   const [composing, setComposing] = useState(false);
   const [draft, setDraft] = useState<NewPlan>({ title: "", place: "", at: "", minutes: 60 });
   const [filters, setFilters] = useState(false);
+  const [managing, setManaging] = useState(false);
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* private window */ } }, [prefs]);
   useEffect(() => { if (openSchedule) setSchedule(true); }, [openSchedule]);
 
@@ -109,21 +112,25 @@ export default function MyPlans({ day, onDay, openSchedule }: { day: string; onD
 
   return (
     <div className="pc-wrap">
-      <div className="pc">
+      <div className="pc" data-staff={staff ? "" : undefined}>
         <div className="pc-side" data-open={filters ? "" : undefined}>
           <MiniMonth at={at} onDay={go} busy={busy} />
-          <fieldset className="pc-cals">
-            <legend>Calendars</legend>
-            {SOURCES.map((s) => (
-              <label key={s.id} className={`s-${s.id}`}><input type="checkbox" checked={!prefs.hidden.includes(s.id)} onChange={() => flip(s.id)} /><i aria-hidden="true" />{s.label}</label>
-            ))}
-          </fieldset>
-          <fieldset className="pc-cals pc-extra">
-            <legend>Also show</legend>
-            <label><input type="checkbox" checked={prefs.allEvents} onChange={(e) => setPrefs({ ...prefs, allEvents: e.target.checked })} /><i aria-hidden="true" />All campus events</label>
-            <label><input type="checkbox" checked={prefs.declined} onChange={(e) => setPrefs({ ...prefs, declined: e.target.checked })} /><i aria-hidden="true" />Declined plans</label>
-          </fieldset>
-          <button type="button" className="link-btn pc-manage" onClick={() => setSchedule(true)}>{staff ? "Set my work hours" : "Set my class schedule"}</button>
+          <div className="pc-card">
+            <fieldset className="pc-cals">
+              <legend>Calendars</legend>
+              {SOURCES.map((x) => (
+                <label key={x.id} className={`s-${x.id}`}><i aria-hidden="true" /><span>{x.label}</span><input type="checkbox" checked={!prefs.hidden.includes(x.id)} onChange={() => flip(x.id)} /><u aria-hidden="true"><Check size={12} strokeWidth={3} /></u></label>
+              ))}
+            </fieldset>
+            <button type="button" className="pc-manage" aria-expanded={managing} onClick={() => setManaging((v) => !v)}><Settings size={16} aria-hidden="true" />Manage calendars</button>
+            {managing && (
+              <div className="pc-cals pc-extra">
+                <label><span>All campus events</span><input type="checkbox" checked={prefs.allEvents} onChange={(e) => setPrefs({ ...prefs, allEvents: e.target.checked })} /><u aria-hidden="true"><Check size={12} strokeWidth={3} /></u></label>
+                <label><span>Declined plans</span><input type="checkbox" checked={prefs.declined} onChange={(e) => setPrefs({ ...prefs, declined: e.target.checked })} /><u aria-hidden="true"><Check size={12} strokeWidth={3} /></u></label>
+                <button type="button" className="link-btn" onClick={() => setSchedule(true)}>{staff ? "Set my work hours" : "Set my class schedule"}</button>
+              </div>
+            )}
+          </div>
         </div>
 
         <section className="pc-main" aria-label="Calendar">
@@ -131,19 +138,17 @@ export default function MyPlans({ day, onDay, openSchedule }: { day: string; onD
             <h2>{title}</h2>
             <div className="pc-nav">
               <button type="button" aria-label="Earlier" onClick={() => step(-1)}><ChevronLeft size={16} aria-hidden="true" /></button>
-              <button type="button" onClick={() => go(new Date())}>Today</button>
               <button type="button" aria-label="Later" onClick={() => step(1)}><ChevronRight size={16} aria-hidden="true" /></button>
             </div>
-            <div className="pc-views" role="group" aria-label="View">
-              {VIEWS.map((v) => <button key={v} type="button" aria-pressed={prefs.view === v} onClick={() => setPrefs({ ...prefs, view: v })}>{v[0].toUpperCase() + v.slice(1)}</button>)}
-            </div>
-            <button type="button" className="pc-filter" aria-expanded={filters} onClick={() => setFilters((v) => !v)}><SlidersHorizontal size={15} aria-hidden="true" />Calendars</button>
-            <button type="button" className="btn primary sm pc-new" onClick={() => start(at)}><Plus size={15} aria-hidden="true" />New plan</button>
+            <button type="button" className="pc-btn" onClick={() => go(new Date())}>Today</button>
+            <Dropdown className="fit pc-view" label="View" value={prefs.view} onChange={(v) => setPrefs({ ...prefs, view: v })} options={VIEWS.map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))} />
+            <button type="button" className="pc-btn pc-filter" aria-expanded={filters} onClick={() => setFilters((v) => !v)}><SlidersHorizontal size={15} aria-hidden="true" />Calendars</button>
+            <button type="button" className="pc-btn" onClick={() => start(at)}><Plus size={16} aria-hidden="true" />New plan</button>
           </header>
           <PlanGrid view={prefs.view} at={at} items={items} onDay={go} onOpen={setOpen} onSlot={(d, m) => { go(d); start(d, m); }} />
         </section>
 
-        <PlanInspector at={at} list={picked} onOpen={setOpen} onNew={() => start(at)} />
+        <PlanInspector at={at} list={picked} onOpen={setOpen} onNew={() => start(at)} onDayView={() => setPrefs({ ...prefs, view: "day" })} />
       </div>
 
       {open && <ItemDetails key={open.key} item={open} onClose={() => setOpen(null)} onSchedule={() => { setOpen(null); setSchedule(true); }} />}

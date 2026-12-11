@@ -7533,3 +7533,92 @@ button.aw-item:hover{background:var(--panel)}
 }
 @media (min-width:900px) and (max-height:760px){.find-page{height:calc(100dvh - 179px)}}
 @media (min-width:900px) and (max-height:680px){.ftw-slots>li>button>em{display:none}.ftw-slots>li>button{padding-block:3px}.ftw-starts button{min-height:26px}}
+
+/* ── My plans, the finished look: soft cards, solid blocks ── */
+.pc{--s-plan:#f0a06b;--s-class:#aab8e8;--s-event:#9fbf9f;--s-reminder:#c3a6dd;--s-chore:#b7bab7;--on-block:#1b1410}
+.pc-card,.pg,.pi{border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.pc-card{padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.pm.pc-card{display:block}
+.pm header{margin-bottom:8px}
+.pm header b{font-family:var(--display);font-size:1.02rem}
+.pm header button{border:1px solid var(--line);margin-left:3px}
+.pm-grid{gap:2px 0}
+.pm-grid button{width:27px;height:29px}
+.pm-grid button.out{color:var(--ink-soft);opacity:.55}
+.pm-grid button.today{box-shadow:none;color:var(--accent);font-weight:700}
+.pm-grid button[aria-pressed=true]{background:var(--s-plan,#f0a06b);color:#1b1410;opacity:1}
+
+.pc-cals legend{font-family:var(--display);font-size:1.02rem;padding-bottom:6px}
+.pc-cals label{gap:10px;min-height:32px;color:var(--ink)}
+.pc-cals label>span{flex:1}
+.pc-cals i{width:15px;height:15px;border-radius:4px;background:var(--c);box-shadow:none}
+.pc-cals input:checked+i{background:var(--c)}
+.pc-cals u{display:grid;place-items:center;width:17px;height:17px;border-radius:4px;text-decoration:none;box-shadow:inset 0 0 0 1.5px var(--ink-soft);color:transparent}
+.pc-cals input:checked+u{background:#cfd2cf;box-shadow:none;color:#161916}
+.pc-manage{justify-self:stretch;display:flex;align-items:center;gap:9px;margin-top:4px;padding:10px 0 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--accent);font:inherit;font-size:.86rem;font-weight:600;cursor:pointer}
+.pc-extra{padding-top:4px}
+.pc-extra .link-btn{justify-self:start;font-size:.84rem}
+
+.pc-bar h2{font-size:1.55rem}
+.pc-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:.86rem;font-weight:600;text-decoration:none;cursor:pointer}
+.pc-btn:hover{background:var(--panel)}
+.pc-nav{border:0;padding:0}
+.pc .dd.pc-view .dd-btn{min-height:38px;border:1px solid transparent;border-radius:10px;background:#f0a06b;color:#1b1410;font-weight:700}
+.pc-filter{min-height:38px}
+
+.pg-dh{flex-direction:column;align-items:center;gap:1px;margin:4px 3px;padding:6px 2px 4px;border-radius:9px}
+.pg-dh span{font-size:.78rem}
+.pg-dh b{font-size:1.1rem;font-weight:500}
+.pg-dh i{display:flex;gap:3px;height:5px}
+.pg-dh i u{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.pg-dh[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:none}
+.pg-hours span{font-size:.7rem}
+.pg-day.sel{background-color:color-mix(in srgb,var(--panel) 45%,transparent)}
+.pg-day.today{background-color:color-mix(in srgb,var(--accent) 9%,transparent)}
+.pg-ev,.pg-ev:hover{border:0;border-radius:8px;background:var(--c);color:var(--on-block);padding:5px 7px}
+.pg-ev:hover{filter:brightness(1.07)}
+.pg-ev strong{display:block;font-size:.78rem;font-weight:700;text-overflow:ellipsis}
+.pg-ev span{color:var(--on-block);opacity:.8}
+.pg-ev.pending,.pg-ev.pending:hover{border:1.5px dashed var(--c);background:color-mix(in srgb,var(--c) 24%,var(--surface));color:var(--ink)}
+.pg-ev.pending span{color:var(--ink)}
+.pg-ev.unjoined,.pg-ev.unjoined:hover{background:color-mix(in srgb,var(--c) 24%,var(--surface));color:var(--ink)}
+.pg-ev.unjoined span{color:var(--ink)}
+.pg-plus,.pg-plus:hover{background:var(--panel);color:var(--ink)}
+.pg-line{border:0;border-radius:6px;background:var(--c);color:var(--on-block);font-weight:600}
+.pg-line.pending{background:color-mix(in srgb,var(--c) 24%,var(--surface));color:var(--ink);outline:1px dashed var(--c)}
+/* Work hours are a backdrop, hatched, so plans stand out against them. */
+.pc[data-staff] .pg-ev.s-class{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 4%,transparent) 0 6px,color-mix(in srgb,var(--ink) 11%,transparent) 6px 8px);color:var(--ink);border-radius:4px}
+.pc[data-staff] .pg-ev.s-class span{color:var(--ink-soft)}
+.pc[data-staff] .s-class{--c:var(--s-chore)}
+.pg-agenda .pg-ev{padding:7px 12px}
+.pg-now{height:2px}
+
+.pi{gap:14px;padding:16px}
+.pi header{gap:6px}
+.pi header>div{margin-right:auto}
+.pi h2{font-size:1.4rem}
+.pi header p{font-size:.86rem;margin-top:2px}
+.pi-icon{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:none;color:var(--ink);cursor:pointer;flex:none}
+.pi-icon:hover{background:var(--panel)}
+.pi .pi-day li{gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--c) 10%,transparent);position:relative;padding-left:22px}
+.pi-day li::before{content:"";position:absolute;left:9px;top:10px;bottom:10px;width:4px;border-radius:4px;background:var(--c)}
+.pi-day li.pending{border-style:dashed}
+.pi-day .pi-row small{color:var(--c);font-weight:600}
+.pi-day .pi-row b{font-size:.98rem}
+.pi-day .pi-row span{display:flex;align-items:center;gap:5px}
+.pi h3{font-family:var(--display);font-size:1.05rem}
+.pi section{gap:8px;padding-top:14px}
+.pi .pi-sums{gap:0}
+.pi-sums>li+li{border-top:1px solid var(--line)}
+.pi-sum{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;border:0;background:none;color:var(--ink);font:inherit;font-size:.9rem;text-align:left;cursor:pointer}
+.pi-sum span{flex:1}
+.pi-sum.hot span{color:var(--accent);font-weight:600}
+.pi-sum svg{flex:none}
+.pi-sum[aria-expanded=true]>svg:last-child{transform:rotate(90deg)}
+.pi .pi-sums .pi-todo{padding:4px 0 12px 29px}
+.pi-todo .pi-next{display:flex;align-items:center;gap:6px}
+.pi section.pi-quick{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.pi-quick .pc-btn{min-height:44px}
+
+@container pc (min-width:1040px){.pc{grid-template-columns:236px minmax(0,1fr) 286px;gap:16px}}
+@container pc (min-width:1040px){.pc .pc-filter{display:none}}

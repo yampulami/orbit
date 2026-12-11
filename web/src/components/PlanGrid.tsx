@@ -7,7 +7,7 @@ export type View = "day" | "week" | "month" | "agenda";
 
 export const SOURCE_ICON: Record<Source, typeof Bell> = { plan: Users, class: GraduationCap, event: CalendarDays, reminder: Bell, chore: Home };
 const WORD: Record<Source, string> = { plan: "Plan", class: "Class", event: "Campus event", reminder: "Reminder", chore: "Chore" };
-const ROW = 48; // px per hour
+const ROW = 52; // px per hour
 
 export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 /** The days a view covers, from the day that is picked. Weeks start on Monday. */
@@ -70,10 +70,9 @@ export default function PlanGrid({ view, at, items, onDay, onOpen, onSlot }: Pro
   };
 
   const block = (i: Item, style?: CSSProperties) => {
-    const Icon = SOURCE_ICON[i.source];
     return (
       <button key={i.key} type="button" className={`pg-ev ${classes(i)}`} style={style} aria-label={describe(i)} title={describe(i)} onClick={(e) => { e.stopPropagation(); onOpen(i); }}>
-        <strong><Icon size={11} aria-hidden="true" />{i.title}</strong>
+        <strong>{i.title}</strong>
         <span>{i.answer === "pending" ? "Invite · " : ""}{i.start === undefined ? "All day" : timeLabel(i.start)}{i.place ? ` · ${i.place}` : ""}</span>
       </button>
     );
@@ -129,6 +128,7 @@ export default function PlanGrid({ view, at, items, onDay, onOpen, onSlot }: Pro
           return (
             <button key={k} type="button" data-day={k} className={"pg-dh" + (k === today ? " today" : "")} aria-pressed={k === picked} onClick={() => onDay(d)}>
               <span>{d.toLocaleDateString(undefined, { weekday: "short" })}</span><b>{d.getDate()}</b>
+              <i aria-hidden="true">{(items.get(k) ?? []).slice(0, 3).map((x) => <u key={x.key} />)}</i>
             </button>
           );
         })}
@@ -156,7 +156,7 @@ export default function PlanGrid({ view, at, items, onDay, onOpen, onSlot }: Pro
             const box = (start: number, len: number, col: number, n: number): CSSProperties => ({ top: ((start - first * 60) / 60) * ROW + 1, height: (Math.max(len, MIN_BLOCK) / 60) * ROW - 3, left: `calc(${(col / n) * 100}% + 2px)`, width: `calc(${100 / n}% - 4px)` });
             return (
               // A click on empty space starts a plan there. The New plan button does the same from the keyboard.
-              <div key={k} className={"pg-day" + (k === picked ? " sel" : "")} style={{ backgroundSize: `100% ${ROW}px` }} onClick={slot(d)}>
+              <div key={k} className={"pg-day" + (k === picked ? " sel" : "") + (k === today ? " today" : "")} style={{ backgroundSize: `100% ${ROW}px` }} onClick={slot(d)}>
                 {placed.map((p) => block(p.item, box(p.item.start!, p.item.len, p.col, p.cols)))}
                 {overflow.map((o) => <button key={`more-${o.start}`} type="button" className="pg-ev pg-plus" style={box(o.start, o.len, o.col, o.cols)} aria-label={`${o.hidden.length} more at this time: ${o.hidden.map((i) => i.title).join(", ")}`} onClick={(e) => { e.stopPropagation(); onDay(d); }}>+{o.hidden.length}</button>)}
                 {k === today && nowMin >= first * 60 && nowMin <= last * 60 && <i className="pg-now" style={{ top: ((nowMin - first * 60) / 60) * ROW }} aria-hidden="true" />}
