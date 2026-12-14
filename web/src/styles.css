@@ -7327,7 +7327,7 @@ button.aw-item:hover{background:var(--panel)}
 .fnow-who[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .fnow-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .fnow-list li{display:flex;align-items:center;gap:12px}
-.fnow-list span{display:grid;margin-right:auto;min-width:0}
+.fnow-list span:not(.av){display:grid;margin-right:auto;min-width:0}
 .fnow-list small{color:var(--ink-soft)}
 
 /* ── Sharing settings: a panel on the right, so opening it moves nothing on the page ── */
@@ -7723,7 +7723,7 @@ button.aw-item:hover{background:var(--panel)}
 .mu-side .fnow legend{margin-bottom:6px;font-size:.82rem;color:var(--ink-soft)}
 .mu-side .fnow-list{display:grid;gap:14px;margin:0;padding:0;list-style:none}
 .mu-side .fnow-list li{display:flex;align-items:center;gap:10px;padding:0;border:0}
-.mu-side .fnow-list li>span{flex:1;min-width:0;display:grid}
+.mu-side .fnow-list li>span:not(.av){flex:1;min-width:0;display:grid}
 .mu-side .fnow-list small,.mu-side .fnow-mine small{font-size:.8rem;color:var(--ink-soft)}
 .mu-side .fnow-mine{display:grid;gap:10px;margin:0;padding:14px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
 .mu-side .fnow-mine>div{display:grid}
