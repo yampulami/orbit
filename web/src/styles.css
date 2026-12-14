@@ -8052,3 +8052,46 @@ body:has(.cd) .shell .main{padding-bottom:0}
 .cd-tool .fat-slots{grid-template-columns:1fr 1fr}
 @media (max-width:1199px){.cd-work{grid-template-columns:230px minmax(0,1fr) 220px}.cd-work.closed{grid-template-columns:230px minmax(0,1fr)}.cd-main{padding-left:14px}.cd .cd-top .btn{padding:0 10px;min-height:36px}}
 @media (max-width:1199px){.cd-filters{gap:2px}.cd-filters button{padding:5px 7px}}
+
+/* Chats: one type scale. Names lead, details are quiet, section labels match the inbox. */
+.cd .cd-top h2{font-size:1rem}
+.cd .cd-top .btn{min-height:34px;padding:0 12px;font-size:var(--t-meta);font-weight:600}
+.cd-filters button[aria-pressed=true]{font-weight:700}
+.cd-text{gap:1px}
+.cd-text strong{font-size:.9375rem;line-height:1.3}
+.cd-text span{font-size:.8125rem;line-height:1.35}
+.cd-text strong .active-orb{margin-left:5px;vertical-align:-2px}
+.cd-row[data-unread] .cd-text strong{font-weight:750}
+.cd-row[data-unread] .cd-text span{color:var(--ink)}
+.cd-meta{font-variant-numeric:tabular-nums}
+.chats.cd .convo-head h2{font-size:1rem;font-weight:700;line-height:1.3}
+.chats.cd .convo-head p{font-size:.8125rem;line-height:1.35}
+.chats.cd .convo-tools .btn{font-size:var(--t-meta);font-weight:600}
+.chats.cd .bubble{font-size:.9375rem;line-height:1.45;padding:9px 14px}
+.chats.cd .bubble a{font-size:var(--t-meta);text-underline-offset:2px;overflow-wrap:anywhere}
+.chats.cd .who-name{font-size:.75rem;font-weight:700;margin-bottom:1px}
+.cd-summary{gap:2px;padding:2px 0 14px}
+.cd-summary .cd-big{width:48px;height:48px;margin-bottom:6px}
+.cd-summary h3{font-size:1rem;font-weight:700}
+.cd-summary p,.cd-summary .link-btn{font-size:.8125rem}
+.cd-side h4{font-size:.68rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-soft)}
+.cd-side h4 .link-btn{letter-spacing:0;text-transform:none;font-size:.8125rem;text-decoration:none;padding:0}
+.cd-side section{gap:4px}
+.cd-side section h4{margin-bottom:4px}
+.cd-side section>.btn{justify-content:flex-start;gap:10px;min-height:36px;padding:0 8px;border:0;background:none;font-size:var(--t-meta);font-weight:600}
+.cd-side section>.btn:hover{background:var(--panel)}
+.cd-side .momentsbar{margin:4px 0 0}
+.cd-side .momentsbar .mb-head{padding:6px 8px;min-height:0}
+.cd-side .momentsbar .mb-t b{font-size:.8125rem;font-weight:500;color:var(--ink-soft)}
+.cd-plan strong{font-weight:600}
+.cd-members li{font-size:var(--t-meta)}
+.cd-side .cd-actions{gap:8px}
+.cd-side .cd-actions .link-btn,.cd-side .cd-actions .cf-act:not([data-danger]){color:var(--ink-soft);font-size:.8125rem;font-weight:500;text-decoration:none}
+.cd-side .cd-actions .link-btn:hover{color:var(--ink)}
+.cd-side .cd-actions .cf-act{font-size:.8125rem}
+.cd-side .momentsbar.group{background:none;box-shadow:none}
+.chats.cd .convo-tools .safety-btn{width:36px;height:36px}
+/* The plan card in a chat: no grey slabs behind the place or the answers, and the title in step with the chat. */
+.chats.cd .chat-hang .hang.plain .rsvp,.chats.cd .chat-hang .hang.plain .hang-place{background:none}
+.chats.cd .chat-hang .hang h3{font-size:1rem;font-weight:700}
+.chats.cd .chat-hang .rsvp.rsvp button{font-size:var(--t-meta);min-height:36px}

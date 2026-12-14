@@ -52,11 +52,11 @@ export default function Groups({ desk }: { desk?: Desk }) {
   const [paneOpen, setPaneOpen] = useState(false); // phone: false shows the list of groups, true shows one group full screen
   // Arriving from the map with a place already chosen opens the plan form with it filled in.
   const fromMap = (loc.state as { place?: string } | null)?.place;
-  useEffect(() => { if (fromMap) { setPlace(fromMap); setPlanning(true); setAdding(false); setCreating(false); } }, [fromMap, loc.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (fromMap) { setPlace(fromMap); setPlanning(true); setAdding(false); setCreating(false); desk?.openDetails(true); } }, [fromMap, loc.key]); // eslint-disable-line react-hooks/exhaustive-deps
   // A tap inside the app hands the group over in the state; a phone alert can only put it in the address.
   const asked = (loc.state as { group?: string } | null)?.group ?? new URLSearchParams(loc.search).get("group") ?? undefined;
   const known = !!asked && groups.some((g) => g.id === asked); // false until the groups have loaded
-  const [activeId, setActiveId] = useState(asked && groups.some((g) => g.id === asked) ? asked : groups[0]?.id ?? "");
+  const [activeId, setActiveId] = useState(desk?.mode === "chat" && desk.id ? desk.id : asked && groups.some((g) => g.id === asked) ? asked : groups[0]?.id ?? "");
   useEffect(() => { if (known) { setActiveId(asked!); setCreating(false); setPaneOpen(true); } }, [asked, loc.key, known]);
   const [text, setText] = useState("");
   const att = useAttachment();
@@ -94,7 +94,15 @@ export default function Groups({ desk }: { desk?: Desk }) {
     setCreating(desk.mode === "new-group"); setFriendsOpen(desk.mode === "friends");
     if (desk.mode === "chat" && desk.id) setActiveId(desk.id);
   }, [desk?.mode, desk?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setPlanning(!!fromMap); setSyncing(false); setAdding(false); setIconing(false); setError(""); }, [activeId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Another group starts with its forms closed, except the one just made, which opens on "Add people".
+  const shown = useRef(activeId);
+  const justMade = useRef("");
+  useEffect(() => {
+    if (!desk || shown.current === activeId) return;
+    shown.current = activeId;
+    if (justMade.current === activeId) return;
+    setPlanning(false); setSyncing(false); setAdding(false); setIconing(false); setError("");
+  }, [activeId]); // eslint-disable-line react-hooks/exhaustive-deps
   const group = groups.find((g) => g.id === activeId) ?? groups[0];
   const showCreate = creating || (groups.length === 0 && status !== "loading" && status !== "idle");
   const messageCount = group?.messages.length ?? 0;
@@ -108,9 +116,10 @@ export default function Groups({ desk }: { desk?: Desk }) {
     if (!name) { notice.show({ title: "Name your group", message: "Give the group a name so everyone knows which chat it is." }); return; }
     const members = [...new Set(gPicked.filter((m) => m && m !== YOU))];
     const made = hangActions.createGroup(name, members);
+    justMade.current = made;
     setActiveId(made); desk?.onOpen(made);
     setGName(""); setGPicked([]); setGExtra([]); setCreating(false); setError("");
-    if (hangLive) { setAdding(true); setPlanning(false); } // show the invite code right away
+    if (hangLive) { setAdding(true); setPlanning(false); desk?.openDetails(true); } // show the invite code right away
   }
 
   const inviteLink = (code: string) => `${siteUrl()}/join/${code}`;

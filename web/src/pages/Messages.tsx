@@ -145,7 +145,7 @@ function LiveMessages({ desk }: { desk?: Desk }) {
               {desk ? (
                 <div className="convo-head">
                   <div className="cd-who"><span className="cd-face" style={{ background: gradientFor(current.name) }} aria-hidden="true"><Avatar name={current.name} id={current.otherId} size={40} /></span><div><h2><Link to={`/app/people/${current.otherId}`} className="person-link">{current.name}</Link>{onlineNow.has(current.otherId) && <Orb size={16} variant="green" poke={false} className="active-orb" />}</h2><p className="muted">{current.incoming ? "Message request" : current.waiting ? "Request sent" : onlineNow.has(current.otherId) ? "Active now" : "Direct message"}</p></div></div>
-                  <div className="convo-tools"><Link className="btn" to="/app/plans?tab=free" state={{ syncWith: [current.otherId] }}><Clock size={16} aria-hidden="true" />Find a time</Link><DetailsToggle desk={desk} /></div>
+                  <div className="convo-tools"><Link className="btn" to="/app/plans?tab=free" state={{ syncWith: [current.otherId] }}><Clock size={16} aria-hidden="true" />Find a time</Link><SafetyMenu userId={current.otherId} name={current.name} context="direct message" /><DetailsToggle desk={desk} /></div>
                 </div>
               ) : (
               <div className="convo-head"><div><h2><Link to={`/app/people/${current.otherId}`} className="person-link">{current.name}</Link>{onlineNow.has(current.otherId) && <Orb size={16} variant="green" poke={false} className="active-orb" />}</h2><p className="muted">{current.incoming ? "Message request" : current.waiting ? "Request sent" : onlineNow.has(current.otherId) ? "Active now" : "Direct message"}</p></div><div className="convo-tools"><ConfirmButton icon={<Trash2 size={14} aria-hidden="true" />} label="Remove" question="Remove this conversation from your messages? They keep their copy." confirm="Remove" onConfirm={() => { dmActions.removeConversation(current.id); setActive(""); setChatOpen(false); }} /><SafetyMenu userId={current.otherId} name={current.name} context="direct message" /></div></div>
@@ -211,7 +211,7 @@ function LiveMessages({ desk }: { desk?: Desk }) {
         {desk.side && current && createPortal(
           <>
             <div className="cd-summary">
-              <span className="cd-face cd-big" style={{ background: gradientFor(current.name) }} aria-hidden="true"><Avatar name={current.name} id={current.otherId} size={56} /></span>
+              <span className="cd-face cd-big" style={{ background: gradientFor(current.name) }} aria-hidden="true"><Avatar name={current.name} id={current.otherId} size={48} /></span>
               <h3>{current.name}</h3>
               <Link className="link-btn" to={`/app/people/${current.otherId}`}>View profile</Link>
             </div>
@@ -222,7 +222,6 @@ function LiveMessages({ desk }: { desk?: Desk }) {
             <section className="cd-actions">
               <button type="button" className="link-btn" onClick={() => togglePin(key)}>{pins.includes(key) ? "Unpin conversation" : "Pin conversation"}</button>
               <ConfirmButton icon={<Trash2 size={14} aria-hidden="true" />} label="Remove" question="Remove this conversation from your messages? They keep their copy." confirm="Remove" onConfirm={() => { dmActions.removeConversation(current.id); desk.onOpen(""); }} />
-              <SafetyMenu userId={current.otherId} name={current.name} context="direct message" />
             </section>
           </>,
           desk.side,
@@ -311,7 +310,7 @@ function SampleMessages({ desk }: { desk?: Desk }) {
         {pane}
         {desk.side && createPortal(
           <>
-            <div className="cd-summary"><span className="cd-face cd-big" style={{ background: gradientFor(active) }} aria-hidden="true"><Avatar name={active} size={56} /></span><h3>{active}</h3><p className="muted">Sample conversation</p></div>
+            <div className="cd-summary"><span className="cd-face cd-big" style={{ background: gradientFor(active) }} aria-hidden="true"><Avatar name={active} size={48} /></span><h3>{active}</h3><p className="muted">Sample conversation</p></div>
             <section className="cd-actions"><button type="button" className="link-btn" onClick={() => togglePin(key)}>{pins.includes(key) ? "Unpin conversation" : "Pin conversation"}</button></section>
           </>,
           desk.side,

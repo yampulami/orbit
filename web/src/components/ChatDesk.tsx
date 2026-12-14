@@ -2,6 +2,9 @@ import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "re
 import { useLocation } from "react-router-dom";
 import { PanelRight, Plus, Search, Users } from "lucide-react";
 import Avatar from "./Avatar";
+import Orb from "./Orb";
+import PersonName from "./PersonName";
+import { useActiveUsers } from "../lib/active";
 import ClubGlyph from "./ClubGlyph";
 import { samplePreview, usePins, useSample, type Desk } from "../lib/chatDesk";
 import { dmLive, useDms } from "../lib/dms";
@@ -35,6 +38,7 @@ export default function ChatDesk() {
   const { threads } = useDms();
   const { groups, hangouts } = useHang();
   const sample = useSample();
+  const onlineNow = useActiveUsers();
   const pins = usePins();
   const { incoming: friendRequests } = useFriends();
 
@@ -137,7 +141,7 @@ export default function ChatDesk() {
                     {r.group
                       ? <span className="cd-face cd-square" style={{ background: gradientFor(r.name) }} aria-hidden="true"><ClubGlyph icon={r.icon} name={r.name} size={20} /></span>
                       : <span className="cd-face" style={{ background: gradientFor(r.name) }} aria-hidden="true"><Avatar name={r.name} id={r.face} size={40} /></span>}
-                    <span className="cd-text"><strong>{r.name}</strong><span>{r.preview}</span></span>
+                    <span className="cd-text"><strong>{r.group ? r.name : <PersonName id={r.face} fallback={r.name} />}{!r.group && r.face && onlineNow.has(r.face) && <Orb size={14} variant="green" poke={false} className="active-orb" />}</strong><span>{r.preview}</span></span>
                     <span className="cd-meta">
                       {when(r.at)}
                       {r.unread > 0 && <b aria-label={`${r.unread} unread`}>{r.unread > 9 ? "9+" : r.unread}</b>}
