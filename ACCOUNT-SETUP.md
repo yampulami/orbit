@@ -61,5 +61,5 @@ Fix it with custom SMTP: Authentication, then **Emails**, then **SMTP Settings**
 
 The "Confirm your email" link must open on a phone as well as the computer that signed up. Two things make that work:
 
-1. In Supabase, **Authentication → URL Configuration**: set **Site URL** to `https://orbit-oncampus.vercel.app` and add `https://orbit-oncampus.vercel.app/**` under **Redirect URLs**. If the Site URL still says `localhost`, the button in the email opens a page that only exists on the developer's computer.
+1. In Supabase, **Authentication → URL Configuration**: set **Site URL** to `https://www.orbitcampus.org` and add both `https://www.orbitcampus.org/**` and `https://orbit-oncampus.vercel.app/**` under **Redirect URLs** (the second is the address the app still uses for links made from `localhost`). If the Site URL still says `localhost`, the button in the email opens a page that only exists on the developer's computer.
 2. The app now sends the live address in the link even when the account is made from `localhost`, and shows a plain message on the sign-in page if a link has expired or was already used.

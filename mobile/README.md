@@ -10,7 +10,7 @@ Native React Native + Expo SDK 57 app for Android and iPhone. It uses Expo Go-co
 4. Double-click `START-PHONE.cmd` in the parent folder, or run this in PowerShell:
 
 ```powershell
-cd "C:\Users\yamii\OneDrive\Desktop\CS CAPSTONE CODEX"
+# from the repository root
 npm.cmd run mobile
 ```
 

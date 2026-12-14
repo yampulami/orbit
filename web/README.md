@@ -1,6 +1,6 @@
 # Orbit web
 
-The Orbit campus-life web app: a social feed, friend groups with chat, hangout planning with Yes/No answers, a calendar, and optional streaks and badges. Built with Vite, React 19, React Router, Framer Motion and Supabase.
+The Orbit website, live at <https://www.orbitcampus.org>: a campus feed, direct and group chats, plans and meet-up times, events and clubs, a campus map, a marketplace and roommate tools. Built with Vite, React 19, React Router, Framer Motion and Supabase.
 
 The design system is documented in [`../DESIGN.md`](../DESIGN.md) and the product context in [`../PRODUCT.md`](../PRODUCT.md).
 
@@ -15,40 +15,40 @@ Copy `.env.example` to `.env.local` and add your Supabase project URL and publis
 
 ```bash
 npm run typecheck    # TypeScript only
-npm test             # unit tests (streak, badges, undo, roommate balances and auto-assign, coming-up list)
+npm test             # unit tests
 npm run build        # production build into dist/
 npm run preview      # serve the production build on :4173
 npm run icons        # re-render the PNG app icons from public/icon.svg
 ```
 
-## What is real and what is local
+## Where data lives
 
-| Area | Where it lives |
+With Supabase keys set, shared data is in the database and row-level security decides who can read it. In demo mode the same screens run on sample data kept in the browser.
+
+| Area | With Supabase |
 | --- | --- |
-| Sign in, campus feed, likes, comments, delete | Supabase (campus-scoped by row-level security) |
-| Groups, group chat, hangouts and Yes/No answers | **This browser only** (`src/lib/hangouts.ts`, saved in localStorage) |
-| Roommates: chores, groceries, expenses, notes | **This browser only** (`src/lib/roommates.ts`) |
-| Post drafts | **This browser only** (`src/lib/drafts.ts`) |
-| Calendar reminders | **This browser only** (`src/lib/reminders.ts`) |
-| Streaks and badges (opt-in) | **This browser only** (`src/lib/progress.ts`) |
-| Messages (direct) | Sample data in demo; a placeholder when Supabase is configured |
-| Theme (light, dark, system) | This browser (`orbit-theme`) |
-
-Groups and hangouts do not reach other people's accounts yet. Members are names typed into the group. Moving them to Supabase tables with row-level security is the next backend step.
+| Sign in, profiles, friends, blocking and reporting | Database |
+| Campus feed, likes, comments | Database |
+| Direct messages and message requests | Database |
+| Groups, group chat, hangouts and Yes/No answers | Database |
+| Meet up: free times and classes shared with friends | Database |
+| Events, clubs, map places and votes, marketplace | Database |
+| Roommates: chores, groceries, expenses, notes | Database |
+| Reminders | Database |
+| Post drafts, streaks and badges, theme, pinned chats | This browser only |
 
 ## Project map
 
 ```
 src/
-  App.tsx              routes; every page except the feed is lazy-loaded
-  components/          Shell (icon rail), Calendar, HangoutCard, CommunityPicker,
-                       GlobalSearch, UpcomingList, Picker, icons (animated nav icons),
-                       toasts, theme controls
-  pages/               Landing, AuthPage, Feed, Groups, Roommates (+ roommates/ sections), Plans, Profile, Messages
-  lib/                 supabase, auth, feedData, hangouts, roommates, reminders, upcoming,
-                       progress, undo, theme, motion
-  styles.css           one stylesheet: tokens at the top, theme overrides near the end
-public/                manifest, icons, service worker (sw.js)
+  App.tsx        routes; most pages are loaded only when opened
+  pages/         one file per screen (Feed, Chats, Plans, Campus, Profile ...)
+  components/    shared pieces of the screens
+  lib/           data, Supabase calls and logic, with their tests next to them
+  data/          campus map files
+  styles.css     one stylesheet: tokens at the top, later rules override earlier ones
+public/          manifest, icons, service worker (sw.js), mascot files
+scripts/         campus import, icon and database helpers
 ```
 
 ## Adding a campus to the map
@@ -63,7 +63,7 @@ This finds the campus on OpenStreetMap, pulls its named buildings and writes `sr
 
 ## Deploying
 
-`vercel.json` rewrites every path to `index.html` (single-page app), adds basic security headers, and caches built files for a year. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the host's environment variables.
+`vercel.json` rewrites every path to `index.html` (single-page app), adds basic security headers, and caches built files for a year. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the host's environment variables. The optional ones are listed in `.env.example`.
 
 The app is installable (web app manifest, PNG icons) and opens offline through a small service worker (`public/sw.js`). The service worker only handles this site's own files and is only registered in production builds. Supabase requests always go to the network.
 
