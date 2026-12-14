@@ -217,7 +217,7 @@ function qrCornerAt(size: number, x: number, y: number): number {
  * bottom-right corner like the other three; the version, level and mask are then chosen so the codewords it
  * covers stay well inside what the error correction repairs, and it is left out when no choice is safe.
  */
-function encodeQR(text: string, minLevel: QRLevel = "M", corner = true): QRCode {
+export function encodeQR(text: string, minLevel: QRLevel = "M", corner = true): QRCode {
   const bytes = Array.from(new TextEncoder().encode(text));
   const startLi = Math.max(0, QR_LEVELS.indexOf(minLevel));
   const plans: Array<[number, number, boolean]> = [];
@@ -874,13 +874,14 @@ export function VoxelQR({
     const el = rootRef.current;
     if (!el) return;
     const measure = () => {
-      const r = el.getBoundingClientRect();
+      const r = { width: el.offsetWidth, height: el.offsetHeight };
       setSize((s) => (Math.abs(s.w - r.width) > 0.5 || Math.abs(s.h - r.height) > 0.5 ? { w: r.width, h: r.height } : s));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
+    window.addEventListener("resize", measure);
+    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
   }, []);
 
   React.useEffect(() => {
@@ -1068,7 +1069,10 @@ export function VoxelQR({
       const Z = sizeRef.current;
       if (R && cv && Z.w > 0) {
         const dpr = Math.min(2, window.devicePixelRatio || 1);
-        const W = Math.round(Z.w * dpr), H = Math.round(Z.h * dpr);
+        // the buffer always follows the canvas' real on-screen size, so a window resize can never leave it stretched
+        const cw = cv.clientWidth || Z.w, ch = cv.clientHeight || Z.h;
+        if (Math.abs(cw - Z.w) > 0.5 || Math.abs(ch - Z.h) > 0.5) { s.dirty = true; requestAnimationFrame(() => (s as unknown as { kick?: () => void }).kick?.()); }
+        const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
         if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
         const n = codeRef.current.size;
         const e = p;
@@ -1082,7 +1086,7 @@ export function VoxelQR({
           oy: Z.sy + (LAYOUT.isoY + (LAYOUT.codeY - LAYOUT.isoY) * e) * Z.k,
           shadow: 1 - clamp01(e * 1.6),
         };
-        R.draw(Z.w, Z.h, cam, t - s.epoch);
+        R.draw(cw, ch, cam, t - s.epoch);
       }
       if (!P.reduced && (busy || s.dirty) && onScreen && !document.hidden) {
         s.dirty = false;

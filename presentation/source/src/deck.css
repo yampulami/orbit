@@ -41,7 +41,7 @@
 .deckpage .hot .title { color: var(--ink); }
 
 .deckpage .hero { font-family: 'Fraunces', Georgia, serif; font-size: 160px; font-weight: 400; line-height: 1; letter-spacing: -4px; color: var(--nink); }
-.deckpage .tagline { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-size: 44px; line-height: 1.25; color: var(--hot); }
+.deckpage .tagline { font-family: 'Fraunces', Georgia, serif; font-size: 44px; line-height: 1.25; color: var(--hot); }
 
 .deckpage .lead { font-size: 32px; line-height: 1.4; color: var(--soft); }
 .deckpage .dark .lead { color: var(--nsoft); }
@@ -90,7 +90,7 @@
 
 .deckpage .qrcard { box-sizing: border-box; background: var(--chalk); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .deckpage .qrcard img { width: 220px; height: 220px; object-fit: contain; }
-.deckpage .qrcard p { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; color: var(--ink); }
+.deckpage .qrcard p { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; color: var(--ink); text-align: center; }
 
 .deckpage .rise { animation: rise 600ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 90ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
@@ -154,11 +154,83 @@
 .deckpage .dot.on::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; opacity: 0; animation: ring 2600ms ease-out infinite 800ms; }
 
 /* dark slides: a soft warm light drifts slowly behind everything */
-.deckpage[data-tone="dark"] { background: var(--night); }
+.deckpage[data-tone="dark"] { background: var(--night); overflow: visible; }
 .deckpage[data-tone="dark"] > section.dark { background: transparent; }
-.deckpage[data-tone="dark"]::before { content: ""; position: absolute; z-index: -1; left: -300px; top: -420px; width: 1500px; height: 1500px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,122,69,.20), rgba(255,122,69,0) 100%); will-change: transform; animation: drift 22s ease-in-out infinite alternate; pointer-events: none; }
+.deckpage[data-tone="dark"]::before { content: ""; position: absolute; z-index: -1; left: -700px; top: -800px; width: 2200px; height: 2200px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,122,69,.20), rgba(255,122,69,0) 100%); will-change: transform; animation: drift 22s ease-in-out infinite alternate; pointer-events: none; }
 @keyframes drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(1000px, 520px, 0); } }
 
 @media (prefers-reduced-motion: reduce) {
   .deckpage *, .deckpage *::before, .deckpage *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; }
 }
+
+
+/* ---------- The layers slide wears the deck's own look: same paper, ink, fonts and footer ---------- */
+.layers-slide { background: #101311; }
+.layers-slide .n3-root { --color-n3-page: #101311; --color-n3-ink: #EEF1EE; --color-n3-grey: #A5AEAA; --color-n3-line: #2D3431; background: radial-gradient(ellipse 60% 60% at 74% 55%, rgba(255,122,69,.16), rgba(255,122,69,0) 70%), #101311; font-family: 'DM Sans', Arial, sans-serif; }
+.layers-slide .n3-h1 { font-family: 'Fraunces', Georgia, serif; letter-spacing: -0.02em; }
+.layers-slide .n3-h1 [class*="accent"] { color: #FF7A45; }
+.layers-slide .n3-dot { display: none; }
+.layers-slide .n3-root p:first-of-type { font-family: 'JetBrains Mono', 'Courier New', monospace; letter-spacing: .2em; color: #FF7A45; }
+.layers-foot { position: sticky; bottom: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 14px clamp(20px, 6.7vw, 128px) 18px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: clamp(10px, 1.25vw, 24px); letter-spacing: .1em; color: #A5AEAA; background: linear-gradient(to top, #101311 55%, rgba(16,19,17,0)); pointer-events: none; margin-top: -60px; }
+.layers-dots { display: flex; gap: clamp(6px, .73vw, 14px); align-items: center; }
+.layers-dots i { width: clamp(6px, .63vw, 12px); height: clamp(6px, .63vw, 12px); border-radius: 50%; border: 1.5px solid #A5AEAA; box-sizing: border-box; }
+.layers-dots i.on { border: none; background: #FF7A45; }
+
+/* the diamond floor grid is hidden for now; delete this line to bring it back */
+.layers-slide [data-spot] { display: none; }
+
+/* ---------- Decisions slide: Scatter List in the deck's colours and fonts ---------- */
+.scatter-deck { background: #101311; font-family: 'DM Sans', Arial, sans-serif; }
+.scatter-deck [data-entry] span:first-child { font-family: 'Fraunces', Georgia, serif; font-weight: 400; }
+.scatter-deck [data-switch] { font-family: 'JetBrains Mono', 'Courier New', monospace; letter-spacing: .08em; text-transform: uppercase; }
+.scatter-deck::before { content: ""; position: absolute; z-index: 0; left: -10%; top: -30%; width: 80%; height: 120%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,122,69,.16), rgba(255,122,69,0)); pointer-events: none; }
+.scatter-foot { position: absolute; bottom: 0; left: 0; right: 0; margin-top: 0; }
+
+/* Text shimmer (21st.dev, Motion Primitives): a soft band of light sweeps across the text, on repeat. */
+.shimmer {
+  --base: #B5472A; --glint: #FFD9C4; --spread: 90px;
+  display: inline-block; color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(90deg, #0000 calc(50% - var(--spread)), var(--glint), #0000 calc(50% + var(--spread))), linear-gradient(var(--base), var(--base));
+  background-size: 250% 100%, auto; background-repeat: no-repeat, padding-box; background-position: 100% center, 0 0;
+  animation: shimmer-sweep 2.6s linear infinite;
+}
+@keyframes shimmer-sweep { from { background-position: 100% center, 0 0; } to { background-position: 0% center, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .shimmer { animation: none; color: var(--base); background: none; } }
+
+/* Crew slide footer (light page). */
+.crew-foot { position: absolute; bottom: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 14px clamp(20px, 6.7vw, 128px) 18px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: clamp(10px, 1.25vw, 24px); letter-spacing: .1em; color: #5F6A64; pointer-events: none; }
+.crew-dots { display: inline-flex; gap: .7em; }
+.crew-dots i { width: .55em; height: .55em; border-radius: 50%; border: 1px solid currentColor; }
+.crew-dots i.on { background: #B5472A; border-color: #B5472A; }
+
+/* Layers slide: on a wide screen it is always exactly one screen, no scrollbar; the content sits above the footer. */
+@media (min-width: 1024px) {
+  .layers-slide { overflow: hidden !important; }
+  .layers-slide .n3-root, .layers-slide .n3-hero { height: 100%; min-height: 0 !important; }
+  .layers-slide .n3-frame { height: 100%; padding-top: 2.5vh !important; padding-bottom: 8vh !important; }
+  .layers-slide .layers-foot { position: absolute; margin-top: 0; }
+}
+@media (max-width: 1023px) { .layers-slide { overflow: auto; } }
+
+/* slide 7: the stack, flat, in the app's colours */
+.flatstack { background: #F1F2EE; cursor: pointer; font-family: 'DM Sans', Arial, sans-serif; }
+.flatstack .fs-eyebrow, .flatstack .fs-foot, .flatstack .fs-name { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; letter-spacing: 3px; fill: #B5472A; }
+.flatstack .fs-foot { fill: #55615B; letter-spacing: 2px; }
+.flatstack .fs-title { font-family: 'Fraunces', Georgia, serif; font-size: 64px; fill: #151A18; }
+.flatstack .fs-name { font-size: 20px; }
+.flatstack .fs-tools { font-family: 'Fraunces', Georgia, serif; font-size: 32px; fill: #151A18; }
+.flatstack .fs-note { font-size: 22px; fill: #55615B; }
+.flatstack .fs-layer { transition: transform 700ms cubic-bezier(.22,1,.36,1); }
+.flatstack .fs-face { fill: #FAFAF8; stroke: #B9C2BC; stroke-width: 1.5; transition: fill 200ms; }
+.flatstack .fs-edge { fill: #C9D0CA; transition: fill 200ms; }
+.flatstack .main .fs-face { fill: #B5472A; stroke: #B5472A; }
+.flatstack .main .fs-edge { fill: #8C361F; }
+.flatstack .hot .fs-face { fill: #151A18; stroke: #151A18; }
+.flatstack .hot .fs-edge { fill: #000; }
+.flatstack .fs-mark ellipse { fill: none; stroke: #B5472A; stroke-width: 5; }
+.flatstack .fs-mark circle { fill: #B5472A; }
+.flatstack .fs-label { transition: opacity 400ms 250ms; }
+.flatstack .fs-label line { stroke: #B9C2BC; stroke-width: 1.5; }
+.flatstack .fs-label circle { fill: #8FA39A; }
+.flatstack .fs-dot { fill: none; stroke: #9AA6A0; stroke-width: 2; }
+.flatstack .fs-dot.on { fill: #B5472A; stroke: none; }

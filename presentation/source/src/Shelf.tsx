@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bookshelf, type BookshelfBook } from "./c/bookshelf";
 
 // [week label, spine title, cover lines, facts] — from the team's weekly report
@@ -46,21 +46,47 @@ const coverArt = (week: string, title: string[], facts: string[], hue: string) =
   );
 };
 
-const BOOKS: BookshelfBook[] = WEEKS.map(([week, title, lines, facts], i) => {
-  const color = week === "Dec 14" ? "#E0623A" : SPRINTS.find((s) => i < s.last)!.color;
-  return { id: week, title, author: week, color, textColor: "#FFFFFF", thickness: 44, coverImage: coverArt(week, lines, facts, color) };
+// one book per sprint: [weeks, spine title, cover lines, facts]
+const SPRINT_BOOKS: [string, string, string[], string[]][] = [
+  ["Weeks 1–4", "Find the idea", ["Find the", "idea"], ["Pivoted to Orbit", "Roles divided", "Sign up and log in", "First posts"]],
+  ["Weeks 5–8", "Web and midterm", ["Web and", "midterm"], ["Shared feed", "Mobile to web", "130 tests passing", "Midterm: three fixes"]],
+  ["Weeks 9–11", "Rebuild and security", ["Rebuild,", "security"], ["Vite and Supabase", "Direct messages", "Marketplace page", "Rate limits"]],
+  ["Weeks 12–14", "Alumni and final", ["Alumni,", "final"], ["Email alerts", "Alumni", "Calendar import", "620 tests"]],
+];
+
+const BOOKS: BookshelfBook[] = SPRINT_BOOKS.map(([weeks, title, lines, facts], i) => {
+  const color = SPRINTS[i].color;
+  return { id: weeks, title, author: weeks, color, textColor: "#FFFFFF", thickness: 100, coverImage: coverArt(weeks, lines, facts, color) };
 });
 
-/** The sprints slide: one book per week, coloured by sprint, on a 1920×1080 stage scaled to the window. */
+/** How the clicker moves through the shelf: the slide asks this first, and only moves on when the shelf has no book left in that direction. */
+export const shelf = { step: (_dir: 1 | -1): boolean => false, /** Set when arriving from the slide after, so the shelf starts on its last book. */ fromEnd: false };
+
+/** The sprints slide: one book per sprint, on a 1920×1080 stage scaled to the window. */
 export function Sprints() {
   const fit = () => Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
   const [k, setK] = useState(fit);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(() => { const end = shelf.fromEnd; shelf.fromEnd = false; return end ? BOOKS[BOOKS.length - 1].id : null; });
+
+  const openRef = useRef<string | null>(null);
+  openRef.current = open;
+  useEffect(() => {
+    // Next opens the next book, back opens the one before; at either end the slide itself moves.
+    shelf.step = (dir) => {
+      const ids = BOOKS.map((b) => b.id);
+      const at = openRef.current ? ids.indexOf(openRef.current) : -1;
+      const to = at + dir;
+      if (to < 0 || to >= ids.length) return false;
+      setOpen(ids[to]);
+      return true;
+    };
+    return () => { shelf.step = () => false; };
+  }, []);
 
   useEffect(() => {
     const resize = () => setK(fit());
     window.addEventListener("resize", resize);
-    const t = setTimeout(() => setOpen((v) => v ?? "Week 1"), 900);
+    const t = setTimeout(() => setOpen((v) => v ?? BOOKS[0].id), 900);
     return () => {
       window.removeEventListener("resize", resize);
       clearTimeout(t);

@@ -821,7 +821,7 @@ const SyntraDepthBackdrop = (props: SVGProps< SVGSVGElement>) => {
 const EASE = [0.22, 1, 0.36, 1] as const
 
 const COPY = {
-  eyebrow: 'How Orbit fits together',
+  eyebrow: '03 — Engine · layers',
   headline: ['Many campuses,', 'one app, each', 'walled off by'],
   accentWord: 'design.',
   body: 'Open the stack to see the layers: campus data at the bottom, the rules that keep every school apart in the middle, and the app students open every day on top.',
@@ -832,7 +832,7 @@ const COPY = {
 const NAV_LINKS = [{ label: 'Product' }, { label: 'Solutions' }, { label: 'Resources' }, { label: 'Pricing' }]
 
 const METRICS = [
-  { value: '587', label: 'Automated tests', icon: 'shield' },
+  { value: '620', label: 'Automated tests', icon: 'shield' },
   { value: '73', label: 'Database tables', icon: 'users' },
   { value: 'Any', label: 'Campus', icon: 'star' }
 ] as const

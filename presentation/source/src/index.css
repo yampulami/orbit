@@ -20,3 +20,20 @@ html,body,#root{margin:0;height:100%;background:var(--night);color:var(--ink);fo
 .lite *, .lite *::before, .lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation-iteration-count: 1 !important; }
 
 .shelf .font-serif { font-family: Fraunces, Georgia, serif; }
+
+/* The crew slide's lanyard badges read these theme colours (light, to sit on the chalk page). */
+@theme static {
+  --color-background: #F1F2EE;
+  --color-foreground: #151A18;
+  --color-card: #FBFBF8;
+  --color-card-foreground: #151A18;
+  --color-muted: #E3E6DF;
+  --color-muted-foreground: #5F6A64;
+  --color-border: #D6D9D0;
+  --color-ring: #B5472A;
+  --color-chart-1: #B5472A;
+  --color-chart-2: #3E5A50;
+  --color-chart-3: #E0623A;
+  --color-chart-4: #735725;
+  --color-chart-5: #8FA39A;
+}

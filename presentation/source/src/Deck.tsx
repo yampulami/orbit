@@ -11,7 +11,7 @@ export const SLIDES = data.slides.map((s, i) => ({
   ...s,
   html: s.html
     .replaceAll("__QR__", data.qr)
-    .replace(/<p class="ft pg"><\/p>/g, `<p class="ft">${i + (i > data.slides.findIndex((d) => d.id === "architecture") ? 2 : 1)}</p>`)
+    .replace(/<p class="ft pg"><\/p>/g, `<p class="ft">${i + 1}</p>`)
     .replace(/<x-icon name="(\w+)" style="([^"]*)">\s*<\/x-icon>/g, (_m, name, style) => {
       const svg = renderToStaticMarkup(createElement(ICONS[name] ?? Star, { size: "100%", strokeWidth: 1.8 }));
       return `<span style="display:inline-block;flex:none;${style}">${svg}</span>`;
