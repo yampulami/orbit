@@ -7966,3 +7966,6 @@ button.aw-item:hover{background:var(--panel)}
 .mu-when .dtf-grid button{height:32px}
 .mu-when .dtf-head button{width:32px;height:32px}
 .mu-when .dtf-time{padding-top:8px}
+/* What Omega understood floats under the bar, so typing never moves the page. */
+.mu-ask{position:relative}
+.mu-ask>.ftw-parsed{position:absolute;top:calc(100% + 4px);left:0;z-index:35;max-width:100%;margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 12px 28px -14px rgba(0,0,0,.55)}

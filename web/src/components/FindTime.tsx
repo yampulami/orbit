@@ -204,23 +204,34 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
   };
 
   // The typed line becomes a search you can see before it runs.
-  const parsed = words.trim().length > 3 ? parsePlan(words, friends) : null;
   const nameOfFriend = (id: string) => friends.find((f) => f.id === id)?.name ?? "Someone";
-  const parsedWords = parsed ? [
-    parsed.ids.length ? `With ${listOf(parsed.ids.map((i) => first(nameOfFriend(i))))}` : null,
-    parsed.when ? RANGES.find((r) => r.id === parsed.when)?.label : null,
-    parsed.duration ? lengthWord(parsed.duration) : null,
-    parsed.kind ? KINDS.find((k) => k.id === parsed.kind)?.label : null,
-  ].filter(Boolean).join(" · ") : "";
+  const inWords = (p: ReturnType<typeof parsePlan>) => [
+    p.ids.length ? `With ${listOf(p.ids.map((i) => first(nameOfFriend(i))))}` : null,
+    p.when ? RANGES.find((r) => r.id === p.when)?.label : null,
+    p.duration ? lengthWord(p.duration) : null,
+    p.kind ? KINDS.find((k) => k.id === p.kind)?.label : null,
+  ].filter(Boolean).join(" · ");
+  const parsed = words.trim().length > 3 ? parsePlan(words, friends) : null;
+  const parsedWords = parsed ? inWords(parsed) : "";
+  // friends whose hours can be seen make the better example
+  const example = `find an hour to study with ${listOf([...friends].sort((a, b) => Number(status(b.id) === "Shared") - Number(status(a.id) === "Shared")).slice(0, 2).map((f) => first(f.name)))} this week`;
+  /** Runs what was typed, or the example on an empty bar, and always says what happened. */
   function applyParsed() {
-    if (!parsed) return;
+    const asked = parsePlan(words.trim() || example, friends);
+    const said = inWords(asked);
+    if (!said) {
+      if (!asked.unclear.length) notice.show({ icon: "calendar", title: "Omega didn’t catch that", message: "Name a friend, a day or a length, like “an hour with Cam tomorrow”.", ms: 5000 });
+      return;
+    }
     const next: Partial<Draft> = {};
-    if (parsed.ids.length) next.picked = parsed.ids.slice(0, 8);
-    if (parsed.when) next.range = parsed.when;
-    if (parsed.duration) next.duration = LENGTHS.reduce((a, b) => (Math.abs(b - parsed.duration!) < Math.abs(a - parsed.duration!) ? b : a));
-    if (parsed.kind) next.kind = parsed.kind;
+    if (asked.ids.length) next.picked = asked.ids.slice(0, 8);
+    if (asked.when) next.range = asked.when;
+    if (asked.duration) next.duration = LENGTHS.reduce((a, b) => (Math.abs(b - asked.duration!) < Math.abs(a - asked.duration!) ? b : a));
+    if (asked.kind) next.kind = asked.kind;
     set(next);
-    setWords("");
+    setWords(""); setView("times"); setReviewing(false); setBallot(null);
+    haptic("select");
+    notice.show({ icon: "calendar", title: "Times updated", message: said, ms: 4000 });
   }
 
   const kind = KINDS.find((k) => k.id === d.kind) ?? KINDS[0];
@@ -325,8 +336,8 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
           <label className="ftw-say">
             <Sparkles size={17} aria-hidden="true" />
             <span className="sr">Describe the plan</span>
-            <input value={words} placeholder={`Ask Omega: find an hour to study with ${listOf(friends.slice(0, 2).map((f) => first(f.name)))} this week`} onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") applyParsed(); }} />
-            <button type="button" className="btn sm" disabled={!parsedWords} onClick={applyParsed}>Find a time <ArrowRight size={15} aria-hidden="true" /></button>
+            <input value={words} placeholder={`Ask Omega: ${example}`} onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") applyParsed(); }} />
+            <button type="button" className="btn sm" onClick={applyParsed}>Find a time <ArrowRight size={15} aria-hidden="true" /></button>
           </label>
           {parsed && (
             <div className="ftw-parsed" role="status">
