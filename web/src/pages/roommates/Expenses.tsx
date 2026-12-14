@@ -12,6 +12,7 @@ export default function Expenses({ space }: { space: Space }) {
   const [item, setItem] = useState("");
   const [price, setPrice] = useState("");
   const [paidBy, setPaidBy] = useState<string>(YOU);
+  const [left, setLeft] = useState<string[]>([]); // who is not sharing the next one
   const [error, setError] = useState("");
 
   const people = memberOptions(space.members);
@@ -27,13 +28,16 @@ export default function Expenses({ space }: { space: Space }) {
     undo.show(`${name(from)} paid ${name(to)} ${money(cents)}`, { onUndo: () => { roomActions.remove("payments", id); }, commit: () => {} });
   }
 
+  const sharing = space.members.filter((m) => !left.includes(m));
+
   function add(e: FormEvent) {
     e.preventDefault();
     const cents = parseCents(price);
     if (!item.trim()) { setError("What was it for?"); return; }
     if (cents === null) { setError("Enter an amount like 12.50."); return; }
-    roomActions.addExpense(item.trim(), cents, paidBy);
-    setItem(""); setPrice(""); setError("");
+    if (sharing.length === 0) { setError("Pick who is sharing it."); return; }
+    roomActions.addExpense(item.trim(), cents, paidBy, sharing);
+    setItem(""); setPrice(""); setLeft([]); setError("");
   }
 
   return (
@@ -44,7 +48,10 @@ export default function Expenses({ space }: { space: Space }) {
         <Picker value={paidBy} options={people} onChange={setPaidBy} label="Paid by" />
         <button className="btn primary"><Plus size={18} aria-hidden="true" />Add</button>
         {error && <p className="error" role="alert">{error}</p>}
-        <p className="rm-hint" id="split-note">Split equally between all {space.members.length} of you.</p>
+        <div className="rm-split" role="group" aria-label="Split between">
+          <span id="split-note">Split equally between</span>
+          {space.members.map((m) => <button key={m} type="button" aria-pressed={!left.includes(m)} onClick={() => setLeft((l) => (l.includes(m) ? l.filter((x) => x !== m) : [...l, m]))}>{name(m)}</button>)}
+        </div>
       </form>
 
       <section className={"rm-balance" + (mine > 0 ? " owed" : mine < 0 ? " owe" : "")} aria-label="Your balance">

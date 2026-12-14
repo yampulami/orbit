@@ -276,9 +276,10 @@ export const roomActions = {
     patch((s) => ({ ...s, groceries: s.groceries.map((g) => (g.id === id ? { ...g, bought } : g)) }));
     sync("Saving that item", () => table("household_groceries").update({ bought }).eq("id", id), { table: "household_groceries", id, op: "upsert" });
   },
-  addExpense(item: string, cents: number, paidBy: string) {
+  addExpense(item: string, cents: number, paidBy: string, between?: string[]) {
     const s = state.space; if (!s) return;
-    const e: Expense = { id: uid(), item, cents, paidBy, split: s.members, at: now() };
+    const chosen = between ? s.members.filter((m) => between.includes(m)) : s.members;
+    const e: Expense = { id: uid(), item, cents, paidBy, split: chosen.length ? chosen : s.members, at: now() };
     patch((sp) => ({ ...sp, expenses: [e, ...sp.expenses] }));
     sync("Adding that expense", () => table("household_expenses").insert({ id: e.id, group_id: gid(), item, cents, paid_by: userOf(paidBy), split: idList(e.split) }), { table: "household_expenses", id: e.id, op: "upsert" });
     say(`Added expense: ${item}, ${money(cents)} paid by ${paidBy === YOU ? "me" : paidBy}`);

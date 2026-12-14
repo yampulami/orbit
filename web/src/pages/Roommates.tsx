@@ -14,8 +14,9 @@ import Groceries from "./roommates/Groceries";
 import Expenses from "./roommates/Expenses";
 import Fairness from "./roommates/Fairness";
 import Notes from "./roommates/Notes";
+import Desk, { type Panel, type Section } from "./roommates/Desk";
+import { useIsDesk } from "../lib/chatDesk";
 
-type Section = "tasks" | "groceries" | "expenses" | "fairness" | "notes";
 const SECTIONS: { id: Section; label: string }[] = [
   { id: "tasks", label: "Tasks" },
   { id: "groceries", label: "Groceries" },
@@ -38,7 +39,11 @@ export default function Roommates() {
   const [joining, setJoining] = useState(false);
   const loc = useLocation();
   const asked = (loc.state as { section?: Section } | null)?.section;
-  const [section, setSection] = useState<Section>(asked && SECTIONS.some((x) => x.id === asked) ? asked : "tasks");
+  const desk = useIsDesk();
+  const [picked, setSection] = useState<Section>(asked && SECTIONS.some((x) => x.id === asked) ? asked : "overview");
+  // Only the wide layout has an overview.
+  const section: Section = !desk && picked === "overview" ? "tasks" : picked;
+  const [panel, setPanel] = useState<Panel>("");
   // A search result can send you here while you are already on this page.
   useEffect(() => { if (asked && SECTIONS.some((x) => x.id === asked)) setSection(asked); }, [asked, loc.key]);
   const [houseName, setHouseName] = useState("");
@@ -76,6 +81,7 @@ export default function Roommates() {
     const list = names(more);
     if (list.length === 0) { setError("Type at least one name."); return; }
     roomActions.addMembers(list);
+    setPanel("");
     if (space?.groupId) hangActions.addMembers(space.groupId, list);
     setMore(""); setAdding(false); setError("");
   }
@@ -124,7 +130,7 @@ export default function Roommates() {
   const toBuy = space.groceries.filter((g) => !g.bought).length;
   const owed = netBalances(space.members, space.expenses, space.payments)[YOU] ?? 0;
   const load = Object.values(workload(space.members, space.tasks));
-  const sentence: Record<Section, string> = {
+  const sentence: Record<Exclude<Section, "overview">, string> = {
     tasks: open === 0 ? "Nothing left to do" : `${open} chore${open === 1 ? "" : "s"} open${mine > 0 ? `, ${mine} for you` : ""}`,
     groceries: toBuy === 0 ? "Everything on the list is bought" : `${toBuy} thing${toBuy === 1 ? "" : "s"} to buy`,
     expenses: owed > 0 ? `You are owed ${money(owed)}` : owed < 0 ? `You owe ${money(-owed)}` : "You are all settled",
@@ -132,24 +138,7 @@ export default function Roommates() {
     notes: `${space.notes.length} house note${space.notes.length === 1 ? "" : "s"}`,
   };
   const who = space.members.map((m) => (m === YOU ? "You" : m.split(" ")[0]));
-  return (
-    <div className="page">
-      <h1 className="sr">Roommates</h1>
-      <header className="rm-head">
-        <div>
-          <h2>{sentence[section]}</h2>
-          <p className="rm-house">
-            {space.name} · <button type="button" className="rm-link" aria-expanded={showPeople} onClick={() => setShowPeople((v) => !v)}>{who.slice(0, 4).join(", ")}{who.length > 4 ? ` +${who.length - 4}` : ""}</button>
-          </p>
-          {showPeople && (
-            <ul className="rm-people" aria-label="Roommates">
-              {space.members.map((m) => <li key={m}><Avatar name={m} members={space.members} size={28} />{m === YOU ? "You" : m}</li>)}
-            </ul>
-          )}
-        </div>
-        <button type="button" className="rm-link" aria-expanded={adding} onClick={() => { setAdding((v) => !v); setError(""); }}>{adding ? "Close" : "Add roommates"}</button>
-      </header>
-      {adding && (
+  const addBox = (
         hangLive ? (
           <div className="plan-form invite">
             <p className="muted">Add a roommate by their username:</p>
@@ -169,10 +158,50 @@ export default function Roommates() {
         <form className="plan-form" onSubmit={addMore}>
           <label className="field">Names, separated by commas<input autoFocus value={more} onChange={(e) => setMore(e.target.value)} placeholder="Sam, Riley" /></label>
           {error && <p className="error" role="alert">{error}</p>}
-          <div className="rm-setup-actions"><button className="btn primary">Add to {space.name}</button><button type="button" className="rm-link" onClick={() => { setAdding(false); setError(""); }}>Cancel</button></div>
+          <div className="rm-setup-actions"><button className="btn primary">Add to {space.name}</button><button type="button" className="rm-link" onClick={() => { setAdding(false); setPanel(""); setError(""); }}>Cancel</button></div>
         </form>
         )
-      )}
+  );
+  const body = (
+    <>
+      {section === "tasks" && <Tasks space={space} />}
+      {section === "groceries" && <Groceries space={space} />}
+      {section === "expenses" && <Expenses space={space} />}
+      {section === "fairness" && <Fairness space={space} />}
+      {section === "notes" && <Notes space={space} />}
+    </>
+  );
+
+  if (desk) {
+    return (
+      <Desk
+        space={space} house={house} section={section} setSection={(x) => { setSection(x); setPanel(""); }} panel={panel} setPanel={(p) => { setPanel(p); setError(""); }}
+        canFind={!!house && hangLive} onChat={() => house && nav("/app/chats", { state: { group: house.id } })}
+        tool={panel === "find" && house ? <div className="plan-form"><GroupSync groupId={house.id} title="When are we all free?" /></div> : panel === "add" ? addBox : null}
+      >
+        {body}
+      </Desk>
+    );
+  }
+
+  return (
+    <div className="page">
+      <h1 className="sr">Roommates</h1>
+      <header className="rm-head">
+        <div>
+          <h2>{sentence[section as Exclude<Section, "overview">]}</h2>
+          <p className="rm-house">
+            {space.name} · <button type="button" className="rm-link" aria-expanded={showPeople} onClick={() => setShowPeople((v) => !v)}>{who.slice(0, 4).join(", ")}{who.length > 4 ? ` +${who.length - 4}` : ""}</button>
+          </p>
+          {showPeople && (
+            <ul className="rm-people" aria-label="Roommates">
+              {space.members.map((m) => <li key={m}><Avatar name={m} members={space.members} size={28} />{m === YOU ? "You" : m}</li>)}
+            </ul>
+          )}
+        </div>
+        <button type="button" className="rm-link" aria-expanded={adding} onClick={() => { setAdding((v) => !v); setError(""); }}>{adding ? "Close" : "Add roommates"}</button>
+      </header>
+      {adding && addBox}
 
       {house && (
         <div className="rm-sync">
@@ -189,11 +218,7 @@ export default function Roommates() {
         {SECTIONS.map(({ id, label }) => <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => setSection(id)}>{label}</button>)}
       </div>
 
-      {section === "tasks" && <Tasks space={space} />}
-      {section === "groceries" && <Groceries space={space} />}
-      {section === "expenses" && <Expenses space={space} />}
-      {section === "fairness" && <Fairness space={space} />}
-      {section === "notes" && <Notes space={space} />}
+      {body}
     </div>
   );
 }
