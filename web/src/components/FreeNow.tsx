@@ -47,7 +47,7 @@ export default function FreeNow({ onPlan, start = false, onComposing }: { /** "P
     <div className="fnow">
       <header>
         <h3>{open ? "Set your status" : "Free now"}</h3>
-        {!open && others.length > 0 && <span>{others.length} {others.length === 1 ? "friend" : "friends"}</span>}
+        {!open && others.length > 0 && <span className="fnow-count">{others.length} {others.length === 1 ? "friend" : "friends"}</span>}
         {open && <button type="button" className="ac-icon" aria-label="Close" onClick={() => compose(false)}><X size={18} aria-hidden="true" /></button>}
       </header>
 
@@ -77,21 +77,22 @@ export default function FreeNow({ onPlan, start = false, onComposing }: { /** "P
         </>
       ) : (
         <>
+          <p className="muted">Friends who actively shared a status.</p>
           {others.length === 0 ? <p className="muted">No friend has a status on right now.</p> : (
             <ul className="fnow-list">
               {others.map((s) => (
                 <li key={s.id}>
                   <Avatar name={s.friend!.name} id={s.id} size={34} />
-                  <span><b>{s.friend!.name.split(" ")[0]}</b><small>{label(s.intent)} · until {clock(s.until)}</small></span>
-                  <button type="button" className="link-btn" onClick={() => onPlan(s.id)}>Plan</button>
+                  <span><b>{s.friend!.name.split(" ")[0]}</b><small>{label(s.intent)} · {Math.max(1, Math.ceil((s.until.getTime() - p.now.getTime()) / 60000))} min left</small></span>
+                  <button type="button" className="link-btn" onClick={() => onPlan(s.id)}>Invite</button>
                 </li>
               ))}
             </ul>
           )}
           <div className="fnow-mine" role="status">
             <div>
-              <b>{mine ? `You’re up for ${label(mine.intent).toLowerCase()}` : "Your status is off"}</b>
-              {mine && <small>Ends at {clock(mine.until)}</small>}
+              <b>{mine ? `You’re up for ${label(mine.intent).toLowerCase()}` : "Your status"}</b>
+              <small>{mine ? `Ends at ${clock(mine.until)}` : "Off. Share what you’re up for with friends."}</small>
             </div>
             {mine
               ? <button type="button" className="btn sm" disabled={busy} onClick={() => void off()}>Turn off</button>

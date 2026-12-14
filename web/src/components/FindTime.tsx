@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronLeft, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronLeft, Lock, SlidersHorizontal, Sparkles } from "lucide-react";
 import MemberPicker from "./MemberPicker";
 import Dropdown from "./Dropdown";
 import SuggestInput from "./SuggestInput";
 import DateTimeField from "./DateTimeField";
 import FreeTimePanel from "./FreeTimePanel";
-import { MomentsBar } from "./Moments";
+import { MomentsList } from "./Moments";
 import FreeNow from "./FreeNow";
 import { friendActions, useFriends } from "../lib/friends";
 import { forgetAvailability, loadFriendFree } from "../lib/availability";
-import { busySpans, timeLabel, type Person } from "../lib/freeTime";
+import { timeLabel, type Person } from "../lib/freeTime";
 import { dayAt, isFree, knowledgeOf, match, repeats, timeline, type Candidate, type Participant } from "../lib/planMatch";
 import { parsePlan } from "../lib/planParse";
 import { busyInputNow, useMyBusy } from "../lib/useMyBusy";
@@ -64,8 +64,6 @@ const dayWord = (d: Date, now: Date) => {
 };
 const first = (n: string) => n.split(" ")[0];
 const listOf = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
-/** "3p", "2:15p": the time under a face, where there is little room. */
-const short = (m: number) => `${Math.floor(m / 60) % 12 || 12}${m % 60 ? `:${String(m % 60).padStart(2, "0")}` : ""}${m % 1440 < 720 ? "a" : "p"}`;
 const are = (names: string[]) => (names.length === 1 && names[0] !== "You" ? "is" : "are");
 const toLocalInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -74,8 +72,8 @@ const spanWords = (spans: Span[]) => (spans.length ? spans.map(([s, e]) => `${ti
 
 type View = "times" | "week" | "people";
 const VIEWS: [View, string][] = [["times", "Suggested times"], ["week", "Weekly overview"], ["people", "Compare people"]];
-/** The hours across the weekly overview. */
-const GRID_HOURS = Array.from({ length: 13 }, (_, i) => (9 + i) * 60);
+/** The rows of the weekly overview: two hours each. */
+const GRID_HOURS = Array.from({ length: 7 }, (_, i) => (8 + i * 2) * 60);
 
 /** Meet up: pick people, see the windows you share (or who is free now), review, then send. Nothing is sent before the last button. */
 export default function FindTime({ preselect, status: askStatus = false }: { preselect?: string[]; /** Open the status form. */ status?: boolean }) {
@@ -94,7 +92,6 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
   const [more, setMore] = useState(false);
   const [view, setView] = useState<View>("times");
   const [composing, setComposing] = useState(askStatus);
-  const [shownDay, setShownDay] = useState<number | null>(null);
   const [slot, setSlot] = useState<{ id: string; start: number } | null>(null);
   const [custom, setCustom] = useState("");
   const [reviewing, setReviewing] = useState(false);
@@ -160,14 +157,14 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
   const past = !!start && start.getTime() < now.getTime();
   const busyThen = start ? who.filter((w) => w.state === "known" && w.person && !isFree(w.person, start, d.duration)).map((w) => w.name) : [];
   const unknown = who.filter((w) => w.state !== "known");
-  const day = view === "people" && shownDay !== null ? dayAt(now, shownDay) : start ?? dayAt(now, range.from);
-  const lane = { from: time.from, to: time.to };
+  const day = start ?? dayAt(now, range.from);
+  const lane = { from: 8 * 60, to: 22 * 60 };
   const line = timeline(who, day, lane.from, lane.to);
   const week = Array.from({ length: 7 }, (_, i) => dayAt(now, i));
-  /** The best start inside an hour: most people free, so a time on the half hour is not missed. */
+  /** The best start inside a two hour row: most people free, so a time in between is not missed. */
   const cell = (on: Date, hour: number) => {
     let best: { at: Date; free: number } | null = null;
-    for (let m = 0; m < 60; m += 15) {
+    for (let m = 0; m < 120; m += 15) {
       const at = new Date(on.getFullYear(), on.getMonth(), on.getDate(), 0, hour + m);
       if (at.getTime() < now.getTime() || hour + m + d.duration > 22 * 60) continue;
       const free = who.filter((w) => w.state === "known" && w.person && isFree(w.person, at, d.duration)).length;
@@ -177,22 +174,22 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
   };
   const choose = (at: Date) => { setCustom(toLocalInput(at)); setSlot(null); setError(""); };
   const review = () => { setReviewing(true); setError(""); };
+  const at = (on: Date, minute: number) => new Date(on.getFullYear(), on.getMonth(), on.getDate(), 0, minute);
+  /** Who is known to be free at a time, in words: unknown is never counted as free. */
+  const summary = (when: Date) => {
+    const known = who.filter((w) => w.state === "known" && w.person);
+    const free = known.filter((w) => isFree(w.person!, when, d.duration)).length;
+    if (free === who.length) return `Everyone available · ${free} people`;
+    return `${free}/${who.length} available${known.length > free ? ` · ${known.length - free} busy` : ""}${who.length > known.length ? ` · ${who.length - known.length} unknown` : ""}`;
+  };
 
   const toggle = (id: string) => { haptic("select"); set({ picked: d.picked.includes(id) ? d.picked.filter((x) => x !== id) : [...d.picked, id].slice(0, 8) }); };
 
-  /** A few words on one friend, never guessing that an empty schedule means free. */
+  /** Whether a friend's open hours can be seen, never guessing that an empty schedule means free. */
   const status = (id: string): string => {
     if (!loaded) return "…";
-    const p = shared.people.find((x) => x.id === id);
-    const k = knowledgeOf(p);
-    if (k === "hidden") return "not shared";
-    if (k === "unknown") return "no schedule";
-    const m = now.getHours() * 60 + now.getMinutes();
-    const spans = busySpans(p!, now);
-    const busy = spans.find(([s, e]) => m >= s && m < e);
-    if (busy) return `busy to ${short(busy[1])}`;
-    const next = spans.find(([s]) => s > m);
-    return next ? `free to ${short(next[0])}` : "free now";
+    const k = knowledgeOf(shared.people.find((x) => x.id === id));
+    return k === "hidden" ? "Not shared" : k === "unknown" ? "No schedule" : "Shared";
   };
 
   // The typed line becomes a search you can see before it runs.
@@ -299,7 +296,7 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
   return (
     <div className="ftw mu">
       <header className="ftw-head">
-        <div><h2>Meet up with friends</h2><p className="muted">Find a shared time or get together right now.</p></div>
+        <div><h2>Meet up with friends</h2><p className="muted">Find a shared time or get together spontaneously.</p></div>
         <FreeTimePanel />
       </header>
 
@@ -312,6 +309,25 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
         </p>
       )}
 
+      {friends.length > 0 && (
+        <div className="mu-ask">
+          <label className="ftw-say">
+            <Sparkles size={17} aria-hidden="true" />
+            <span className="sr">Describe the plan</span>
+            <input value={words} placeholder={`Ask Omega: find an hour to study with ${listOf(friends.slice(0, 2).map((f) => first(f.name)))} this week`} onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") applyParsed(); }} />
+            <button type="button" className="btn sm" disabled={!parsedWords} onClick={applyParsed}>Find a time <ArrowRight size={15} aria-hidden="true" /></button>
+          </label>
+          {parsed && (
+            <div className="ftw-parsed" role="status">
+              <span>{parsedWords || "Name a friend, a day or a length."}</span>
+              {parsed.unclear.map((u) => (
+                <span key={u.word}>Which {u.word}? {u.ids.map((i) => <button key={i} type="button" className="link-btn" onClick={() => { set({ picked: [...new Set([...d.picked, ...parsed.ids, i])] }); setWords(""); }}>{nameOfFriend(i)}</button>)}</span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="ftw-cols">
         <div className="ftw-main">
           {friends.length === 0 ? (
@@ -322,28 +338,17 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
             </div>
           ) : (
             <>
-              <MemberPicker label="Who’s coming?" people={friends} directory max={6} isOn={(p) => d.picked.includes(p.id)} onToggle={(p) => toggle(p.id)} sub={(p) => status(p.id)} />
+              <div className="mu-who">
+                <MemberPicker label="Who’s coming?" people={friends} directory max={7} isOn={(p) => d.picked.includes(p.id)} onToggle={(p) => toggle(p.id)} sub={(p) => status(p.id)} />
+                {chosen.length > 0 && <p>{chosen.length} selected <button type="button" className="link-btn" onClick={() => set({ picked: [] })}>Clear</button></p>}
+              </div>
 
               <div className="ftw-filters" role="group" aria-label="What you are looking for">
-                <label className="ftw-say">
-                  <Sparkles size={15} aria-hidden="true" />
-                  <span className="sr">Describe the plan</span>
-                  <input value={words} placeholder="Ask: an hour to study with a friend this week" onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") applyParsed(); }} />
-                </label>
                 <Dropdown className="fit" label="When" value={d.range} onChange={(v) => set({ range: v })} options={RANGES.map((r) => ({ value: r.id as RangeId, label: r.label }))} />
                 <Dropdown className="fit" label="How long" value={d.duration} onChange={(v) => set({ duration: v })} options={LENGTHS.map((m) => ({ value: m, label: lengthWord(m) }))} />
                 <Dropdown className="fit" label="Time of day" value={d.time} onChange={(v) => set({ time: v })} options={TIMES.map((t) => ({ value: t.id as TimeId, label: t.label }))} />
                 <button type="button" className="ftw-more" aria-expanded={more} onClick={() => setMore((v) => !v)}><SlidersHorizontal size={15} aria-hidden="true" /> More filters</button>
               </div>
-              {parsed && (
-                <div className="ftw-parsed" role="status">
-                  <span>{parsedWords || "Name a friend, a day or a length."}</span>
-                  {parsed.unclear.map((u) => (
-                    <span key={u.word}>Which {u.word}? {u.ids.map((i) => <button key={i} type="button" className="link-btn" onClick={() => { set({ picked: [...new Set([...d.picked, ...parsed.ids, i])] }); setWords(""); }}>{nameOfFriend(i)}</button>)}</span>
-                  ))}
-                  {parsedWords && <button type="button" className="btn sm" onClick={applyParsed}>Use this</button>}
-                </div>
-              )}
               {more && (
                 <div className="ftw-morebox">
                   <div><span>Activity</span>{KINDS.map((k) => <button key={k.id} type="button" className="fat-opt" aria-pressed={d.kind === k.id} onClick={() => set({ kind: k.id })}>{k.label}</button>)}</div>
@@ -361,38 +366,39 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
               )}
 
               <section className="mu-work" aria-label="Group scheduling">
+                <header className="mu-title">
+                  <h3>Group scheduling</h3>
+                  <span>{week[0].toLocaleDateString(undefined, { month: "long", day: "numeric" })} – {week[6].toLocaleDateString(undefined, { month: "long", day: "numeric" })}</span>
+                </header>
                 <div className="mu-views" role="tablist" aria-label="How to look">
                   {VIEWS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => { setView(id); if (id !== "times") setBallot(null); }}>{label}</button>)}
                 </div>
                 <div className="mu-body" role="tabpanel">
-                  {chosen.length === 0 && <p className="muted">Pick at least one friend. Their open hours are matched with yours.</p>}
+                  {chosen.length === 0 && <p className="muted">Select at least one friend to compare availability.</p>}
                   {chosen.length > 0 && !loaded && <p className="muted">Checking when they’re free…</p>}
 
                   {ready && view === "times" && (
                     <>
-                      {ballot && <p className="muted">Pick 2 to 6 times to vote on.</p>}
+                      {results.length > 0 && <p className="muted">{ballot ? "Pick 2 to 6 times to vote on." : results[0].bucket === "confirm" ? "No complete match. These options need confirmation." : "Matching times for everyone."}</p>}
                       {results.length > 0 && (
                         <ul className="mu-slots">
                           {listed.map((c, i) => {
-                            const on = ballot ? ballot.includes(c.start.getTime()) : !custom && c.id === picked?.id;
-                            const at = !ballot && slot?.id === c.id ? new Date(slot.start) : c.start;
-                            const count = `${c.free.length}/${who.length} known free`;
+                            const t = c.start.getTime();
+                            const on = !!ballot?.includes(t);
+                            const last = c.starts[c.starts.length - 1] ?? c.start;
+                            const until = new Date(last.getTime() + d.duration * 60000);
+                            const open = c.starts.length > 1 ? ` · Open until ${clock(until)}` : "";
                             return (
-                              <li key={c.id} data-on={on ? "" : undefined}>
-                                <button type="button" className="mu-slot" aria-pressed={on} onClick={() => {
-                                  if (ballot) setBallot(on ? ballot.filter((t) => t !== c.start.getTime()) : [...ballot, c.start.getTime()].slice(0, 6));
-                                  else { setSlot({ id: c.id, start: c.start.getTime() }); setCustom(""); setError(""); }
-                                }}>
-                                  <small>{dayWord(c.start, now)}</small>
-                                  <b>{clock(at)} – {clock(new Date(at.getTime() + d.duration * 60000))}</b>
-                                  <span data-confirm={c.bucket === "confirm" ? "" : undefined}>{c.bucket === "confirm" ? `Needs confirmation · ${c.unknown.length} unknown` : i === 0 ? `Best match · ${count}` : count}{c.reasons.length > 1 ? ` · ${c.reasons.slice(1).join(" · ")}` : ""}</span>
-                                </button>
-                                {!ballot && <button type="button" className={on ? "btn sm primary" : "btn sm"} onClick={() => { setSlot({ id: c.id, start: at.getTime() }); setCustom(""); review(); }}>Make a plan</button>}
-                                {on && !ballot && c.starts.length > 1 && (
-                                  <div className="ftw-starts" role="group" aria-label="Other starts in this window">
-                                    {c.starts.filter((_, k) => k % 2 === 0).slice(0, 8).map((s) => <button key={s.getTime()} type="button" aria-pressed={start?.getTime() === s.getTime()} onClick={() => setSlot({ id: c.id, start: s.getTime() })}>{clock(s)}</button>)}
-                                  </div>
-                                )}
+                              <li key={c.id}>
+                                <span className="mu-date">{c.start.toLocaleDateString(undefined, { weekday: "short" })}<b>{c.start.getDate()}</b></span>
+                                <div>
+                                  {i === 0 && c.bucket !== "confirm" && <em>Best match</em>}
+                                  <b>{clock(c.start)} – {clock(new Date(t + d.duration * 60000))}</b>
+                                  <small data-all={c.free.length === who.length ? "" : undefined}>{c.bucket === "confirm" ? `Needs confirmation · ${c.unknown.length} unknown` : summary(c.start)}{open}</small>
+                                </div>
+                                {ballot
+                                  ? <button type="button" className={on ? "btn sm primary" : "btn sm"} aria-pressed={on} onClick={() => setBallot(on ? ballot.filter((x) => x !== t) : [...ballot, t].slice(0, 6))}>{on ? "Picked" : "Pick"}</button>
+                                  : <button type="button" className={i === 0 ? "btn sm primary" : "btn sm"} onClick={() => { setSlot({ id: c.id, start: t }); setCustom(""); review(); }}>Make a plan</button>}
                               </li>
                             );
                           })}
@@ -400,7 +406,7 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
                       )}
                       {results.length === 0 && (
                         <div className="ftw-none">
-                          <p><b>No shared window in this range.</b></p>
+                          <p><b>No matching windows.</b></p>
                           {d.range !== "twoweeks" && <button type="button" className="btn sm" onClick={() => set({ range: d.range === "week" ? "twoweeks" : "week" })}>Look further ahead</button>}
                           {d.duration > 30 && <button type="button" className="btn sm" onClick={() => set({ duration: d.duration > 60 ? 60 : 30 })}>Shorten to {d.duration > 60 ? "1 hour" : "30 min"}</button>}
                           {d.time !== "any" && <button type="button" className="btn sm" onClick={() => set({ time: "any" })}>Any time of day</button>}
@@ -408,80 +414,94 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
                         </div>
                       )}
                       <div className="mu-foot">
-                        {!ballot && results.length > 3 && <button type="button" className="link-btn" aria-expanded={allTimes} onClick={() => setAllTimes((v) => !v)}>{allTimes ? "Show fewer times" : `Show ${results.length - listed.length} more`}</button>}
-                        {!ballot && voting && results.length > 1 && <button type="button" className="link-btn" onClick={() => setBallot(results.slice(0, 3).map((r) => r.start.getTime()))}>Ask them to vote instead</button>}
+                        {!ballot && results.length > 3 && <button type="button" className="link-btn" aria-expanded={allTimes} onClick={() => setAllTimes((v) => !v)}>{allTimes ? "Show fewer" : "Show more times ↓"}</button>}
+                        {!ballot && d.range === "twoweeks" && start && <span className="muted">Weekly at this time works {repeats(who, start, d.duration)} of the next 4 weeks.</span>}
+                        {!ballot && voting && results.length > 1 && <button type="button" className="btn sm mu-end" onClick={() => setBallot(results.slice(0, 3).map((r) => r.start.getTime()))}>Create availability poll</button>}
                         {ballot && (
                           <>
+                            <button type="button" className="link-btn mu-end" onClick={() => setBallot(null)}>Cancel poll</button>
                             <button type="button" className="btn sm primary" disabled={ballot.length < 2 || sending} onClick={() => void sendVote()}>{sending ? "Sending…" : "Send vote"}</button>
-                            <button type="button" className="link-btn" onClick={() => setBallot(null)}>Cancel vote</button>
                           </>
                         )}
-                        {!ballot && d.range === "twoweeks" && start && <span className="muted">Weekly at this time works {repeats(who, start, d.duration)} of the next 4 weeks.</span>}
                       </div>
                       {error && !reviewing && <p className="error" role="alert">{error}</p>}
                     </>
                   )}
 
                   {ready && view === "week" && (
-                    <table className="mu-grid">
-                      <caption className="sr">How many of the {who.length} people are known to be free for {lengthWord(d.duration)}, by day and hour</caption>
-                      <thead><tr><td />{GRID_HOURS.map((m) => <th key={m} scope="col">{short(m)}</th>)}</tr></thead>
-                      <tbody>{week.map((on) => (
-                        <tr key={on.toDateString()}>
-                          <th scope="row">{on.toLocaleDateString(undefined, { weekday: "short" })} {on.getDate()}</th>
-                          {GRID_HOURS.map((m) => {
-                            const c = cell(on, m);
-                            if (!c) return <td key={m} />;
-                            const sel = !!start && start.getTime() === c.at.getTime();
-                            return <td key={m}><button type="button" data-n={Math.ceil((c.free / who.length) * 3)} aria-pressed={sel} aria-label={`${dayWord(c.at, now)} ${clock(c.at)}: ${c.free} of ${who.length} known free`} title={`${clock(c.at)} · ${c.free} of ${who.length} free`} onClick={() => choose(c.at)}>{c.free}</button></td>;
-                          })}
-                        </tr>
-                      ))}</tbody>
-                    </table>
+                    <>
+                      <p className="muted">Choose a time to inspect availability. Each cell evaluates the selected meeting duration.</p>
+                      <table className="mu-grid">
+                        <caption className="sr">How many of the {who.length} people are known to be free, by time and day</caption>
+                        <thead><tr><td />{week.map((on) => (
+                          <th key={on.toDateString()} scope="col" data-on={start && start.toDateString() === on.toDateString() ? "" : undefined}>
+                            {on.toLocaleDateString(undefined, { weekday: "short" })}<b>{on.getDate()}</b>
+                          </th>
+                        ))}</tr></thead>
+                        <tbody>{GRID_HOURS.map((m) => (
+                          <tr key={m}>
+                            <th scope="row">{timeLabel(m).replace(":00", "")}</th>
+                            {week.map((on) => {
+                              const c = cell(on, m);
+                              if (!c) return <td key={on.toDateString()}><span>—</span></td>;
+                              const sel = !!start && start.getTime() === c.at.getTime();
+                              const kind = c.free === who.length ? "all" : unknown.length ? "unknown" : c.free > 1 ? "partial" : undefined;
+                              return <td key={on.toDateString()}><button type="button" data-n={kind} aria-pressed={sel} aria-label={`${dayWord(c.at, now)} ${clock(c.at)}: ${summary(c.at)}`} title={`${clock(c.at)} · ${summary(c.at)}`} onClick={() => choose(c.at)}>{c.free}/{who.length}</button></td>;
+                            })}
+                          </tr>
+                        ))}</tbody>
+                      </table>
+                      <div className="mu-legend" aria-hidden="true"><span><i data-n="all" />Everyone</span><span><i data-n="partial" />Partial</span><span><i />Low overlap</span><span><i data-n="unknown" />Unknown</span></div>
+                    </>
                   )}
 
                   {ready && view === "people" && (
                     <>
-                      <div className="mu-days" role="group" aria-label="Day">
-                        {week.map((on, i) => <button key={i} type="button" aria-pressed={on.toDateString() === day.toDateString()} onClick={() => setShownDay(i)}>{on.toLocaleDateString(undefined, { weekday: "short" })} {on.getDate()}</button>)}
+                      <div className="mu-compare-top">
+                        <p className="muted">Only shared open hours are shown. No calendar titles or locations.</p>
+                        <Dropdown className="fit" label="Compare day" value={day.toDateString()} onChange={(v) => choose(at(new Date(v), start ? startMin : 12 * 60))} options={week.map((on) => ({ value: on.toDateString(), label: `${on.toLocaleDateString(undefined, { weekday: "short" })} ${on.getDate()}` }))} />
                       </div>
-                      <div className="ftw-lane ftw-all">
-                        <b>Everyone known</b>
-                        <div role="img" aria-label={`Everyone known is open ${spanWords(line.everyone)}`}>
-                          {bar(line.everyone, "all")}
-                          {start && start.toDateString() === day.toDateString() && startMin >= lane.from && startMin < lane.to && <i className="sel" style={{ left: `${pct(startMin)}%`, width: `${(d.duration / (lane.to - lane.from)) * 100}%` }} />}
-                        </div>
-                      </div>
-                      {line.rows.map((r) => (
-                        <div className="ftw-lane" key={r.id}>
-                          <b>{r.name}</b>
-                          <div role="img" aria-label={r.state === "known" ? `${r.name}: open ${spanWords(r.free)}` : `${r.name}: ${r.state === "hidden" ? "not shared" : "unknown"}`} data-unknown={r.state !== "known" ? "" : undefined}>
-                            {r.state === "known" ? bar(r.free, "one") : <em>{r.state === "hidden" ? "Not shared" : "Unknown"}</em>}
+                      <div className="mu-axis" aria-hidden="true"><span /><div>{[8, 10, 12, 14, 16, 18, 20, 22].map((h) => <span key={h}>{timeLabel(h * 60).replace(":00", "")}</span>)}</div></div>
+                      {[...line.rows, { id: "all", name: "Everyone", state: "known" as const, free: line.everyone }].map((r) => {
+                        const w = who.find((x) => x.id === r.id);
+                        const word = r.id === "all" ? "" : r.state !== "known" ? (r.state === "hidden" ? "Not shared" : "Unknown") : start && w?.person ? (isFree(w.person, start, d.duration) ? "Available" : "Busy") : "";
+                        return (
+                          <div className="mu-lane" key={r.id} data-all={r.id === "all" ? "" : undefined}>
+                            <div><b>{r.name}</b>{word && <small data-free={word === "Available" ? "" : undefined}>{word}</small>}</div>
+                            <div role="img" aria-label={r.state === "known" ? `${r.name}: open ${spanWords(r.free)}` : `${r.name}: ${word}`} data-unknown={r.state !== "known" ? "" : undefined}>
+                              {r.state === "known" && bar(r.free, r.id === "all" ? "all" : "one")}
+                              {start && startMin >= lane.from && startMin < lane.to && <i className="sel" style={{ left: `${pct(startMin)}%`, width: `${(d.duration / (lane.to - lane.from)) * 100}%` }} />}
+                            </div>
                           </div>
-                        </div>
-                      ))}
-                      <div className="ftw-axis" aria-hidden="true"><span>{timeLabel(lane.from)}</span><span>{timeLabel(lane.to)}</span></div>
+                        );
+                      })}
+                      <div className="mu-legend" aria-hidden="true"><span><i data-n="partial" />Shared open hours</span><span><i />Outside open hours</span><span><i data-n="unknown" />Not shared</span></div>
                     </>
                   )}
-                </div>
 
-                {ready && (
-                  <div className="mu-bar">
-                    {view !== "times" && start && (
-                      <>
-                        <span><b>{dayWord(start, now)}, {clock(start)}</b>{busyThen.length > 0 ? ` · ${listOf(busyThen)} ${are(busyThen)} busy` : ""}</span>
-                        <button type="button" className="btn sm primary" disabled={past} onClick={review}>Make a plan</button>
-                      </>
-                    )}
+                  {ready && view !== "times" && (
+                    <div className="mu-pick">
+                      {view === "people" && (
+                        <Dropdown className="fit" label="Inspect start time" value={start ? startMin : 12 * 60} onChange={(v) => choose(at(day, v))} options={Array.from({ length: Math.floor((22 * 60 - d.duration - 8 * 60) / 15) + 1 }, (_, i) => ({ value: 8 * 60 + i * 15, label: timeLabel(8 * 60 + i * 15) }))} />
+                      )}
+                      <div>
+                        {start && end ? <><b>{view === "week" ? `${dayWord(start, now)} · ` : ""}{clock(start)} – {clock(end)}</b><small>{summary(start)}</small></> : <small>Choose a time.</small>}
+                      </div>
+                      {view === "week" && <button type="button" className="btn sm" onClick={() => setView("people")}>Compare people</button>}
+                      <button type="button" className="btn sm primary" disabled={!start || past} onClick={review}>Make a plan</button>
+                    </div>
+                  )}
+
+                  {ready && view === "times" && !ballot && (
                     <details className="ftw-custom">
                       <summary>Another time</summary>
                       <DateTimeField label="Your day and time" hideLabel value={custom} onChange={(v) => { setCustom(v); setSlot(null); }} min={toLocalInput(now)} optional placeholder="Pick a day and time" />
                       {custom && <button type="button" className="btn sm primary" disabled={past} onClick={review}>Make a plan</button>}
                     </details>
-                  </div>
-                )}
+                  )}
+                </div>
               </section>
-              {ready && view === "people" && unknown.length > 0 && <p className="muted mu-note">{listOf(unknown.map((u) => u.name))}: no schedule you can see, so never counted as free.</p>}
+              <p className="mu-private"><Lock size={14} aria-hidden="true" />Calendar availability is not an RSVP. Private calendar details stay private.</p>
             </>
           )}
         </div>
@@ -490,7 +510,7 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
           {panel ?? (
             <>
               <FreeNow start={askStatus} onComposing={setComposing} onPlan={(id) => set({ picked: d.picked.includes(id) ? d.picked : [...d.picked, id].slice(0, 8) })} />
-              {supabase && !composing && <div className="nowstrip"><MomentsBar always limit={3} /></div>}
+              {!composing && <MomentsList limit={3} />}
             </>
           )}
         </aside>

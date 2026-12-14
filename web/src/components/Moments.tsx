@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronDown, MapPin } from "lucide-react";
+import { BookOpen, ChevronDown, Coffee, Dumbbell, Gamepad2, MapPin, Palette, Sparkles, Trees, Users, X, type LucideIcon } from "lucide-react";
 import AvatarStack from "./AvatarStack";
 import { SweepDiv, SweepItem } from "./Sweep";
 import { hangActions } from "../lib/hangouts";
@@ -104,6 +104,44 @@ export function MomentCard({ m, row = false }: { m: Moment; /** A compact line i
         </div>
       )}
     </article>
+  );
+}
+
+const ICONS: Record<Moment["category"], LucideIcon> = { food: Coffee, study: BookOpen, social: Users, sports: Dumbbell, gaming: Gamepad2, creative: Palette, club: Users, outdoors: Trees };
+
+/** On Meet up: Moments under its own name, one short readable row each. "Explore plan" opens the full card. */
+export function MomentsList({ limit = 3 }: { limit?: number }) {
+  const { moments, loading, enabled } = useMoments(limit);
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <section className="mo-list" aria-label="Orbit Moments">
+      <h3><Sparkles size={16} aria-hidden="true" />Orbit Moments</h3>
+      <p className="muted">Opportunities you might enjoy.</p>
+      {!enabled ? (
+        <button type="button" className="btn" onClick={() => momentActions.setEnabled(true)}>Turn on Moments</button>
+      ) : moments.length === 0 ? (
+        <p className="muted" role="status">{loading ? "Looking at your groups…" : "Nothing lines up yet."}</p>
+      ) : (
+        <ul>
+          {moments.map((m) => {
+            const Icon = ICONS[m.category];
+            const names = who(m.people.map((p) => p.name.split(" ")[0]));
+            return (
+              <li key={m.id}>
+                <Icon size={18} aria-hidden="true" />
+                <div>
+                  <b>{m.event ? `${m.event.title} with ${names}` : `Catch up with ${names}`}</b>
+                  <small>{whenLabel(m)}</small>
+                  <button type="button" className="link-btn" aria-expanded={open === m.id} onClick={() => setOpen(open === m.id ? null : m.id)}>{open === m.id ? "Close" : "Explore plan →"}</button>
+                </div>
+                <button type="button" className="mo-x" aria-label="Dismiss this suggestion" onClick={() => momentActions.dismiss(m)}><X size={14} aria-hidden="true" /></button>
+                {open === m.id && <MomentCard m={m} />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 

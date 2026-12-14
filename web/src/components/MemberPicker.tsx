@@ -119,7 +119,7 @@ export default function MemberPicker({ label = "Participants", people, sets = []
                   {on && !fixed && !directory && <i className="mp-tick" aria-hidden="true"><Check size={11} strokeWidth={3.4} /></i>}
                 </span>
                 <span className="mp-name">{directory ? p.name.split(" ")[0] : p.name}</span>
-                {sub && <small className="mp-sub">{sub(p) || "\u00a0"}</small>}
+                {sub && <small className="mp-sub" data-sub={sub(p)}>{sub(p) || "\u00a0"}</small>}
               </button>
             </motion.li>
           );
