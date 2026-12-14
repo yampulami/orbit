@@ -2,6 +2,8 @@ import { Suspense, lazy } from "react";
 import { useSearchParams } from "react-router-dom";
 import { requestCount, unreadDms, useDms } from "../lib/dms";
 import { isVisible, useHang, YOU } from "../lib/hangouts";
+import { useIsDesk } from "../lib/chatDesk";
+import ChatDesk from "../components/ChatDesk";
 
 // Each side loads only when it is opened.
 const Messages = lazy(() => import("./Messages"));
@@ -9,6 +11,11 @@ const Groups = lazy(() => import("./Groups"));
 
 /** One place for talking to people: direct messages on one side, groups and their hangouts on the other. */
 export default function Chats() {
+  return useIsDesk() ? <ChatDesk /> : <ChatTabs />;
+}
+
+/** Narrower screens: one side at a time. */
+function ChatTabs() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "groups" ? "groups" : "messages";
   const dmThreads = useDms().threads;

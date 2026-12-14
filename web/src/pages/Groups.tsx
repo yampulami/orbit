@@ -30,8 +30,14 @@ import { notice } from "../lib/notice";
 import { useMapPlaces } from "../lib/mapPlaces";
 import { enter, slide } from "../lib/motion";
 import { useSpace } from "../lib/roommates";
+import { createPortal } from "react-dom";
+import { togglePin, usePins, type Desk } from "../lib/chatDesk";
+import { DetailsToggle } from "../components/ChatDesk";
+import Avatar from "../components/Avatar";
+import { gradientFor } from "../lib/look";
 
-export default function Groups() {
+export default function Groups({ desk }: { desk?: Desk }) {
+  const pins = usePins();
   // the row of group actions can be folded away to give the chat room; the choice is remembered on this device
   const [barOpen, setBarOpen] = useState(() => { try { return localStorage.getItem("orbit-group-bar") !== "closed"; } catch { return true; } });
   const toggleBar = () => setBarOpen((v) => { try { localStorage.setItem("orbit-group-bar", v ? "closed" : "open"); } catch { /* it still folds */ } return !v; });
@@ -82,6 +88,13 @@ export default function Groups() {
   const sets = usePeopleSets();
   const { friends: myFriends } = useFriends();
   const friendIds = new Map(myFriends.map((f) => [f.name, f.id]));
+  // In the wide layout the inbox picks the group.
+  useEffect(() => {
+    if (!desk) return;
+    setCreating(desk.mode === "new-group"); setFriendsOpen(desk.mode === "friends");
+    if (desk.mode === "chat" && desk.id) setActiveId(desk.id);
+  }, [desk?.mode, desk?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPlanning(!!fromMap); setSyncing(false); setAdding(false); setIconing(false); setError(""); }, [activeId]); // eslint-disable-line react-hooks/exhaustive-deps
   const group = groups.find((g) => g.id === activeId) ?? groups[0];
   const showCreate = creating || (groups.length === 0 && status !== "loading" && status !== "idle");
   const messageCount = group?.messages.length ?? 0;
@@ -94,7 +107,8 @@ export default function Groups() {
     const name = gName.trim();
     if (!name) { notice.show({ title: "Name your group", message: "Give the group a name so everyone knows which chat it is." }); return; }
     const members = [...new Set(gPicked.filter((m) => m && m !== YOU))];
-    setActiveId(hangActions.createGroup(name, members));
+    const made = hangActions.createGroup(name, members);
+    setActiveId(made); desk?.onOpen(made);
     setGName(""); setGPicked([]); setGExtra([]); setCreating(false); setError("");
     if (hangLive) { setAdding(true); setPlanning(false); } // show the invite code right away
   }
@@ -147,86 +161,14 @@ export default function Groups() {
     setTitle(""); setPlace(""); setWhen(""); setOpenToCampus(false); setPlanning(false); setError("");
   }
 
-  return (
-    <div className="page">
-      <h2 className="sr">Groups</h2>
-      {phone && paneOpen && <button type="button" className="chat-back-bar" onClick={() => setPaneOpen(false)}><ArrowLeft size={18} aria-hidden="true" /> Groups</button>}
-      <div className={"chat" + (phone ? (paneOpen ? " phone-chat" : " phone-list") : "")}>
-        <div className="threads" aria-label="Your groups" onKeyDown={threadKeys}>
-          {groups.map((g) => (
-            <button key={g.id} className={"thread" + (g.id === group?.id && !showCreate && !friendsOpen ? " on" : "")} aria-current={g.id === group?.id && !showCreate && !friendsOpen} onClick={() => { setActiveId(g.id); setFriendsOpen(false); setCreating(false); setPlanning(false); setSyncing(false); setAdding(false); setError(""); setPaneOpen(true); }}>
-              {g.id === group?.id && !showCreate && !friendsOpen && <motion.span layoutId="group-indicator" className="threadpill" transition={slide} />}
-              <strong><span className="thread-mark" aria-hidden="true"><ClubGlyph icon={g.icon} name={g.name} /></span>{g.name}</strong>
-              <span className="muted">{g.members.length} people{toAnswer(g.id) > 0 && <> · <span className="thread-ask">{toAnswer(g.id)} to answer</span></>}</span>
-            </button>
-          ))}
-          <button className="thread new" onClick={() => { setCreating(true); setFriendsOpen(false); setError(""); setPaneOpen(true); }}><Plus size={16} /> New group</button>
-          {hangLive && <button className="thread new" onClick={() => { setFriendsOpen(true); setCreating(false); setError(""); setPaneOpen(true); }} aria-pressed={friendsOpen}><Users size={16} /> Friends{friendRequests.length > 0 && <span className="dm-unread" aria-label={`${friendRequests.length} friend requests`}>{friendRequests.length}</span>}</button>}
-        </div>
-
-        {friendsOpen && hangLive ? (
-          <FriendsPanel />
-        ) : showCreate ? (
-          <form className="convo card" onSubmit={createGroup}>
-            <div style={{ display: "grid", gap: 12, alignContent: "start" }}>
-              <h2 style={{ fontSize: "1.4rem" }}>Start a group</h2>
-              <label className="field">Group name<input value={gName} onChange={(e) => setGName(e.target.value)} placeholder="e.g. Coffee crew" /></label>
-              {hangLive
-                ? <p className="muted">After it is made, add friends by username. Only members can see the group.</p>
-                : (
-                  <MemberPicker
-                    label="Who is in?"
-                    people={[...everyone(sets), ...gExtra.filter((n) => !everyone(sets).some((p) => p.name === n)).map((n) => ({ id: n, name: n }))]}
-                    sets={sets}
-                    isOn={(p) => gPicked.includes(p.name)}
-                    onToggle={(p) => setGPicked((l) => (l.includes(p.name) ? l.filter((x) => x !== p.name) : [...l, p.name]))}
-                    onAddNew={(t) => { const n = t.trim().replace(/^@/, ""); setGExtra((l) => (l.includes(n) ? l : [...l, n])); setGPicked((l) => (l.includes(n) ? l : [...l, n])); }}
-                  />
-                )}
-              {error && <p className="error" role="alert">{error}</p>}
-              {hangLive && (joining ? (
-                <div className="join-code quiet">
-                  <label className="sr" htmlFor="join-code">Invite code</label>
-                  <input id="join-code" autoFocus value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void joinWithCode(e as unknown as FormEvent); } }} placeholder="Invite code" maxLength={20} autoComplete="off" spellCheck={false} />
-                  <button type="button" className="btn" disabled={!joinCode.trim()} onClick={(e) => void joinWithCode(e as unknown as FormEvent)}>Join</button>
-                </div>
-              ) : <button type="button" className="link-btn quiet-link" onClick={() => setJoining(true)}><KeyRound size={13} aria-hidden="true" /> Have an invite code?</button>)}
-            </div>
-            <div className="composer-row">
-              {groups.length > 0 && <button type="button" className="btn" onClick={() => { setCreating(false); setError(""); }}>Cancel</button>}
-              <button className="btn primary">Create group</button>
-            </div>
-          </form>
-        ) : group && (
-          <div className="convo card">
-            <div className="convo-head">
-              <div><h2><span className="thread-mark big" aria-hidden="true"><ClubGlyph icon={group.icon} name={group.name} /></span>{group.name}</h2><div className="convo-people"><AvatarStack people={group.members.filter((m) => m !== YOU).map((m) => ({ name: m, id: group.ids?.[m] ?? friendIds.get(m) }))} max={5} size={30} expandable /><span className="muted">{group.members.length} {group.members.length === 1 ? "person" : "people"}</span></div></div>
-              <button type="button" className="convo-fold" aria-expanded={barOpen} aria-label={barOpen ? "Hide group actions" : "Show group actions"} title={barOpen ? "Hide actions" : "Show actions"} onClick={toggleBar}><ChevronUp size={18} aria-hidden="true" className={barOpen ? "" : "flip"} /></button>
-            </div>
-            {barOpen && (
-              <div className="convo-actions">
-                <button type="button" className="btn" onClick={() => { setAdding((v) => !v); setPlanning(false); setSyncing(false); setIconing(false); setError(""); }} aria-expanded={adding}><UserPlus size={16} aria-hidden="true" />{hangLive ? "Add people" : "Add friends"}</button>
-                <button type="button" className="btn" onClick={() => { setPlanning((v) => !v); setAdding(false); setSyncing(false); setError(""); }} aria-expanded={planning}><CalendarPlus size={16} aria-hidden="true" />Make a plan</button>
-                <button type="button" className="btn" onClick={() => { setSyncing((v) => !v); setAdding(false); setPlanning(false); setError(""); }} aria-expanded={syncing}><Clock size={16} aria-hidden="true" />Find a free time</button>
-                {group.id === household && <button type="button" className="btn" onClick={() => nav("/app/roommates")}><House size={16} aria-hidden="true" />Chores and bills</button>}
-                <details className="convo-more">
-                  <summary aria-label="More options"><MoreHorizontal size={20} aria-hidden="true" /></summary>
-                  <div className="convo-menu">
-                    <button type="button" className="link-btn convo-link" aria-expanded={iconing} onClick={(e) => { setIconing((v) => !v); e.currentTarget.closest("details")?.removeAttribute("open"); }}>Group icon</button>
-                    {group.mine
-                      ? <ConfirmButton label="Delete group" question={`Delete ${group.name} for everyone? Its chat, hangouts and invite link go too.`} confirm="Delete" onConfirm={() => { void hangActions.deleteGroup(group.id); setPaneOpen(false); }} />
-                      : <ConfirmButton label="Leave group" question={`Leave ${group.name}? It leaves your list. The others keep it.`} confirm="Leave" onConfirm={() => { void hangActions.leaveGroup(group.id); setPaneOpen(false); }} />}
-                  </div>
-                </details>
-              </div>
-            )}
+  const tools = group && (
+    <>
             {iconing && (
               <div className="plan-form">
                 <h3>Group icon</h3>
                 <IconChooser value={group.icon ?? ""} name={group.name} onChange={(v) => void hangActions.setGroupIcon(group.id, v)} />
               </div>
             )}
-            {!syncing && !planning && !adding && <GroupMoment groupId={group.id} />}
             {syncing && (
               <div className="plan-form">
                 <GroupSync key={group.id} groupId={group.id} title={`When is ${group.name} free?`} />
@@ -286,6 +228,77 @@ export default function Groups() {
                 <button className="btn primary">{openToCampus ? "Share with campus" : `Share with ${group.name}`}</button>
               </form>
             )}
+    </>
+  );
+
+  const pane = (
+          friendsOpen && hangLive ? (
+          <FriendsPanel />
+        ) : showCreate ? (
+          <form className="convo card" onSubmit={createGroup}>
+            <div style={{ display: "grid", gap: 12, alignContent: "start" }}>
+              <h2 style={{ fontSize: "1.4rem" }}>Start a group</h2>
+              <label className="field">Group name<input value={gName} onChange={(e) => setGName(e.target.value)} placeholder="e.g. Coffee crew" /></label>
+              {hangLive
+                ? <p className="muted">After it is made, add friends by username. Only members can see the group.</p>
+                : (
+                  <MemberPicker
+                    label="Who is in?"
+                    people={[...everyone(sets), ...gExtra.filter((n) => !everyone(sets).some((p) => p.name === n)).map((n) => ({ id: n, name: n }))]}
+                    sets={sets}
+                    isOn={(p) => gPicked.includes(p.name)}
+                    onToggle={(p) => setGPicked((l) => (l.includes(p.name) ? l.filter((x) => x !== p.name) : [...l, p.name]))}
+                    onAddNew={(t) => { const n = t.trim().replace(/^@/, ""); setGExtra((l) => (l.includes(n) ? l : [...l, n])); setGPicked((l) => (l.includes(n) ? l : [...l, n])); }}
+                  />
+                )}
+              {error && <p className="error" role="alert">{error}</p>}
+              {hangLive && (joining ? (
+                <div className="join-code quiet">
+                  <label className="sr" htmlFor="join-code">Invite code</label>
+                  <input id="join-code" autoFocus value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void joinWithCode(e as unknown as FormEvent); } }} placeholder="Invite code" maxLength={20} autoComplete="off" spellCheck={false} />
+                  <button type="button" className="btn" disabled={!joinCode.trim()} onClick={(e) => void joinWithCode(e as unknown as FormEvent)}>Join</button>
+                </div>
+              ) : <button type="button" className="link-btn quiet-link" onClick={() => setJoining(true)}><KeyRound size={13} aria-hidden="true" /> Have an invite code?</button>)}
+            </div>
+            <div className="composer-row">
+              {groups.length > 0 && <button type="button" className="btn" onClick={() => { setCreating(false); setError(""); desk?.onOpen(group?.id ?? ""); }}>Cancel</button>}
+              <button className="btn primary">Create group</button>
+            </div>
+          </form>
+        ) : group && (
+          <div className="convo card">
+            {desk ? (
+              <div className="convo-head">
+                <div className="cd-who"><span className="cd-face cd-square" style={{ background: gradientFor(group.name) }} aria-hidden="true"><ClubGlyph icon={group.icon} name={group.name} size={20} /></span><div><h2>{group.name}</h2><p className="muted">{group.members.length} {group.members.length === 1 ? "member" : "members"}</p></div></div>
+                <div className="convo-tools"><button type="button" className="btn" onClick={() => { desk.openDetails(true); setSyncing(true); setPlanning(false); setAdding(false); }}><Clock size={16} aria-hidden="true" />Find a time</button><DetailsToggle desk={desk} /></div>
+              </div>
+            ) : (
+              <>
+            <div className="convo-head">
+              <div><h2><span className="thread-mark big" aria-hidden="true"><ClubGlyph icon={group.icon} name={group.name} /></span>{group.name}</h2><div className="convo-people"><AvatarStack people={group.members.filter((m) => m !== YOU).map((m) => ({ name: m, id: group.ids?.[m] ?? friendIds.get(m) }))} max={5} size={30} expandable /><span className="muted">{group.members.length} {group.members.length === 1 ? "person" : "people"}</span></div></div>
+              <button type="button" className="convo-fold" aria-expanded={barOpen} aria-label={barOpen ? "Hide group actions" : "Show group actions"} title={barOpen ? "Hide actions" : "Show actions"} onClick={toggleBar}><ChevronUp size={18} aria-hidden="true" className={barOpen ? "" : "flip"} /></button>
+            </div>
+            {barOpen && (
+              <div className="convo-actions">
+                <button type="button" className="btn" onClick={() => { setAdding((v) => !v); setPlanning(false); setSyncing(false); setIconing(false); setError(""); }} aria-expanded={adding}><UserPlus size={16} aria-hidden="true" />{hangLive ? "Add people" : "Add friends"}</button>
+                <button type="button" className="btn" onClick={() => { setPlanning((v) => !v); setAdding(false); setSyncing(false); setError(""); }} aria-expanded={planning}><CalendarPlus size={16} aria-hidden="true" />Make a plan</button>
+                <button type="button" className="btn" onClick={() => { setSyncing((v) => !v); setAdding(false); setPlanning(false); setError(""); }} aria-expanded={syncing}><Clock size={16} aria-hidden="true" />Find a free time</button>
+                {group.id === household && <button type="button" className="btn" onClick={() => nav("/app/roommates")}><House size={16} aria-hidden="true" />Chores and bills</button>}
+                <details className="convo-more">
+                  <summary aria-label="More options"><MoreHorizontal size={20} aria-hidden="true" /></summary>
+                  <div className="convo-menu">
+                    <button type="button" className="link-btn convo-link" aria-expanded={iconing} onClick={(e) => { setIconing((v) => !v); e.currentTarget.closest("details")?.removeAttribute("open"); }}>Group icon</button>
+                    {group.mine
+                      ? <ConfirmButton label="Delete group" question={`Delete ${group.name} for everyone? Its chat, hangouts and invite link go too.`} confirm="Delete" onConfirm={() => { void hangActions.deleteGroup(group.id); setPaneOpen(false); }} />
+                      : <ConfirmButton label="Leave group" question={`Leave ${group.name}? It leaves your list. The others keep it.`} confirm="Leave" onConfirm={() => { void hangActions.leaveGroup(group.id); setPaneOpen(false); }} />}
+                  </div>
+                </details>
+              </div>
+            )}
+              </>
+            )}
+            {!desk && tools}
+            {!desk && !syncing && !planning && !adding && <GroupMoment groupId={group.id} />}
             {group && polls.some((p) => p.groupId === group.id) && <div className="polls">{polls.filter((p) => p.groupId === group.id).map((p) => <PollCard key={p.id} poll={p} />)}</div>}
             <div className="bubbles" ref={scroller}>
               {group.messages.length === 0 && <p className="muted">No messages yet. Say hi, then plan something.</p>}
@@ -294,7 +307,7 @@ export default function Groups() {
                 if (m.hangoutId) {
                   if (!h) return null;
                   if (h.canceled) return <p key={m.id} className="chat-note">“{h.title}” was canceled</p>;
-                  return <div key={m.id} className="chat-hang"><HangoutCard h={h} group={group.name} tone={1} plain /></div>;
+                  return <div key={m.id} id={`hang-${h.id}`} className="chat-hang"><HangoutCard h={h} group={group.name} tone={1} plain /></div>;
                 }
                 return (
                   <motion.p key={m.id} title={new Date(m.at).toLocaleString()} className={"bubble" + (m.author === YOU ? " mine" : "")} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={enter}>
@@ -306,12 +319,92 @@ export default function Groups() {
             <AttachPreview a={att} />
             <form className="comment-form" onSubmit={send}>
               <input ref={chatInput} aria-label="Message" value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message ${group.name}…`} />
+              {desk && <button type="button" className="cd-ico" aria-label="Make a plan" title="Make a plan" onClick={() => { desk.openDetails(true); setPlanning(true); setSyncing(false); setAdding(false); }}><CalendarPlus size={18} aria-hidden="true" /></button>}
               <EmojiButton value={text} onChange={setText} inputRef={chatInput} />
               <AttachButton a={att} />
               <button className="btn primary" aria-label="Send" disabled={!text.trim() && !att.has}><Send size={16} /></button>
             </form>
           </div>
+        )
+  );
+
+  if (desk) {
+    const key = group ? `g:${group.id}` : "";
+    const busy = planning || syncing || adding || iconing;
+    const upcoming = group ? hangouts.filter((h) => h.groupId === group.id && !h.canceled && new Date(h.when).getTime() > Date.now()).sort((a, b) => a.when.localeCompare(b.when)) : [];
+    const only = (which: "plan" | "sync" | "add" | "icon" | "none") => { setPlanning(which === "plan"); setSyncing(which === "sync"); setAdding(which === "add"); setIconing(which === "icon"); setError(""); };
+    return (
+      <>
+        <h2 className="sr">Groups</h2>
+        {pane}
+        {desk.side && group && !showCreate && !friendsOpen && createPortal(
+          busy ? (
+            <div className="cd-tool">
+              <button type="button" className="link-btn cd-back" onClick={() => only("none")}><ArrowLeft size={15} aria-hidden="true" /> {group.name}</button>
+              {tools}
+            </div>
+          ) : (
+            <>
+              <div className="cd-summary">
+                <span className="cd-face cd-square cd-big" style={{ background: gradientFor(group.name) }} aria-hidden="true"><ClubGlyph icon={group.icon} name={group.name} size={28} /></span>
+                <h3>{group.name}</h3>
+                <p className="muted">{group.members.length} {group.members.length === 1 ? "member" : "members"} · Group chat</p>
+              </div>
+              <section>
+                <h4>Plan together</h4>
+                <button type="button" className="btn" onClick={() => only("plan")}><CalendarPlus size={16} aria-hidden="true" />Make a plan</button>
+                <button type="button" className="btn" onClick={() => only("sync")}><Clock size={16} aria-hidden="true" />Find a free time</button>
+                {group.id === household && <button type="button" className="btn" onClick={() => nav("/app/roommates")}><House size={16} aria-hidden="true" />Chores and bills</button>}
+                <GroupMoment groupId={group.id} />
+              </section>
+              <section>
+                <h4>Shared plans <span>{upcoming.length}</span></h4>
+                {upcoming.length === 0 ? <p className="muted">No upcoming plans.</p> : upcoming.slice(0, 4).map((h) => (
+                  <button key={h.id} type="button" className="cd-plan" onClick={() => document.getElementById(`hang-${h.id}`)?.scrollIntoView({ block: "nearest" })}>
+                    <strong>{h.title}</strong>
+                    <span>{new Date(h.when).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+                  </button>
+                ))}
+              </section>
+              <section>
+                <h4>Members <button type="button" className="link-btn" onClick={() => only("add")}>Add people</button></h4>
+                <ul className="cd-members">
+                  {group.members.map((m) => <li key={m}><Avatar name={m === YOU ? "You" : m} id={group.ids?.[m] ?? friendIds.get(m)} size={28} /><span>{m === YOU ? "You" : m}</span></li>)}
+                </ul>
+              </section>
+              <section className="cd-actions">
+                <button type="button" className="link-btn" onClick={() => togglePin(key)}>{pins.includes(key) ? "Unpin conversation" : "Pin conversation"}</button>
+                <button type="button" className="link-btn" onClick={() => only("icon")}>Group icon</button>
+                {group.mine
+                  ? <ConfirmButton label="Delete group" question={`Delete ${group.name} for everyone? Its chat, hangouts and invite link go too.`} confirm="Delete" onConfirm={() => { void hangActions.deleteGroup(group.id); desk.onOpen(""); }} />
+                  : <ConfirmButton label="Leave group" question={`Leave ${group.name}? It leaves your list. The others keep it.`} confirm="Leave" onConfirm={() => { void hangActions.leaveGroup(group.id); desk.onOpen(""); }} />}
+              </section>
+            </>
+          ),
+          desk.side,
         )}
+      </>
+    );
+  }
+
+  return (
+    <div className="page">
+      <h2 className="sr">Groups</h2>
+      {phone && paneOpen && <button type="button" className="chat-back-bar" onClick={() => setPaneOpen(false)}><ArrowLeft size={18} aria-hidden="true" /> Groups</button>}
+      <div className={"chat" + (phone ? (paneOpen ? " phone-chat" : " phone-list") : "")}>
+        <div className="threads" aria-label="Your groups" onKeyDown={threadKeys}>
+          {groups.map((g) => (
+            <button key={g.id} className={"thread" + (g.id === group?.id && !showCreate && !friendsOpen ? " on" : "")} aria-current={g.id === group?.id && !showCreate && !friendsOpen} onClick={() => { setActiveId(g.id); setFriendsOpen(false); setCreating(false); setPlanning(false); setSyncing(false); setAdding(false); setError(""); setPaneOpen(true); }}>
+              {g.id === group?.id && !showCreate && !friendsOpen && <motion.span layoutId="group-indicator" className="threadpill" transition={slide} />}
+              <strong><span className="thread-mark" aria-hidden="true"><ClubGlyph icon={g.icon} name={g.name} /></span>{g.name}</strong>
+              <span className="muted">{g.members.length} people{toAnswer(g.id) > 0 && <> · <span className="thread-ask">{toAnswer(g.id)} to answer</span></>}</span>
+            </button>
+          ))}
+          <button className="thread new" onClick={() => { setCreating(true); setFriendsOpen(false); setError(""); setPaneOpen(true); }}><Plus size={16} /> New group</button>
+          {hangLive && <button className="thread new" onClick={() => { setFriendsOpen(true); setCreating(false); setError(""); setPaneOpen(true); }} aria-pressed={friendsOpen}><Users size={16} /> Friends{friendRequests.length > 0 && <span className="dm-unread" aria-label={`${friendRequests.length} friend requests`}>{friendRequests.length}</span>}</button>}
+        </div>
+
+        {pane}
       </div>
     </div>
   );

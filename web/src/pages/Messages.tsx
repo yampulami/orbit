@@ -3,7 +3,7 @@ import PersonName from "../components/PersonName";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, Inbox, Plus, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, Clock, Inbox, Plus, Send, Trash2 } from "lucide-react";
 import { REQUEST_LIMIT } from "../lib/dmDb";
 import ConfirmButton from "../components/ConfirmButton";
 import { useChatOpenClass, useIsPhone } from "../lib/phone";
@@ -18,29 +18,29 @@ import SafetyMenu from "../components/SafetyMenu";
 import { ensureRoom, onTyping, sendTyping } from "../lib/nudge";
 import { useActiveUsers } from "../lib/active";
 import { useAuth } from "../lib/auth";
+import { createPortal } from "react-dom";
+import { sendSample, togglePin, usePins, useSample, type Desk } from "../lib/chatDesk";
+import { DetailsToggle } from "../components/ChatDesk";
+import Avatar from "../components/Avatar";
+import { gradientFor } from "../lib/look";
 
-type Msg = { mine: boolean; text: string };
-const seedThreads: Record<string, Msg[]> = {
-  Maya: [{ mine: false, text: "Are you coming to the club fair tomorrow?" }],
-  Jordan: [{ mine: false, text: "Still good for carpooling Thursday?" }, { mine: true, text: "Yes, 8:30 at the north lot." }],
-  "Hamilton Hall 3F": [{ mine: false, text: "Pizza in the lounge at 7!" }],
-};
-
-export default function Messages() {
-  return dmLive ? <LiveMessages /> : <SampleMessages />;
+export default function Messages({ desk }: { desk?: Desk }) {
+  return dmLive ? <LiveMessages desk={desk} /> : <SampleMessages desk={desk} />;
 }
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 /** Direct messages with students on your campus. New messages show up on their own, without refreshing. */
-function LiveMessages() {
+function LiveMessages({ desk }: { desk?: Desk }) {
+  const pins = usePins();
   const { threads, people, status } = useDms();
   const phone = useIsPhone();
   const [chatOpen, setChatOpen] = useState(false); // phone: false shows the list of chats, true shows one chat full screen
   const [active, setActive] = useState<string>("");
   const [text, setText] = useState("");
   const att = useAttachment();
-  const [picking, setPicking] = useState(false);
+  const [pickingHere, setPicking] = useState(false);
+  const picking = desk ? desk.mode === "new-message" : pickingHere;
   const [q, setQ] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const dmInput = useRef<HTMLInputElement>(null);
@@ -61,7 +61,7 @@ function LiveMessages() {
     if (askedDraft) { setText(askedDraft); window.setTimeout(() => dmInput.current?.focus(), 80); }
   }, [asked, askedDraft]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (inRequests && requests.length === 0) { setInRequests(false); setActive(""); } }, [inRequests, requests.length]);
-  const current = threads.find((t) => t.id === active) ?? (picking ? undefined : (inRequests ? requests[0] : regular[0]));
+  const current = desk ? (picking ? undefined : threads.find((t) => t.id === desk.id)) : threads.find((t) => t.id === active) ?? (picking ? undefined : (inRequests ? requests[0] : regular[0]));
   const shownId = current?.id ?? "";
   const inChat = !phone || chatOpen || picking;
   useChatOpenClass(phone && inChat);
@@ -120,38 +120,15 @@ function LiveMessages() {
     const ok = await dmActions.answerRequest(current.id, accept);
     if (!ok) return;
     if (accept) { setActive(current.id); setInRequests(false); } // it is a normal conversation now, and stays open
-    else { setActive(""); setChatOpen(false); }
+    else { setActive(""); setChatOpen(false); desk?.onOpen(""); }
   }
 
   async function startWith(id: string) {
     const made = await dmActions.start(id);
-    if (made) { setActive(made); setPicking(false); setQ(""); }
+    if (made) { setActive(made); setPicking(false); setQ(""); desk?.onOpen(made); }
   }
 
-  return (
-    <div className="page">
-      <h2 className="sr">Messages</h2>
-      {phone && inChat && <button type="button" className="chat-back-bar" onClick={() => { setChatOpen(false); setPicking(false); }}><ArrowLeft size={18} aria-hidden="true" /> Messages</button>}
-      <div className={"chat" + (phone ? (inChat ? " phone-chat" : " phone-list") : "")}>
-        <div className="threads" role="tablist" aria-label="Conversations" onKeyDown={threadKeys}>
-          <button type="button" className="thread new" onClick={() => { setPicking((v) => !v); setActive(""); setChatOpen(true); }} aria-expanded={picking}><Plus size={16} aria-hidden="true" /><strong>New message</strong></button>
-          {inRequests ? (
-            <button type="button" className="thread req-back" onClick={() => { setInRequests(false); setActive(""); }}><ArrowLeft size={16} aria-hidden="true" /><strong>All messages</strong></button>
-          ) : requests.length > 0 && (
-            <button type="button" className="thread req-row" onClick={() => { setInRequests(true); setPicking(false); setActive(""); }}>
-              <strong><Inbox size={16} aria-hidden="true" />Message requests<span className="dm-unread" aria-label={`${requests.length} waiting`}>{requests.length}</span></strong>
-              <span className="muted">From people who are not your friends yet</span>
-            </button>
-          )}
-          {(inRequests ? requests : regular).map((t) => (
-            <button key={t.id} role="tab" aria-selected={!picking && t.id === shownId} className={"thread" + (!picking && t.id === shownId ? " on" : "")} data-unread={t.unread > 0 ? "" : undefined} onClick={() => { setPicking(false); setActive(t.id); setChatOpen(true); }}>
-              {!picking && t.id === shownId && <motion.span layoutId="thread-indicator" className="threadpill" transition={slide} />}
-              <strong><PersonName id={t.otherId} fallback={t.name} />{onlineNow.has(t.otherId) && <Orb size={14} variant="green" poke={false} className="active-orb" />}{t.unread > 0 && <span className="dm-unread" aria-label={`${t.unread} unread`}>{t.unread}</span>}</strong>
-              <span className="muted">{t.messages.length ? previewOf(t.messages[t.messages.length - 1].text) : "No messages yet"}</span>
-            </button>
-          ))}
-        </div>
-
+  const pane = (
         <div className="convo card">
           {picking ? (
             <div className="dm-pick">
@@ -165,7 +142,14 @@ function LiveMessages() {
             </div>
           ) : current ? (
             <>
+              {desk ? (
+                <div className="convo-head">
+                  <div className="cd-who"><span className="cd-face" style={{ background: gradientFor(current.name) }} aria-hidden="true"><Avatar name={current.name} id={current.otherId} size={40} /></span><div><h2><Link to={`/app/people/${current.otherId}`} className="person-link">{current.name}</Link>{onlineNow.has(current.otherId) && <Orb size={16} variant="green" poke={false} className="active-orb" />}</h2><p className="muted">{current.incoming ? "Message request" : current.waiting ? "Request sent" : onlineNow.has(current.otherId) ? "Active now" : "Direct message"}</p></div></div>
+                  <div className="convo-tools"><Link className="btn" to="/app/plans?tab=free" state={{ syncWith: [current.otherId] }}><Clock size={16} aria-hidden="true" />Find a time</Link><DetailsToggle desk={desk} /></div>
+                </div>
+              ) : (
               <div className="convo-head"><div><h2><Link to={`/app/people/${current.otherId}`} className="person-link">{current.name}</Link>{onlineNow.has(current.otherId) && <Orb size={16} variant="green" poke={false} className="active-orb" />}</h2><p className="muted">{current.incoming ? "Message request" : current.waiting ? "Request sent" : onlineNow.has(current.otherId) ? "Active now" : "Direct message"}</p></div><div className="convo-tools"><ConfirmButton icon={<Trash2 size={14} aria-hidden="true" />} label="Remove" question="Remove this conversation from your messages? They keep their copy." confirm="Remove" onConfirm={() => { dmActions.removeConversation(current.id); setActive(""); setChatOpen(false); }} /><SafetyMenu userId={current.otherId} name={current.name} context="direct message" /></div></div>
+              )}
               <div className="bubbles" ref={scroller} aria-live="polite">
                 {current.messages.length === 0 && <p className="rm-empty">Say hello to {current.name}.</p>}
                 {current.messages.map((m) => (
@@ -216,15 +200,73 @@ function LiveMessages() {
             )
           )}
         </div>
+  );
+
+  if (desk) {
+    const key = current ? `d:${current.id}` : "";
+    return (
+      <>
+        <h2 className="sr">Messages</h2>
+        {pane}
+        {desk.side && current && createPortal(
+          <>
+            <div className="cd-summary">
+              <span className="cd-face cd-big" style={{ background: gradientFor(current.name) }} aria-hidden="true"><Avatar name={current.name} id={current.otherId} size={56} /></span>
+              <h3>{current.name}</h3>
+              <Link className="link-btn" to={`/app/people/${current.otherId}`}>View profile</Link>
+            </div>
+            <section>
+              <h4>Plan together</h4>
+              <Link className="btn" to="/app/plans?tab=free" state={{ syncWith: [current.otherId] }}><Clock size={16} aria-hidden="true" />Find a free time</Link>
+            </section>
+            <section className="cd-actions">
+              <button type="button" className="link-btn" onClick={() => togglePin(key)}>{pins.includes(key) ? "Unpin conversation" : "Pin conversation"}</button>
+              <ConfirmButton icon={<Trash2 size={14} aria-hidden="true" />} label="Remove" question="Remove this conversation from your messages? They keep their copy." confirm="Remove" onConfirm={() => { dmActions.removeConversation(current.id); desk.onOpen(""); }} />
+              <SafetyMenu userId={current.otherId} name={current.name} context="direct message" />
+            </section>
+          </>,
+          desk.side,
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div className="page">
+      <h2 className="sr">Messages</h2>
+      {phone && inChat && <button type="button" className="chat-back-bar" onClick={() => { setChatOpen(false); setPicking(false); }}><ArrowLeft size={18} aria-hidden="true" /> Messages</button>}
+      <div className={"chat" + (phone ? (inChat ? " phone-chat" : " phone-list") : "")}>
+        <div className="threads" role="tablist" aria-label="Conversations" onKeyDown={threadKeys}>
+          <button type="button" className="thread new" onClick={() => { setPicking((v) => !v); setActive(""); setChatOpen(true); }} aria-expanded={picking}><Plus size={16} aria-hidden="true" /><strong>New message</strong></button>
+          {inRequests ? (
+            <button type="button" className="thread req-back" onClick={() => { setInRequests(false); setActive(""); }}><ArrowLeft size={16} aria-hidden="true" /><strong>All messages</strong></button>
+          ) : requests.length > 0 && (
+            <button type="button" className="thread req-row" onClick={() => { setInRequests(true); setPicking(false); setActive(""); }}>
+              <strong><Inbox size={16} aria-hidden="true" />Message requests<span className="dm-unread" aria-label={`${requests.length} waiting`}>{requests.length}</span></strong>
+              <span className="muted">From people who are not your friends yet</span>
+            </button>
+          )}
+          {(inRequests ? requests : regular).map((t) => (
+            <button key={t.id} role="tab" aria-selected={!picking && t.id === shownId} className={"thread" + (!picking && t.id === shownId ? " on" : "")} data-unread={t.unread > 0 ? "" : undefined} onClick={() => { setPicking(false); setActive(t.id); setChatOpen(true); }}>
+              {!picking && t.id === shownId && <motion.span layoutId="thread-indicator" className="threadpill" transition={slide} />}
+              <strong><PersonName id={t.otherId} fallback={t.name} />{onlineNow.has(t.otherId) && <Orb size={14} variant="green" poke={false} className="active-orb" />}{t.unread > 0 && <span className="dm-unread" aria-label={`${t.unread} unread`}>{t.unread}</span>}</strong>
+              <span className="muted">{t.messages.length ? previewOf(t.messages[t.messages.length - 1].text) : "No messages yet"}</span>
+            </button>
+          ))}
+        </div>
+
+        {pane}
       </div>
     </div>
   );
 }
 
 /** Demo-only conversations, stored in memory, for when there is no database. */
-function SampleMessages() {
-  const [threads, setThreads] = useState(seedThreads);
-  const [active, setActive] = useState("Maya");
+function SampleMessages({ desk }: { desk?: Desk }) {
+  const threads = useSample();
+  const pins = usePins();
+  const [picked, setActive] = useState("Maya");
+  const active = desk && threads[desk.id] ? desk.id : picked;
   const [text, setText] = useState("");
   const att = useAttachment();
   const [fresh, setFresh] = useState("");
@@ -238,10 +280,44 @@ function SampleMessages() {
   function send(e: FormEvent) {
     e.preventDefault();
     const t = att.compose(text).trim(); if (!t) return;
-    // The conversation you just wrote in moves to the top, as it does with a database.
-    setThreads((s) => ({ [active]: [...s[active], { mine: true, text: t }], ...Object.fromEntries(Object.entries(s).filter(([k]) => k !== active)) }));
+    sendSample(active, t);
     setFresh(`${active}-${threads[active].length}`);
     setText(""); att.clear();
+  }
+
+  const pane = (
+        <div className="convo card">
+          <div className="convo-head"><div><h2>{active}</h2><p className="muted">Sample conversation</p></div>{desk && <div className="convo-tools"><DetailsToggle desk={desk} /></div>}</div>
+          <div className="bubbles" ref={scroller}>
+            {threads[active].map((m, i) => {
+              const isNew = fresh === `${active}-${i}`;
+              return <motion.p key={`${active}-${i}`} className={"bubble" + (m.mine ? " mine" : "")} initial={isNew ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={enter}><RichText text={m.text} links /></motion.p>;
+            })}
+          </div>
+          <AttachPreview a={att} />
+          <form className="comment-form" onSubmit={send}>
+            <input aria-label="Message" value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message ${active}…`} />
+            <AttachButton a={att} />
+            <button className="btn primary" aria-label="Send" disabled={!text.trim() && !att.has}><Send size={16} /></button>
+          </form>
+        </div>
+  );
+
+  if (desk) {
+    const key = `d:${active}`;
+    return (
+      <>
+        <h2 className="sr">Messages</h2>
+        {pane}
+        {desk.side && createPortal(
+          <>
+            <div className="cd-summary"><span className="cd-face cd-big" style={{ background: gradientFor(active) }} aria-hidden="true"><Avatar name={active} size={56} /></span><h3>{active}</h3><p className="muted">Sample conversation</p></div>
+            <section className="cd-actions"><button type="button" className="link-btn" onClick={() => togglePin(key)}>{pins.includes(key) ? "Unpin conversation" : "Pin conversation"}</button></section>
+          </>,
+          desk.side,
+        )}
+      </>
+    );
   }
 
   return (
@@ -258,21 +334,7 @@ function SampleMessages() {
             </button>
           ))}
         </div>
-        <div className="convo card">
-          <div className="convo-head"><div><h2>{active}</h2><p className="muted">Sample conversation</p></div></div>
-          <div className="bubbles" ref={scroller}>
-            {threads[active].map((m, i) => {
-              const isNew = fresh === `${active}-${i}`;
-              return <motion.p key={`${active}-${i}`} className={"bubble" + (m.mine ? " mine" : "")} initial={isNew ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={enter}><RichText text={m.text} links /></motion.p>;
-            })}
-          </div>
-          <AttachPreview a={att} />
-          <form className="comment-form" onSubmit={send}>
-            <input aria-label="Message" value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message ${active}…`} />
-            <AttachButton a={att} />
-            <button className="btn primary" aria-label="Send" disabled={!text.trim() && !att.has}><Send size={16} /></button>
-          </form>
-        </div>
+        {pane}
       </div>
     </div>
   );
