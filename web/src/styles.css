@@ -7756,8 +7756,6 @@ button.aw-item:hover{background:var(--panel)}
 }
 .mu .ftw-head h2{font-size:1.7rem}
 .mu .ftw-cols .mu-side{position:sticky;top:24px}
-.mu .mp-face{width:52px;height:52px}
-.mu .mp-person:not([data-on]):not(.mp-add) .mp-face{filter:none;opacity:1}
 .mu .mp-person[data-on] .mp-face{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent)}
 .mu .mp-person[data-on] .mp-face::after{content:"✓";position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;box-shadow:0 0 0 2px var(--bg)}
 .mu .mp-plus{display:none}
@@ -7838,12 +7836,6 @@ button.aw-item:hover{background:var(--panel)}
   .mu .ftw-main{gap:8px}
   .mu .mp{gap:6px}
   .mu .mp-row{gap:8px 18px;padding-block:4px}
-  .mu .mp.dir .mp-person{grid-template-columns:auto auto;grid-template-rows:auto auto;justify-items:start;align-content:center;column-gap:9px;row-gap:0;width:auto;max-width:170px}
-  .mu .mp-face{grid-row:1/3;width:36px;height:36px}
-  .mu .mp-face .av{width:36px!important;height:36px!important}
-  .mu .mp-name{align-self:end}
-  .mu .mp-sub{margin:0;align-self:start}
-  .mu .mp.dir .mp-add .mp-name{grid-row:1/3;align-self:center}
   .mu .ftw-filters{margin:0}
   .mu-title{display:none}
   .mu-views{margin:0 16px}
@@ -7879,7 +7871,7 @@ button.aw-item:hover{background:var(--panel)}
   .mo-list li .link-btn{min-height:22px}
 }
 @media (min-width:1000px) and (max-height:760px){
-  .mu-body>p.muted,.mu .mu-legend,.mu-compare-top p{display:none}
+  .mu-body>p.muted:not(:only-child),.mu .mu-legend,.mu-compare-top p{display:none}
   .mu .mp-head{display:none}
   .mu-grid thead th{padding:0 0 2px}
   .mu-grid thead th b{display:inline;margin-left:4px;font-size:.86rem}
@@ -7913,8 +7905,6 @@ button.aw-item:hover{background:var(--panel)}
 .mu .mp-sub{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .mu .mp-person:has(.mp-sub[data-sub=Shared]) .mp-name{color:var(--avail)}
 @media (min-width:1000px){
-  .mu .mp.dir .mp-person{align-items:center}
-  .mu .mp-name,.mu .mp.dir .mp-add .mp-name{grid-row:1/3;align-self:center}
   .mu-who .mp-row{padding-right:52px}
 }
 .mu-who>p{top:auto;bottom:8px}
@@ -7930,4 +7920,15 @@ button.aw-item:hover{background:var(--panel)}
 }
 @media (min-width:1000px) and (max-height:760px){
   .mu-side .ftw-review header p,.mu-side .ftw-fact small{display:none}
+}
+/* Meet up on a computer: just the faces. Black and white until picked or hovered; hovering says who. */
+@media (min-width:1000px){
+  .mu .mp-row{gap:14px;padding:5px 4px}
+  .mu .mp.dir .mp-person{position:relative;width:44px}
+  .mu .mp-face{width:44px;height:44px}
+  .mu .mp-face .av{width:44px!important;height:44px!important}
+  .mu .mp-name{position:absolute;top:calc(100% + 8px);left:50%;z-index:30;max-width:none;overflow:visible;padding:4px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:.78rem;white-space:nowrap;box-shadow:0 8px 20px -10px rgba(0,0,0,.5);transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .15s}
+  .mu .mp-row>li:first-child .mp-name{left:0;transform:none}
+  .mu .mp-name[data-sub]::after{content:" · " attr(data-sub);font-weight:400;color:var(--ink-soft)}
+  .mu .mp-person:is(:hover,:focus-visible) .mp-name{opacity:1}
 }

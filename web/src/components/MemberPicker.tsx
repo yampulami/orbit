@@ -112,13 +112,13 @@ export default function MemberPicker({ label = "Participants", people, sets = []
           const on = isOn(p), fixed = !!locked?.(p);
           return (
             <motion.li key={p.id} layout={directory && !still ? "position" : false} transition={{ type: "spring", stiffness: 500, damping: 40 }}>
-              <button type="button" className="mp-person" aria-pressed={on} disabled={fixed} data-on={on ? "" : undefined} title={fixed ? `${p.name} is in already` : `${on ? `Take ${p.name} out` : `Add ${p.name}`}${sub?.(p) ? ` · ${sub(p)}` : ""}`} onClick={() => onToggle(p)}>
+              <button type="button" className="mp-person" aria-pressed={on} disabled={fixed} data-on={on ? "" : undefined} title={directory ? undefined : fixed ? `${p.name} is in already` : on ? `Take ${p.name} out` : `Add ${p.name}`} onClick={() => onToggle(p)}>
                 <span className="mp-face" style={{ background: paint(p.name) }}>
                   {face(p, 56)}
                   {!on && <i className="mp-plus" aria-hidden="true"><Plus size={12} strokeWidth={3} /></i>}
                   {on && !fixed && !directory && <i className="mp-tick" aria-hidden="true"><Check size={11} strokeWidth={3.4} /></i>}
                 </span>
-                <span className="mp-name">{directory ? p.name.split(" ")[0] : p.name}</span>
+                <span className="mp-name" data-sub={sub?.(p) || undefined}>{directory ? p.name.split(" ")[0] : p.name}</span>
                 {sub && <small className="mp-sub" data-sub={sub(p)}>{sub(p) || "\u00a0"}</small>}
               </button>
             </motion.li>
