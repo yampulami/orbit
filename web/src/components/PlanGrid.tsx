@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { Bell, CalendarDays, GraduationCap, Home, Users } from "lucide-react";
 import { columns, MIN_BLOCK, type Item, type Source } from "../lib/planItems";
 import { timeLabel } from "../lib/freeTime";
@@ -7,7 +7,7 @@ export type View = "day" | "week" | "month" | "agenda";
 
 export const SOURCE_ICON: Record<Source, typeof Bell> = { plan: Users, class: GraduationCap, event: CalendarDays, reminder: Bell, chore: Home };
 const WORD: Record<Source, string> = { plan: "Plan", class: "Class", event: "Campus event", reminder: "Reminder", chore: "Chore" };
-const ROW = 52; // px per hour
+const MIN_ROW = 26; // the shortest an hour is drawn before the grid scrolls instead
 
 export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 /** The days a view covers, from the day that is picked. Weeks start on Monday. */
@@ -50,13 +50,26 @@ export default function PlanGrid({ view, at, items, onDay, onOpen, onSlot }: Pro
   const hours = Array.from({ length: last - first }, (_, i) => first + i);
   const nowMin = now.getHours() * 60 + now.getMinutes();
 
-  // Open a little above the first thing today (or now), so it is in view without scrolling.
+  // An hour is as tall as it needs to be for the whole day to fit the space, so there is nothing to scroll.
+  const [ROW, setRow] = useState(48);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const fit = () => setRow(Math.max(MIN_ROW, Math.floor(el.clientHeight / hours.length)));
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [view, hours.length]);
+
+  // Where it still cannot all fit, open a little above the first thing today (or now).
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
     const earliest = timed.length ? Math.min(...timed.map((i) => i.start!)) : nowMin;
     el.scrollTop = Math.max(0, (earliest / 60 - first - 0.5) * ROW);
-  }, [view, days[0].toDateString(), first]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view, days[0].toDateString(), first, ROW]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Arrow keys move the picked day, from a day heading or a month square.
   const keys = (e: KeyboardEvent) => {
@@ -70,8 +83,10 @@ export default function PlanGrid({ view, at, items, onDay, onOpen, onSlot }: Pro
   };
 
   const block = (i: Item, style?: CSSProperties) => {
+    // Short blocks have room for one line only; taller ones let the name run onto a second.
+    const h = typeof style?.height === "number" ? style.height : 99;
     return (
-      <button key={i.key} type="button" className={`pg-ev ${classes(i)}`} style={style} aria-label={describe(i)} title={describe(i)} onClick={(e) => { e.stopPropagation(); onOpen(i); }}>
+      <button key={i.key} type="button" className={`pg-ev ${classes(i)}${h < 34 ? " tiny" : h >= 50 ? " tall" : ""}`} style={style} aria-label={describe(i)} title={describe(i)} onClick={(e) => { e.stopPropagation(); onOpen(i); }}>
         <strong>{i.title}</strong>
         <span>{i.answer === "pending" ? "Invite · " : ""}{i.start === undefined ? "All day" : timeLabel(i.start)}{i.place ? ` · ${i.place}` : ""}</span>
       </button>

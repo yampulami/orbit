@@ -7643,3 +7643,34 @@ button.aw-item:hover{background:var(--panel)}
 .pd .dtf-pop .dtf-grid button{width:100%;min-width:0}
 .pd .dtf-pop{animation:none}
 .pd .dtf-week{grid-template-columns:repeat(7,minmax(0,1fr));width:100%;gap:2px}
+
+/* The whole day fits the window: nothing on My plans needs scrolling. */
+.pg-ev.tiny{justify-content:center;padding-block:0}
+.pg-ev.tiny span{display:none}
+.pg-ev.tall strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;flex:none}
+.pc-side{min-height:0;overflow-y:auto}
+.pc-side>*{flex:none}
+@container pc (min-width:720px){.pc{height:max(420px,calc(100dvh - 180px))}}
+@container pc (min-width:1040px) and (max-width:1239px){.pc{grid-template-columns:208px minmax(0,1fr) 250px;gap:12px}}
+@media (min-width:1000px) and (max-height:820px){
+  .pg-dh{flex-direction:row;justify-content:center;align-items:baseline;gap:5px;margin:3px;padding:5px 2px}
+  .pg-dh i{display:none}
+  .pg-dh b{font-size:.98rem}
+  .pc-card{padding:9px}
+  .pm header{margin-bottom:4px}
+  .pm-grid button{height:23px}
+  .pc-cals label{min-height:24px}
+  .pc-manage{padding-top:7px}
+  .pg-month{grid-auto-rows:minmax(48px,1fr)}
+}
+.pm header b{white-space:nowrap;font-size:.94rem}
+@media (min-width:1000px) and (max-height:820px){
+  .pi{gap:8px;padding:11px}
+  .pi h2{font-size:1.2rem}
+  .pi .pi-day li{padding-block:6px;gap:3px}
+  .pi section{gap:4px;padding-top:8px}
+  .pi-sum{min-height:34px}
+  .pi section.pi-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pi-quick h3{grid-column:1/-1}
+  .pi-quick .pc-btn{min-height:36px;padding:0 6px;font-size:.78rem;white-space:nowrap}
+}
