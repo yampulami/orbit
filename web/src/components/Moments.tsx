@@ -131,8 +131,8 @@ export function MomentsList({ limit = 3 }: { limit?: number }) {
                 <Icon size={18} aria-hidden="true" />
                 <div>
                   <b>{m.event ? `${m.event.title} with ${names}` : `Catch up with ${names}`}</b>
-                  <small>{whenLabel(m)}</small>
-                  <button type="button" className="link-btn" aria-expanded={open === m.id} onClick={() => setOpen(open === m.id ? null : m.id)}>{open === m.id ? "Close" : "Explore plan →"}</button>
+                  <small>{whenLabel(m).split(" to ")[0]}</small>
+                  <button type="button" className="link-btn" aria-expanded={open === m.id} onClick={() => setOpen(open === m.id ? null : m.id)}>{open === m.id ? "Close" : "Explore"}</button>
                 </div>
                 <button type="button" className="mo-x" aria-label="Dismiss this suggestion" onClick={() => momentActions.dismiss(m)}><X size={14} aria-hidden="true" /></button>
                 {open === m.id && <MomentCard m={m} />}

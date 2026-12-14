@@ -7825,3 +7825,77 @@ button.aw-item:hover{background:var(--panel)}
 .pd .class-list .ghost-btn{flex:none;width:30px;height:30px;min-height:0;padding:0;display:grid;place-items:center}
 /* A suggestion says the whole sentence, never "may be free for Mas…". */
 .moment.row .mr-main small{white-space:normal;overflow:visible;text-overflow:clip}
+/* Meet up on a computer: the whole tab fits the window, so there is nothing to scroll. */
+@media (min-width:1000px){
+  .page.plans-meet{padding-bottom:0}
+  .mu .ftw-head{height:0;margin:0}
+  .mu .ftw-head>:not(.ft-aside){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .mu .ftw-head .ft-aside{position:absolute;right:0;top:-50px;z-index:2}
+  .ftw.mu{gap:10px}
+  .mu .ftw-notice{margin:0;padding-block:5px}
+  .mu-ask .ftw-say{min-height:40px}
+  .mu-ask .btn{min-height:30px}
+  .mu .ftw-main{gap:8px}
+  .mu .mp{gap:6px}
+  .mu .mp-row{gap:8px 18px;padding-block:4px}
+  .mu .mp.dir .mp-person{grid-template-columns:auto auto;grid-template-rows:auto auto;justify-items:start;align-content:center;column-gap:9px;row-gap:0;width:auto;max-width:170px}
+  .mu .mp-face{grid-row:1/3;width:36px;height:36px}
+  .mu .mp-face .av{width:36px!important;height:36px!important}
+  .mu .mp-name{align-self:end}
+  .mu .mp-sub{margin:0;align-self:start}
+  .mu .mp.dir .mp-add .mp-name{grid-row:1/3;align-self:center}
+  .mu .ftw-filters{margin:0}
+  .mu-title{display:none}
+  .mu-views{margin:0 16px}
+  .mu-views button{min-height:38px}
+  .mu-body{gap:6px;padding:8px 16px 10px}
+  .mu-slots>li{padding:6px 0;gap:12px}
+  .mu-date{display:flex;align-items:baseline;justify-content:center;gap:5px;width:70px;padding:7px 0}
+  .mu-date b{font-size:1.05rem}
+  .mu-slots>li>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+  .mu-slots div>b{order:-1}
+  .mu-slots small{flex-basis:100%}
+  .mu-slots .btn,.mu-foot .btn{min-height:32px}
+  .mu-foot .link-btn{min-height:28px}
+  /* "Show more times" scrolls inside the list, not the page */
+  .mu-slots{max-height:max(168px,calc(100dvh - 500px));overflow-y:auto}
+  .mu-body>.ftw-custom summary{min-height:24px;font-size:.82rem}
+  .mu-body>.ftw-custom:not([open]){margin-top:-2px}
+  .mu-grid{border-spacing:4px 3px;margin:-3px 0}
+  .mu-grid button{height:clamp(24px,calc((100dvh - 540px)/7),42px)}
+  .mu-grid thead th b{font-size:1.05rem}
+  .mu-lane>div:last-child{height:24px}
+  .mu-lane>div:first-child{line-height:1.2}
+  .mu-pick{padding:6px 10px}
+  .mu-private{font-size:.74rem}
+  .mu .ftw-cols .mu-side{position:static;gap:12px}
+  .mu-side .fnow{gap:8px}
+  .mu-side .fnow>p,.mo-list>p.muted:not([role]){display:none}
+  .mu-side .fnow-list{gap:8px}
+  .mu-side .fnow-mine{gap:6px;padding-top:10px}
+  .mu-side .fnow-mine .btn{min-height:32px}
+  .mo-list{gap:4px;padding-top:10px}
+  .mo-list li{padding:6px 0}
+  .mo-list li .link-btn{min-height:22px}
+}
+@media (min-width:1000px) and (max-height:760px){
+  .mu-body>p.muted,.mu .mu-legend,.mu-compare-top p{display:none}
+  .mu .mp-head{display:none}
+  .mu-grid thead th{padding:0 0 2px}
+  .mu-grid thead th b{display:inline;margin-left:4px;font-size:.86rem}
+}
+@media (min-width:1000px) and (max-height:760px){
+  .mu .mu-private{display:none}
+  .mu-grid{border-spacing:4px 2px}
+  .mu-grid button{height:22px;min-height:0;line-height:1}
+  .mu-pick{padding-block:4px}
+}
+@media (min-width:1000px){
+  .mo-list li{gap:2px 10px;padding:5px 0}
+  .mo-list li>svg{width:16px;height:16px;padding:6px}
+  .mo-list li>div:not(.moment-more){grid-template-columns:auto auto;justify-content:start;align-items:center;column-gap:10px}
+  .mo-list li b{grid-column:1/-1;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mo-list li small{white-space:nowrap}
+  .mu-side .fnow>header h3,.mo-list h3{font-size:1.05rem}
+}
+.mo-list li .link-btn{white-space:nowrap}
