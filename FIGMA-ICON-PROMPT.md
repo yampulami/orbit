@@ -64,5 +64,5 @@ EXPORT
 ## After Figma
 
 - Export every icon as SVG using the names above.
-- Put them in one folder in the project and tell Claude where.
+- Put them in one folder in the project and note where.
 - If the style comes out very different from the rest of the app, share a screenshot first and adjust the prompt before wiring them in.
