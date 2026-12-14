@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import ClubEventSource from "./ClubEventSource";
 import { type Org } from "../lib/campusOrgs";
@@ -10,7 +11,7 @@ export default function ClubEventSourceSheet({ org, onClose }: { org: Org; onClo
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  return (
+  return createPortal(
     <div className="modal-back" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal cinfo" role="dialog" aria-modal="true" aria-label="Import events">
         <header className="cinfo-head">
@@ -19,6 +20,7 @@ export default function ClubEventSourceSheet({ org, onClose }: { org: Org; onClo
         </header>
         <ClubEventSource key={org.id + org.eventsUrl} org={org} />
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

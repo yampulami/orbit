@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { BadgeCheck, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { isPersonalEmail, requestStaffReview, verifyStaff, type VerifyResult } from "../lib/staffClaims";
@@ -45,7 +46,8 @@ export default function VerifyStaff({ onClose }: { onClose: () => void }) {
 
   const canAsk = result && !result.ok && ["weak_title", "wrong_office", "not_official", "ambiguous", "not_found", "needs_approval", "unreadable"].includes(result.code ?? "");
 
-  return (
+  // On the body, so the window is fixed to the screen. Inside the page it was placed relative to the page, off screen.
+  return createPortal(
     <div className="modal-back" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal cinfo vs" role="dialog" aria-modal="true" aria-label="Verify your staff role">
         <header className="cinfo-head">
@@ -90,6 +92,7 @@ export default function VerifyStaff({ onClose }: { onClose: () => void }) {
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
