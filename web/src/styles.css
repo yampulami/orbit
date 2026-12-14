@@ -7476,8 +7476,6 @@ button.aw-item:hover{background:var(--panel)}
   .pc-side,.pc-side[data-open]{display:grid;position:static;width:auto;max-height:none;padding:0;border:0;background:none;box-shadow:none}
   .pc-filter{display:none}
 }
-/* The floating helper would sit on top of the calendar here; "Ask Orbit" is in the day panel instead. */
-@media (min-width:701px){body:has(.pc) .asst-fab{display:none}}
 /* The calendar fills the screen, so the page under it does not scroll. */
 @media (min-width:1000px){body:has(.pc) .main{padding-bottom:0}.page.plans-cal{padding-bottom:0}}
 @container pc (min-width:720px){.pc{height:max(540px,calc(100dvh - 180px))}}
@@ -7488,7 +7486,6 @@ button.aw-item:hover{background:var(--panel)}
 @media (min-width:900px) and (min-height:480px){
   body:has(.find-page) .main{padding-bottom:0}
   .page:has(.find-page){padding-bottom:0}
-  body:has(.find-page) .asst-fab{display:none}
   .find-page{position:relative;display:flex;flex-direction:column;height:calc(100dvh - 178px)}
   .find-page>.ftw{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
   /* The tab already names the page; the sharing line sits in the tab row. */
@@ -7746,7 +7743,6 @@ button.aw-item:hover{background:var(--panel)}
   .mu .ftw-cols{grid-template-columns:minmax(0,1fr) 300px;gap:28px}
   .mu-side{padding-left:28px;border-left:1px solid var(--line)}
 }
-@media (min-width:1000px){body:has(.mu) .asst-fab{display:none}}
 @media (max-width:700px){
   .mu-views{gap:16px;margin:0 12px}
   .mu-title,.mu-body{padding-inline:12px}
@@ -8046,7 +8042,6 @@ button.aw-item:hover{background:var(--panel)}
 .cd-tool{display:grid;gap:10px;align-content:start;padding-bottom:16px}
 .cd-back{display:inline-flex;align-items:center;gap:6px;justify-self:start}
 .cd-tool .plan-form{margin:0;padding:0;background:none;border:0;box-shadow:none}
-body:has(.cd) .asst-fab{display:none}
 body:has(.cd) .shell .main{padding-bottom:0}
 .cd-tool .segment{display:grid;grid-template-columns:1fr;width:100%}
 .cd-tool .fat-slots{grid-template-columns:1fr 1fr}
@@ -8098,7 +8093,6 @@ body:has(.cd) .shell .main{padding-bottom:0}
 
 /* Roommates on a wide screen: header, tabs, one section and the house's news, all inside the window. */
 .rmd{display:flex;flex-direction:column;height:calc(100dvh - var(--rmd-top,90px) - 20px);min-height:460px;width:100%}
-body:has(.rmd) .asst-fab{display:none}
 body:has(.rmd) .shell .main{padding-bottom:0}
 .rmd ul{list-style:none;margin:0;padding:0}
 .rmd-head{display:flex;align-items:center;gap:12px;padding:14px 0 10px;border-top:1px solid var(--line)}
@@ -8153,3 +8147,14 @@ body:has(.rmd) .shell .main{padding-bottom:0}
 .rm-split{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;font-size:.8125rem;color:var(--ink-soft)}
 .rm-split button{border:1px solid var(--line);background:none;color:var(--ink-soft);font:inherit;padding:4px 10px;border-radius:6px;cursor:pointer;text-decoration:line-through}
 .rm-split button[aria-pressed=true]{background:var(--panel);color:var(--ink);font-weight:600;text-decoration:none}
+
+/* The assistant button stays on the full-screen workspaces; the bottom-right of each leaves room for it. */
+@media (min-width:900px){
+  .cd-side,.mu-side,.rmd-side{padding-bottom:92px}
+  .cd-work.closed .cd-main .comment-form{padding-right:80px}
+  /* Plans keeps its buttons beside the helper, so nothing there has to scroll. */
+  .pc .pi section.pi-quick{grid-template-columns:repeat(2,minmax(0,1fr));padding-right:58px}
+  .pc .pi-quick h3{grid-column:1/-1}
+  .pc .pi-quick .pc-btn{padding:0 4px;font-size:.78rem;white-space:nowrap;justify-content:center}
+  .pc .pi-quick .pc-btn svg{display:none}
+}
