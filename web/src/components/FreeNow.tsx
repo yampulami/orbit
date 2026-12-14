@@ -11,7 +11,7 @@ const label = (i: Intent) => INTENTS.find((x) => x.id === i)?.label ?? "Hang out
 const clock = (d: Date) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 /** Say you are up for something, to the friends you pick, for a short while. Off until you turn it on. */
-export default function FreeNow({ onPlan, start = false, onComposing }: { /** "Plan" on a friend who is up for something. */ onPlan: (id: string) => void; /** Open the status form straight away. */ start?: boolean; onComposing?: (on: boolean) => void }) {
+export default function FreeNow({ onPlan, start = false, onComposing }: { /** "Plan" on a friend who is up for something. */ onPlan: (id: string, doing: string) => void; /** Open the status form straight away. */ start?: boolean; onComposing?: (on: boolean) => void }) {
   const { session } = useAuth();
   const { friends } = useFriends();
   const p = usePresence(session?.user.id ?? "");
@@ -84,7 +84,7 @@ export default function FreeNow({ onPlan, start = false, onComposing }: { /** "P
                 <li key={s.id}>
                   <Avatar name={s.friend!.name} id={s.id} size={34} />
                   <span><b>{s.friend!.name.split(" ")[0]}</b><small>{label(s.intent)} · {Math.max(1, Math.ceil((s.until.getTime() - p.now.getTime()) / 60000))} min left</small></span>
-                  <button type="button" className="link-btn" onClick={() => onPlan(s.id)}>Invite</button>
+                  <button type="button" className="link-btn" onClick={() => onPlan(s.id, label(s.intent))}>Invite</button>
                 </li>
               ))}
             </ul>

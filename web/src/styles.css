@@ -7899,3 +7899,35 @@ button.aw-item:hover{background:var(--panel)}
   .mu-side .fnow>header h3,.mo-list h3{font-size:1.05rem}
 }
 .mo-list li .link-btn{white-space:nowrap}
+/* An opened suggestion on Meet up: only what the row above does not already say, wrapped to the column. */
+.mo-list li>.moment{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0;margin-top:2px;padding:0;border-radius:0;background:none;box-shadow:none}
+.mo-list .moment h3,.mo-list .moment-tag,.mo-list .moment-when>b,.mo-list .moment-when>span:not(.moment-place){display:none}
+.mo-list .moment-when,.mo-list .moment-who,.mo-list .moment-draft{flex-basis:100%;min-width:0}
+.mo-list .moment-when{font-size:.8rem}
+.mo-list .moment-who small{white-space:normal;overflow-wrap:anywhere}
+.mo-list .moment header{order:2;margin-left:auto}
+.mo-list .moment header:empty,.mo-list .moment:has(.moment-draft) header{display:none}
+/* one at a time, so opening one does not push the page */
+.mo-list ul:has(.moment)>li:not(:has(.moment)){display:none}
+/* Friend chips: a face and a name. Green means their open hours are shared; hover says so in words. */
+.mu .mp-sub{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mu .mp-person:has(.mp-sub[data-sub=Shared]) .mp-name{color:var(--avail)}
+@media (min-width:1000px){
+  .mu .mp.dir .mp-person{align-items:center}
+  .mu .mp-name,.mu .mp.dir .mp-add .mp-name{grid-row:1/3;align-self:center}
+  .mu-who .mp-row{padding-right:52px}
+}
+.mu-who>p{top:auto;bottom:8px}
+/* The review panel fits the window too, with Send always in reach. */
+@media (min-width:1000px){
+  .mu-side .ftw-review{gap:5px;align-content:start;max-height:calc(100dvh - 275px);overflow-y:auto}
+  .mu-side .ftw-review header p,.mu-side .ftw-fact small{font-size:.76rem}
+  .mu-side .ftw-review .ftw-fact{gap:0;margin:0;padding:0}
+  .mu-side .ftw-review .ftw-field{gap:2px;margin:0;font-size:.8rem}
+  .mu-side .ftw-review input{height:32px;min-height:32px}
+  .mu-side .ftw-review .ftw-warn{margin:0;padding-block:5px;font-size:.78rem;line-height:1.3}
+  .mu-side .ftw-review>.btn.primary{position:sticky;bottom:0;min-height:36px}
+}
+@media (min-width:1000px) and (max-height:760px){
+  .mu-side .ftw-review header p,.mu-side .ftw-fact small{display:none}
+}

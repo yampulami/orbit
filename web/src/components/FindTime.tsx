@@ -140,7 +140,8 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
   );
 
   // Changing who, when or how long drops the chosen time. The activity and place stay.
-  const inputs = [d.picked.join(), d.optional.join(), d.range, d.duration, d.time, d.buffer, d.maybes].join("|");
+  const inputsOf = (x: Draft) => [x.picked.join(), x.optional.join(), x.range, x.duration, x.time, x.buffer, x.maybes].join("|");
+  const inputs = inputsOf(d);
   const before = useRef(inputs);
   useEffect(() => {
     if (before.current === inputs) return;
@@ -181,6 +182,14 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
     const free = known.filter((w) => isFree(w.person!, when, d.duration)).length;
     if (free === who.length) return `Everyone available · ${free} people`;
     return `${free}/${who.length} available${known.length > free ? ` · ${known.length - free} busy` : ""}${who.length > known.length ? ` · ${who.length - known.length} unknown` : ""}`;
+  };
+
+  /** Inviting someone who is free now: a plan with them in the next few minutes, ready to read over and send. */
+  const invite = (id: string, doing: string) => {
+    const soon = new Date(Math.ceil((Date.now() + 5 * 60000) / (15 * 60000)) * 15 * 60000);
+    const next: Draft = { ...d, picked: [id], title: doing === "Something else" ? "" : doing };
+    before.current = inputsOf(next); // this change brings its own time, so nothing is cleared
+    setD(next); setCustom(toLocalInput(soon)); setSlot(null); setBallot(null); setStale(""); review();
   };
 
   const toggle = (id: string) => { haptic("select"); set({ picked: d.picked.includes(id) ? d.picked.filter((x) => x !== id) : [...d.picked, id].slice(0, 8) }); };
@@ -340,7 +349,7 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
             <>
               <div className="mu-who">
                 <MemberPicker label="Who’s coming?" people={friends} directory max={7} isOn={(p) => d.picked.includes(p.id)} onToggle={(p) => toggle(p.id)} sub={(p) => status(p.id)} />
-                {chosen.length > 0 && <p>{chosen.length} selected <button type="button" className="link-btn" onClick={() => set({ picked: [] })}>Clear</button></p>}
+                {chosen.length > 0 && <p><button type="button" className="link-btn" onClick={() => set({ picked: [] })}>Clear</button></p>}
               </div>
 
               <div className="ftw-filters" role="group" aria-label="What you are looking for">
@@ -509,7 +518,7 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
         <aside className="mu-side" aria-label={panel ? "Review plan" : "Free now"}>
           {panel ?? (
             <>
-              <FreeNow start={askStatus} onComposing={setComposing} onPlan={(id) => set({ picked: d.picked.includes(id) ? d.picked : [...d.picked, id].slice(0, 8) })} />
+              <FreeNow start={askStatus} onComposing={setComposing} onPlan={invite} />
               {!composing && <MomentsList limit={3} />}
             </>
           )}

@@ -112,7 +112,7 @@ export default function MemberPicker({ label = "Participants", people, sets = []
           const on = isOn(p), fixed = !!locked?.(p);
           return (
             <motion.li key={p.id} layout={directory && !still ? "position" : false} transition={{ type: "spring", stiffness: 500, damping: 40 }}>
-              <button type="button" className="mp-person" aria-pressed={on} disabled={fixed} data-on={on ? "" : undefined} title={fixed ? `${p.name} is in already` : on ? `Take ${p.name} out` : `Add ${p.name}`} onClick={() => onToggle(p)}>
+              <button type="button" className="mp-person" aria-pressed={on} disabled={fixed} data-on={on ? "" : undefined} title={fixed ? `${p.name} is in already` : `${on ? `Take ${p.name} out` : `Add ${p.name}`}${sub?.(p) ? ` · ${sub(p)}` : ""}`} onClick={() => onToggle(p)}>
                 <span className="mp-face" style={{ background: paint(p.name) }}>
                   {face(p, 56)}
                   {!on && <i className="mp-plus" aria-hidden="true"><Plus size={12} strokeWidth={3} /></i>}
