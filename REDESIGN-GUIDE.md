@@ -274,7 +274,7 @@ Do each tab in this order. Keep the structure; change only the look and the clut
 - **Dark mode text on orange** must be dark (`#1a1210`).
 - **Sticky bars:** the top bar is 66px; anything pinned below it uses `top:66px` or text shows through a gap.
 - **Wide screens:** do not cap the main column; cap reading lines instead.
-- **Demo build:** `.claude/launch.json` (kept on your computer, not in the repository) name `orbit-web` (port 5174) runs a local demo with an in-memory router, so URL paths do not work; click "Open app" from the landing page. A finished profile must exist in `localStorage` or onboarding appears.
+- **Demo build:** the `orbit-web` launch setting (port 5174, kept on your computer, not in the repository) runs a local demo with an in-memory router, so URL paths do not work; click "Open app" from the landing page. A finished profile must exist in `localStorage` or onboarding appears.
 - **Old saved settings:** a stale `orbit-side-wide` value once forced the sidebar permanently open. Do not migrate old UI preferences into new modes.
 - **Verify in the browser at the sizes it ships at** (1400, 1180, 800 tall) in both themes; the screenshot tool may show only the left part of wide viewports, so also measure with `javascript_tool`.
 
