@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, ChevronLeft, Lock, SlidersHorizontal, Sparkles } from "lucide-react";
 import MemberPicker from "./MemberPicker";
@@ -95,6 +96,7 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
   const [slot, setSlot] = useState<{ id: string; start: number } | null>(null);
   const [custom, setCustom] = useState("");
   const [reviewing, setReviewing] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [ballot, setBallot] = useState<number[] | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -501,13 +503,7 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
                   )}
 
                   {ready && view === "times" && !ballot && (
-                    <details className="ftw-custom">
-                      <summary>Another time</summary>
-                      <div className="mu-another">
-                        <DateTimeField label="Your day and time" hideLabel value={custom} onChange={(v) => { setCustom(v); setSlot(null); }} min={toLocalInput(now)} optional placeholder="Pick a day and time" />
-                        {custom && <button type="button" className="btn sm primary" disabled={past} onClick={review}>Make a plan</button>}
-                      </div>
-                    </details>
+                    <button type="button" className="mu-other" onClick={() => setPicking(true)}>Another time</button>
                   )}
                 </div>
               </section>
@@ -525,6 +521,13 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
           )}
         </aside>
       </div>
+      {picking && createPortal(
+        // on the body, so nothing on the page can cut it off
+        <div className="mu-when">
+          <DateTimeField label="Your day and time" hideLabel value={custom} onChange={(v) => { setCustom(v); setSlot(null); }} min={toLocalInput(now)} startOpen onCancel={() => setPicking(false)} onDone={() => { setPicking(false); if (custom) review(); }} />
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }

@@ -7,17 +7,19 @@ const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
 /** A date and time field in the app's own look: a button that opens a month calendar and a time picker (hour, every minute, AM or PM).
  *  `value` and `min` are "YYYY-MM-DDTHH:MM" in local time. Days before `min` cannot be picked. */
-export default function DateTimeField({ label, value: given, onChange: report, min: from, optional, placeholder = "Pick a date and time", dateOnly, hideLabel, className = "" }: {
+export default function DateTimeField({ label, value: given, onChange: report, min: from, optional, placeholder = "Pick a date and time", dateOnly, hideLabel, className = "", startOpen = false, onDone, onCancel }: {
   label: string; value: string; onChange: (v: string) => void; min?: string; optional?: boolean; placeholder?: string;
   /** Just a day: `value` and `min` are then "YYYY-MM-DD", and picking one closes the calendar. */
   dateOnly?: boolean; hideLabel?: boolean; className?: string;
+  /** Open from the first frame, and hear about Done or a press outside. */
+  startOpen?: boolean; onDone?: () => void; onCancel?: () => void;
 }) {
   const noon = (d: string | undefined) => (dateOnly && d ? `${d}T12:00` : d ?? "");
   const value = noon(given);
   const onChange = (v: string) => report(dateOnly ? v.slice(0, 10) : v);
   const parsed = fromValue(value);
   const minDate = fromValue(noon(from))?.date;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const start = parsed ? new Date(`${parsed.date}T12:00`) : minDate ? new Date(`${minDate}T12:00`) : new Date();
   const [view, setView] = useState({ y: start.getFullYear(), m: start.getMonth() });
   const root = useRef<HTMLDivElement>(null);
@@ -26,8 +28,8 @@ export default function DateTimeField({ label, value: given, onChange: report, m
 
   useEffect(() => {
     if (!open) return;
-    const away = (e: Event) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const away = (e: Event) => { if (!root.current?.contains(e.target as Node)) { setOpen(false); onCancel?.(); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); onCancel?.(); } };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
@@ -67,7 +69,7 @@ export default function DateTimeField({ label, value: given, onChange: report, m
           </div>}
           <div className="dtf-foot">
             {optional && value ? <button type="button" className="link-btn" onClick={() => { onChange(""); setOpen(false); }}><X size={14} aria-hidden="true" /> Clear</button> : <button type="button" className="link-btn" onClick={() => { const d = disabled(today) ? minDate! : today; setView({ y: Number(d.slice(0, 4)), m: Number(d.slice(5, 7)) - 1 }); pickDate(d); }}>Today</button>}
-            {!dateOnly && <button type="button" className="btn primary" onClick={() => setOpen(false)}>Done</button>}
+            {!dateOnly && <button type="button" className="btn primary" onClick={() => { setOpen(false); onDone?.(); }}>Done</button>}
           </div>
         </div>
       )}

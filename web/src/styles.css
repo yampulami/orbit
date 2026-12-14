@@ -7957,3 +7957,12 @@ button.aw-item:hover{background:var(--panel)}
   .mu-another .dtf-foot .btn{min-height:32px}
 }
 @media (min-width:1000px){ .mu-body>.ftw-custom summary{display:flex;align-items:center;height:24px} }
+/* "Another time": the calendar in the middle of the window, over everything. */
+.mu-other{justify-self:start;min-height:24px;margin-top:-2px;padding:0;border:0;background:none;color:var(--ink-soft);font:inherit;font-size:.82rem;cursor:pointer}
+.mu-other:hover{color:var(--ink)}
+.mu-when{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:12px;background:rgba(0,0,0,.55)}
+.mu-when .dtf-btn{display:none}
+.mu-when .dtf-pop{position:static;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;gap:8px;padding:12px}
+.mu-when .dtf-grid button{height:32px}
+.mu-when .dtf-head button{width:32px;height:32px}
+.mu-when .dtf-time{padding-top:8px}
