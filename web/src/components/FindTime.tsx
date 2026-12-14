@@ -7,10 +7,11 @@ import SuggestInput from "./SuggestInput";
 import DateTimeField from "./DateTimeField";
 import FreeTimePanel from "./FreeTimePanel";
 import { MomentsBar } from "./Moments";
+import FreeNow from "./FreeNow";
 import { friendActions, useFriends } from "../lib/friends";
 import { forgetAvailability, loadFriendFree } from "../lib/availability";
 import { busySpans, timeLabel, type Person } from "../lib/freeTime";
-import { dayAt, HEAT_HOURS, isFree, knowledgeOf, match, repeats, timeline, weekCounts, type Candidate, type Participant } from "../lib/planMatch";
+import { dayAt, isFree, knowledgeOf, match, repeats, timeline, type Candidate, type Participant } from "../lib/planMatch";
 import { parsePlan } from "../lib/planParse";
 import { busyInputNow, useMyBusy } from "../lib/useMyBusy";
 import { buildMyBusy, clashesWith } from "../lib/myBusy";
@@ -71,8 +72,13 @@ const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 type Span = [number, number];
 const spanWords = (spans: Span[]) => (spans.length ? spans.map(([s, e]) => `${timeLabel(s)} to ${timeLabel(e)}`).join(", ") : "no open time");
 
-/** Find a time: pick people, see the windows you share, review, then send. Nothing is sent before the last button. */
-export default function FindTime({ preselect }: { preselect?: string[] }) {
+type View = "times" | "week" | "people";
+const VIEWS: [View, string][] = [["times", "Suggested times"], ["week", "Weekly overview"], ["people", "Compare people"]];
+/** The hours across the weekly overview. */
+const GRID_HOURS = Array.from({ length: 13 }, (_, i) => (9 + i) * 60);
+
+/** Meet up: pick people, see the windows you share (or who is free now), review, then send. Nothing is sent before the last button. */
+export default function FindTime({ preselect, status: askStatus = false }: { preselect?: string[]; /** Open the status form. */ status?: boolean }) {
   const { friends } = useFriends();
   const { groups } = useHang();
   const nav = useNavigate();
@@ -86,6 +92,9 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
   useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify(d)); } catch { /* ignore */ } }, [d]);
 
   const [more, setMore] = useState(false);
+  const [view, setView] = useState<View>("times");
+  const [composing, setComposing] = useState(askStatus);
+  const [shownDay, setShownDay] = useState<number | null>(null);
   const [slot, setSlot] = useState<{ id: string; start: number } | null>(null);
   const [custom, setCustom] = useState("");
   const [reviewing, setReviewing] = useState(false);
@@ -151,10 +160,23 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
   const past = !!start && start.getTime() < now.getTime();
   const busyThen = start ? who.filter((w) => w.state === "known" && w.person && !isFree(w.person, start, d.duration)).map((w) => w.name) : [];
   const unknown = who.filter((w) => w.state !== "known");
-  const day = start ?? dayAt(now, range.from);
+  const day = view === "people" && shownDay !== null ? dayAt(now, shownDay) : start ?? dayAt(now, range.from);
   const lane = { from: time.from, to: time.to };
   const line = timeline(who, day, lane.from, lane.to);
-  const heat = ready ? weekCounts(who, now, d.duration) : [];
+  const week = Array.from({ length: 7 }, (_, i) => dayAt(now, i));
+  /** The best start inside an hour: most people free, so a time on the half hour is not missed. */
+  const cell = (on: Date, hour: number) => {
+    let best: { at: Date; free: number } | null = null;
+    for (let m = 0; m < 60; m += 15) {
+      const at = new Date(on.getFullYear(), on.getMonth(), on.getDate(), 0, hour + m);
+      if (at.getTime() < now.getTime() || hour + m + d.duration > 22 * 60) continue;
+      const free = who.filter((w) => w.state === "known" && w.person && isFree(w.person, at, d.duration)).length;
+      if (!best || free > best.free) best = { at, free };
+    }
+    return best;
+  };
+  const choose = (at: Date) => { setCustom(toLocalInput(at)); setSlot(null); setError(""); };
+  const review = () => { setReviewing(true); setError(""); };
 
   const toggle = (id: string) => { haptic("select"); set({ picked: d.picked.includes(id) ? d.picked.filter((x) => x !== id) : [...d.picked, id].slice(0, 8) }); };
 
@@ -251,11 +273,10 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
   const bar = (spans: Span[], cls: string) => spans.map(([s, e]) => <i key={s} className={cls} style={{ left: `${pct(s)}%`, width: `${pct(e) - pct(s)}%` }} />);
   const startMin = start ? start.getHours() * 60 + start.getMinutes() : 0;
 
-  if (reviewing && start && end) {
-    return (
-      <div className="ftw ftw-review">
-        <button type="button" className="link-btn ftw-back" onClick={() => { setReviewing(false); setStale(""); setError(""); }}><ChevronLeft size={16} aria-hidden="true" /> Back to times</button>
-        <header><h2>Review plan</h2><p className="muted">Nothing has been sent yet.</p></header>
+  const panel = reviewing && start && end ? (
+      <div className="ftw-review">
+        <button type="button" className="link-btn ftw-back" onClick={() => { setReviewing(false); setStale(""); setError(""); }}><ChevronLeft size={16} aria-hidden="true" /> Back</button>
+        <header><h3>Review plan</h3><p className="muted">Nothing has been sent yet.</p></header>
         <label className="ftw-field">Activity<input value={d.title} placeholder={kind.title} maxLength={60} onChange={(e) => set({ title: e.target.value })} /></label>
         <div className="ftw-fact"><span>When</span><b>{dayWord(start, now)}, {clock(start)} to {clock(end)}</b><small>{zone()}</small></div>
         <div className="ftw-field"><label htmlFor="ftw-where">Where, or an online link</label><SuggestInput id="ftw-where" value={d.place} onChange={(v) => set({ place: v.slice(0, 120) })} options={places.filter((p) => p.category !== "transit").map((p) => p.name)} placeholder="Pick a spot later" /></div>
@@ -273,13 +294,12 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
         </button>
         {past && <p className="muted">That time has passed.</p>}
       </div>
-    );
-  }
+  ) : null;
 
   return (
-    <div className="ftw">
+    <div className="ftw mu">
       <header className="ftw-head">
-        <div><h2>Find a time together</h2><p className="muted">Choose friends, then pick a shared window.</p></div>
+        <div><h2>Meet up with friends</h2><p className="muted">Find a shared time or get together right now.</p></div>
         <FreeTimePanel />
       </header>
 
@@ -292,161 +312,189 @@ export default function FindTime({ preselect }: { preselect?: string[] }) {
         </p>
       )}
 
-      {friends.length === 0 ? (
-        <div className="ftw-empty">
-          <b>Add a friend first</b>
-          <p className="muted">Then pick them here and Orbit shows the hours you both have open.</p>
-          <FriendNudge />
-        </div>
-      ) : (
-        <div className="ftw-cols">
-          <div className="ftw-main">
-            <label className="ftw-say">
-              <Sparkles size={15} aria-hidden="true" />
-              <span className="sr">Describe the plan</span>
-              <input value={words} placeholder="Try: an hour to study with a friend this week" onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") applyParsed(); }} />
-            </label>
-            {parsed && (
-              <div className="ftw-parsed" role="status">
-                <span>{parsedWords || "Name a friend, a day or a length."}</span>
-                {parsed.unclear.map((u) => (
-                  <span key={u.word}>Which {u.word}? {u.ids.map((i) => <button key={i} type="button" className="link-btn" onClick={() => { set({ picked: [...new Set([...d.picked, ...parsed.ids, i])] }); setWords(""); }}>{nameOfFriend(i)}</button>)}</span>
-                ))}
-                {parsedWords && <button type="button" className="btn sm" onClick={applyParsed}>Use this</button>}
-              </div>
-            )}
-
-            <MemberPicker label="Who’s coming?" people={friends} directory max={5} isOn={(p) => d.picked.includes(p.id)} onToggle={(p) => toggle(p.id)} sub={(p) => status(p.id)} />
-
-            <div className="ftw-filters" role="group" aria-label="What you are looking for">
-              <Dropdown className="fit" label="When" value={d.range} onChange={(v) => set({ range: v })} options={RANGES.map((r) => ({ value: r.id as RangeId, label: r.label }))} />
-              <Dropdown className="fit" label="How long" value={d.duration} onChange={(v) => set({ duration: v })} options={LENGTHS.map((m) => ({ value: m, label: lengthWord(m) }))} />
-              <Dropdown className="fit" label="Time of day" value={d.time} onChange={(v) => set({ time: v })} options={TIMES.map((t) => ({ value: t.id as TimeId, label: t.label }))} />
-              <button type="button" className="ftw-more" aria-expanded={more} onClick={() => setMore((v) => !v)}><SlidersHorizontal size={15} aria-hidden="true" /> More filters</button>
+      <div className="ftw-cols">
+        <div className="ftw-main">
+          {friends.length === 0 ? (
+            <div className="ftw-empty">
+              <b>Add a friend first</b>
+              <p className="muted">Then pick them here and Orbit shows the hours you both have open.</p>
+              <FriendNudge />
             </div>
-            {more && (
-              <div className="ftw-morebox">
-                <div><span>Activity</span>{KINDS.map((k) => <button key={k.id} type="button" className="fat-opt" aria-pressed={d.kind === k.id} onClick={() => set({ kind: k.id })}>{k.label}</button>)}</div>
-                {chosen.length > 0 && (
-                  <div><span>Must come</span>{chosen.map((f) => {
-                    const must = !d.optional.includes(f.id);
-                    return <button key={f.id} type="button" className="fat-opt" aria-pressed={must} onClick={() => set({ optional: must ? [...d.optional, f.id] : d.optional.filter((x) => x !== f.id) })}>{first(f.name)}</button>;
-                  })}</div>
-                )}
-                <div><span>Also</span>
-                  <button type="button" className="fat-opt" aria-pressed={d.buffer} onClick={() => set({ buffer: !d.buffer })}>15 min gaps</button>
-                  <button type="button" className="fat-opt" aria-pressed={d.maybes} onClick={() => set({ maybes: !d.maybes })}>My maybes are busy</button>
-                </div>
-              </div>
-            )}
+          ) : (
+            <>
+              <MemberPicker label="Who’s coming?" people={friends} directory max={6} isOn={(p) => d.picked.includes(p.id)} onToggle={(p) => toggle(p.id)} sub={(p) => status(p.id)} />
 
-            {ready && (
-              <section aria-labelledby="ftw-av" className="ftw-av">
-                <div className="ftw-sech"><h3 id="ftw-av">Availability · {dayWord(day, now)}</h3></div>
-                <div className="ftw-lane ftw-all">
-                  <b>Everyone known</b>
-                  <div role="img" aria-label={`Everyone known is open ${spanWords(line.everyone)}`}>
-                    {bar(line.everyone, "all")}
-                    {start && startMin >= lane.from && startMin < lane.to && <i className="sel" style={{ left: `${pct(startMin)}%`, width: `${(d.duration / (lane.to - lane.from)) * 100}%` }} />}
+              <div className="ftw-filters" role="group" aria-label="What you are looking for">
+                <label className="ftw-say">
+                  <Sparkles size={15} aria-hidden="true" />
+                  <span className="sr">Describe the plan</span>
+                  <input value={words} placeholder="Ask: an hour to study with a friend this week" onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") applyParsed(); }} />
+                </label>
+                <Dropdown className="fit" label="When" value={d.range} onChange={(v) => set({ range: v })} options={RANGES.map((r) => ({ value: r.id as RangeId, label: r.label }))} />
+                <Dropdown className="fit" label="How long" value={d.duration} onChange={(v) => set({ duration: v })} options={LENGTHS.map((m) => ({ value: m, label: lengthWord(m) }))} />
+                <Dropdown className="fit" label="Time of day" value={d.time} onChange={(v) => set({ time: v })} options={TIMES.map((t) => ({ value: t.id as TimeId, label: t.label }))} />
+                <button type="button" className="ftw-more" aria-expanded={more} onClick={() => setMore((v) => !v)}><SlidersHorizontal size={15} aria-hidden="true" /> More filters</button>
+              </div>
+              {parsed && (
+                <div className="ftw-parsed" role="status">
+                  <span>{parsedWords || "Name a friend, a day or a length."}</span>
+                  {parsed.unclear.map((u) => (
+                    <span key={u.word}>Which {u.word}? {u.ids.map((i) => <button key={i} type="button" className="link-btn" onClick={() => { set({ picked: [...new Set([...d.picked, ...parsed.ids, i])] }); setWords(""); }}>{nameOfFriend(i)}</button>)}</span>
+                  ))}
+                  {parsedWords && <button type="button" className="btn sm" onClick={applyParsed}>Use this</button>}
+                </div>
+              )}
+              {more && (
+                <div className="ftw-morebox">
+                  <div><span>Activity</span>{KINDS.map((k) => <button key={k.id} type="button" className="fat-opt" aria-pressed={d.kind === k.id} onClick={() => set({ kind: k.id })}>{k.label}</button>)}</div>
+                  {chosen.length > 0 && (
+                    <div><span>Must come</span>{chosen.map((f) => {
+                      const must = !d.optional.includes(f.id);
+                      return <button key={f.id} type="button" className="fat-opt" aria-pressed={must} onClick={() => set({ optional: must ? [...d.optional, f.id] : d.optional.filter((x) => x !== f.id) })}>{first(f.name)}</button>;
+                    })}</div>
+                  )}
+                  <div><span>Also</span>
+                    <button type="button" className="fat-opt" aria-pressed={d.buffer} onClick={() => set({ buffer: !d.buffer })}>15 min gaps</button>
+                    <button type="button" className="fat-opt" aria-pressed={d.maybes} onClick={() => set({ maybes: !d.maybes })}>My maybes are busy</button>
                   </div>
                 </div>
-                <div className="ftw-axis" aria-hidden="true"><span>{timeLabel(lane.from)}</span><span>{timeLabel(lane.to)}</span></div>
-                <details>
-                  <summary>Compare each person</summary>
-                  {line.rows.map((r) => (
-                    <div className="ftw-lane" key={r.id}>
-                      <b>{r.name}</b>
-                      <div role="img" aria-label={r.state === "known" ? `${r.name}: open ${spanWords(r.free)}` : `${r.name}: ${r.state === "hidden" ? "not shared" : "unknown"}`} data-unknown={r.state !== "known" ? "" : undefined}>
-                        {r.state === "known" ? bar(r.free, "one") : <em>{r.state === "hidden" ? "Not shared" : "Unknown"}</em>}
-                      </div>
-                    </div>
-                  ))}
-                </details>
-                <details>
-                  <summary>Week overview</summary>
-                  <table className="ftw-heat">
-                    <caption className="sr">How many of the {who.length} people are known to be free</caption>
-                    <thead><tr><td />{heat.map((h) => <th key={h.day.toDateString()} scope="col">{h.day.toLocaleDateString(undefined, { weekday: "short" })}</th>)}</tr></thead>
-                    <tbody>{HEAT_HOURS.map((m, i) => <tr key={m}><th scope="row">{timeLabel(m)}</th>{heat.map((h) => <td key={h.day.toDateString()} data-n={Math.ceil((h.counts[i] / who.length) * 3)}>{h.counts[i]}</td>)}</tr>)}</tbody>
-                  </table>
-                </details>
-              </section>
-            )}
-            {supabase && !ready && <div className="nowstrip"><MomentsBar always limit={3} /></div>}
-          </div>
+              )}
 
-          <aside className="ftw-results" aria-label="Suggested times">
-            <h3>{ballot ? "Pick 2 to 6 to vote on" : "Suggested times"}</h3>
-            <div aria-live="polite" className="ftw-live">
-              {chosen.length === 0 && <p className="muted">Pick at least one friend. Their open hours are matched with yours.</p>}
-              {chosen.length > 0 && !loaded && <p className="muted">Checking when they’re free…</p>}
-              {ready && results.length > 0 && (
-                <ul className="ftw-slots">
-                  {listed.map((c, i) => {
-                    const on = ballot ? ballot.includes(c.start.getTime()) : !custom && c.id === picked?.id;
-                    const at = !ballot && slot?.id === c.id ? new Date(slot.start) : c.start;
-                    const count = `${c.free.length}/${who.length} known free`;
-                    return (
-                      <li key={c.id}>
-                        <button type="button" aria-pressed={on} onClick={() => {
-                          if (ballot) setBallot(on ? ballot.filter((t) => t !== c.start.getTime()) : [...ballot, c.start.getTime()].slice(0, 6));
-                          else { setSlot({ id: c.id, start: c.start.getTime() }); setCustom(""); setError(""); }
-                        }}>
-                          <small>{dayWord(c.start, now)}</small>
-                          <b>{clock(at)} – {clock(new Date(at.getTime() + d.duration * 60000))}</b>
-                          <span data-confirm={c.bucket === "confirm" ? "" : undefined}>{c.bucket === "confirm" ? `Needs confirmation · ${c.unknown.length} unknown` : i === 0 ? `Best match · ${count}` : count}</span>
-                          {c.reasons.length > 1 && <em>{c.reasons.slice(1).join(" · ")}</em>}
-                        </button>
-                        {on && !ballot && c.starts.length > 1 && (
-                          <div className="ftw-starts" role="group" aria-label="Other starts in this window">
-                            {c.starts.filter((_, k) => k % 2 === 0).slice(0, 8).map((s) => <button key={s.getTime()} type="button" aria-pressed={start?.getTime() === s.getTime()} onClick={() => setSlot({ id: c.id, start: s.getTime() })}>{clock(s)}</button>)}
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              {ready && !ballot && results.length > 3 && <button type="button" className="link-btn ftw-showmore" aria-expanded={allTimes} onClick={() => setAllTimes((v) => !v)}>{allTimes ? "Show fewer times" : `Show ${results.length - listed.length} more ${results.length - listed.length === 1 ? "time" : "times"}`}</button>}
-              {ready && results.length === 0 && (
-                <div className="ftw-none">
-                  <p><b>No shared window in this range.</b></p>
-                  {d.range !== "twoweeks" && <button type="button" className="btn sm" onClick={() => set({ range: d.range === "week" ? "twoweeks" : "week" })}>Look further ahead</button>}
-                  {d.duration > 30 && <button type="button" className="btn sm" onClick={() => set({ duration: d.duration > 60 ? 60 : 30 })}>Shorten to {d.duration > 60 ? "1 hour" : "30 min"}</button>}
-                  {d.time !== "any" && <button type="button" className="btn sm" onClick={() => set({ time: "any" })}>Any time of day</button>}
-                  {chosen.filter((f) => !d.optional.includes(f.id)).map((f) => <button key={f.id} type="button" className="btn sm" onClick={() => set({ optional: [...d.optional, f.id] })}>Make {first(f.name)} optional</button>)}
+              <section className="mu-work" aria-label="Group scheduling">
+                <div className="mu-views" role="tablist" aria-label="How to look">
+                  {VIEWS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => { setView(id); if (id !== "times") setBallot(null); }}>{label}</button>)}
                 </div>
-              )}
-            </div>
-            {ready && (
-              <>
-                {start && !ballot && busyThen.length > 0 && <p className="ftw-warn">{listOf(busyThen)} {are(busyThen)} busy at this time.</p>}
-                {start && !ballot && d.range === "twoweeks" && <p className="muted">Weekly at this time works {repeats(who, start, d.duration)} of the next 4 weeks.</p>}
-                <details className="ftw-custom">
-                  <summary>Another time</summary>
-                  <DateTimeField label="Your day and time" hideLabel value={custom} onChange={(v) => { setCustom(v); setSlot(null); }} min={toLocalInput(now)} optional placeholder="Pick a day and time" />
-                </details>
-                {error && <p className="error" role="alert">{error}</p>}
-                {ballot ? (
-                  <>
-                    <button type="button" className="btn primary" disabled={ballot.length < 2 || sending} onClick={() => void sendVote()}>{sending ? "Sending…" : "Send vote"}</button>
-                    <button type="button" className="link-btn" onClick={() => setBallot(null)}>Cancel vote</button>
-                  </>
-                ) : (
-                  <>
-                    <button type="button" className="btn primary" disabled={!start || past} onClick={() => { setReviewing(true); setError(""); }}>Review plan</button>
-                    <p className="muted">No invitation sent yet.</p>
-                    {voting && results.length > 1 && <button type="button" className="link-btn" onClick={() => setBallot(results.slice(0, 3).map((r) => r.start.getTime()))}>Ask them to vote instead</button>}
-                  </>
+                <div className="mu-body" role="tabpanel">
+                  {chosen.length === 0 && <p className="muted">Pick at least one friend. Their open hours are matched with yours.</p>}
+                  {chosen.length > 0 && !loaded && <p className="muted">Checking when they’re free…</p>}
+
+                  {ready && view === "times" && (
+                    <>
+                      {ballot && <p className="muted">Pick 2 to 6 times to vote on.</p>}
+                      {results.length > 0 && (
+                        <ul className="mu-slots">
+                          {listed.map((c, i) => {
+                            const on = ballot ? ballot.includes(c.start.getTime()) : !custom && c.id === picked?.id;
+                            const at = !ballot && slot?.id === c.id ? new Date(slot.start) : c.start;
+                            const count = `${c.free.length}/${who.length} known free`;
+                            return (
+                              <li key={c.id} data-on={on ? "" : undefined}>
+                                <button type="button" className="mu-slot" aria-pressed={on} onClick={() => {
+                                  if (ballot) setBallot(on ? ballot.filter((t) => t !== c.start.getTime()) : [...ballot, c.start.getTime()].slice(0, 6));
+                                  else { setSlot({ id: c.id, start: c.start.getTime() }); setCustom(""); setError(""); }
+                                }}>
+                                  <small>{dayWord(c.start, now)}</small>
+                                  <b>{clock(at)} – {clock(new Date(at.getTime() + d.duration * 60000))}</b>
+                                  <span data-confirm={c.bucket === "confirm" ? "" : undefined}>{c.bucket === "confirm" ? `Needs confirmation · ${c.unknown.length} unknown` : i === 0 ? `Best match · ${count}` : count}{c.reasons.length > 1 ? ` · ${c.reasons.slice(1).join(" · ")}` : ""}</span>
+                                </button>
+                                {!ballot && <button type="button" className={on ? "btn sm primary" : "btn sm"} onClick={() => { setSlot({ id: c.id, start: at.getTime() }); setCustom(""); review(); }}>Make a plan</button>}
+                                {on && !ballot && c.starts.length > 1 && (
+                                  <div className="ftw-starts" role="group" aria-label="Other starts in this window">
+                                    {c.starts.filter((_, k) => k % 2 === 0).slice(0, 8).map((s) => <button key={s.getTime()} type="button" aria-pressed={start?.getTime() === s.getTime()} onClick={() => setSlot({ id: c.id, start: s.getTime() })}>{clock(s)}</button>)}
+                                  </div>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                      {results.length === 0 && (
+                        <div className="ftw-none">
+                          <p><b>No shared window in this range.</b></p>
+                          {d.range !== "twoweeks" && <button type="button" className="btn sm" onClick={() => set({ range: d.range === "week" ? "twoweeks" : "week" })}>Look further ahead</button>}
+                          {d.duration > 30 && <button type="button" className="btn sm" onClick={() => set({ duration: d.duration > 60 ? 60 : 30 })}>Shorten to {d.duration > 60 ? "1 hour" : "30 min"}</button>}
+                          {d.time !== "any" && <button type="button" className="btn sm" onClick={() => set({ time: "any" })}>Any time of day</button>}
+                          {chosen.filter((f) => !d.optional.includes(f.id)).map((f) => <button key={f.id} type="button" className="btn sm" onClick={() => set({ optional: [...d.optional, f.id] })}>Make {first(f.name)} optional</button>)}
+                        </div>
+                      )}
+                      <div className="mu-foot">
+                        {!ballot && results.length > 3 && <button type="button" className="link-btn" aria-expanded={allTimes} onClick={() => setAllTimes((v) => !v)}>{allTimes ? "Show fewer times" : `Show ${results.length - listed.length} more`}</button>}
+                        {!ballot && voting && results.length > 1 && <button type="button" className="link-btn" onClick={() => setBallot(results.slice(0, 3).map((r) => r.start.getTime()))}>Ask them to vote instead</button>}
+                        {ballot && (
+                          <>
+                            <button type="button" className="btn sm primary" disabled={ballot.length < 2 || sending} onClick={() => void sendVote()}>{sending ? "Sending…" : "Send vote"}</button>
+                            <button type="button" className="link-btn" onClick={() => setBallot(null)}>Cancel vote</button>
+                          </>
+                        )}
+                        {!ballot && d.range === "twoweeks" && start && <span className="muted">Weekly at this time works {repeats(who, start, d.duration)} of the next 4 weeks.</span>}
+                      </div>
+                      {error && !reviewing && <p className="error" role="alert">{error}</p>}
+                    </>
+                  )}
+
+                  {ready && view === "week" && (
+                    <table className="mu-grid">
+                      <caption className="sr">How many of the {who.length} people are known to be free for {lengthWord(d.duration)}, by day and hour</caption>
+                      <thead><tr><td />{GRID_HOURS.map((m) => <th key={m} scope="col">{short(m)}</th>)}</tr></thead>
+                      <tbody>{week.map((on) => (
+                        <tr key={on.toDateString()}>
+                          <th scope="row">{on.toLocaleDateString(undefined, { weekday: "short" })} {on.getDate()}</th>
+                          {GRID_HOURS.map((m) => {
+                            const c = cell(on, m);
+                            if (!c) return <td key={m} />;
+                            const sel = !!start && start.getTime() === c.at.getTime();
+                            return <td key={m}><button type="button" data-n={Math.ceil((c.free / who.length) * 3)} aria-pressed={sel} aria-label={`${dayWord(c.at, now)} ${clock(c.at)}: ${c.free} of ${who.length} known free`} title={`${clock(c.at)} · ${c.free} of ${who.length} free`} onClick={() => choose(c.at)}>{c.free}</button></td>;
+                          })}
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                  )}
+
+                  {ready && view === "people" && (
+                    <>
+                      <div className="mu-days" role="group" aria-label="Day">
+                        {week.map((on, i) => <button key={i} type="button" aria-pressed={on.toDateString() === day.toDateString()} onClick={() => setShownDay(i)}>{on.toLocaleDateString(undefined, { weekday: "short" })} {on.getDate()}</button>)}
+                      </div>
+                      <div className="ftw-lane ftw-all">
+                        <b>Everyone known</b>
+                        <div role="img" aria-label={`Everyone known is open ${spanWords(line.everyone)}`}>
+                          {bar(line.everyone, "all")}
+                          {start && start.toDateString() === day.toDateString() && startMin >= lane.from && startMin < lane.to && <i className="sel" style={{ left: `${pct(startMin)}%`, width: `${(d.duration / (lane.to - lane.from)) * 100}%` }} />}
+                        </div>
+                      </div>
+                      {line.rows.map((r) => (
+                        <div className="ftw-lane" key={r.id}>
+                          <b>{r.name}</b>
+                          <div role="img" aria-label={r.state === "known" ? `${r.name}: open ${spanWords(r.free)}` : `${r.name}: ${r.state === "hidden" ? "not shared" : "unknown"}`} data-unknown={r.state !== "known" ? "" : undefined}>
+                            {r.state === "known" ? bar(r.free, "one") : <em>{r.state === "hidden" ? "Not shared" : "Unknown"}</em>}
+                          </div>
+                        </div>
+                      ))}
+                      <div className="ftw-axis" aria-hidden="true"><span>{timeLabel(lane.from)}</span><span>{timeLabel(lane.to)}</span></div>
+                    </>
+                  )}
+                </div>
+
+                {ready && (
+                  <div className="mu-bar">
+                    {view !== "times" && start && (
+                      <>
+                        <span><b>{dayWord(start, now)}, {clock(start)}</b>{busyThen.length > 0 ? ` · ${listOf(busyThen)} ${are(busyThen)} busy` : ""}</span>
+                        <button type="button" className="btn sm primary" disabled={past} onClick={review}>Make a plan</button>
+                      </>
+                    )}
+                    <details className="ftw-custom">
+                      <summary>Another time</summary>
+                      <DateTimeField label="Your day and time" hideLabel value={custom} onChange={(v) => { setCustom(v); setSlot(null); }} min={toLocalInput(now)} optional placeholder="Pick a day and time" />
+                      {custom && <button type="button" className="btn sm primary" disabled={past} onClick={review}>Make a plan</button>}
+                    </details>
+                  </div>
                 )}
-              </>
-            )}
-            {ready && unknown.length > 0 && (
-              <p className="muted">{listOf(unknown.map((u) => u.name))}: no schedule you can see, so never counted as free.</p>
-            )}
-          </aside>
+              </section>
+              {ready && view === "people" && unknown.length > 0 && <p className="muted mu-note">{listOf(unknown.map((u) => u.name))}: no schedule you can see, so never counted as free.</p>}
+            </>
+          )}
         </div>
-      )}
+
+        <aside className="mu-side" aria-label={panel ? "Review plan" : "Free now"}>
+          {panel ?? (
+            <>
+              <FreeNow start={askStatus} onComposing={setComposing} onPlan={(id) => set({ picked: d.picked.includes(id) ? d.picked : [...d.picked, id].slice(0, 8) })} />
+              {supabase && !composing && <div className="nowstrip"><MomentsBar always limit={3} /></div>}
+            </>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

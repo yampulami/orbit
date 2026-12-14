@@ -8,19 +8,19 @@ import DayAgenda from "../components/DayAgenda";
 import UpcomingList from "../components/UpcomingList";
 // The calendar is big: it is only loaded on a larger screen, and a phone gets a day strip and a list instead.
 const MyPlans = lazy(() => import("../components/MyPlans"));
-// "Find a time" is the other half of this page: it loads only when it is opened.
+// "Meet up" is the other half of this page: it loads only when it is opened.
 const FindATime = lazy(() => import("./Sync"));
-const FreeNow = lazy(() => import("../components/FreeNow"));
 import ClassesPanel from "../components/ClassesPanel";
 import { useIsStaff } from "../lib/accountKind";
 
 export default function Plans() {
   const phone = useIsPhone();
   const loc = useLocation();
-  // Three parts of one page: what is planned, finding a time with friends, and saying you are free now. A link that names friends to plan with opens the second.
+  // Two parts of one page: what is planned, and meeting up (a time that works, or who is free now). A link that names friends to plan with opens the second.
   const [params, setParams] = useSearchParams();
-  type Tab = "plans" | "free" | "now";
-  const tab: Tab = params.get("tab") === "free" || (loc.state as { syncWith?: string[] } | null)?.syncWith ? "free" : params.get("tab") === "now" ? "now" : "plans";
+  type Tab = "plans" | "free";
+  const wantsStatus = params.get("tab") === "now";
+  const tab: Tab = wantsStatus || params.get("tab") === "free" || (loc.state as { syncWith?: string[] } | null)?.syncWith ? "free" : "plans";
   const goTab = (t: Tab) => setParams(t === "plans" ? {} : { tab: t }, { replace: true, state: undefined });
   const wantsClasses = params.get("classes") === "1";
   const [showClasses, setShowClasses] = useState(wantsClasses);
@@ -53,8 +53,7 @@ export default function Plans() {
     <div className="plans-top">
       <div className="chats-switch plans-switch" role="tablist" aria-label="Plans">
         <button type="button" role="tab" aria-selected={tab === "plans"} onClick={() => goTab("plans")}>My plans</button>
-        <button type="button" role="tab" aria-selected={tab === "free"} onClick={() => goTab("free")}>Find a time</button>
-        <button type="button" role="tab" aria-selected={tab === "now"} onClick={() => goTab("now")}>Free now</button>
+        <button type="button" role="tab" aria-selected={tab === "free"} onClick={() => goTab("free")}>Meet up</button>
       </div>
       {tab === "plans" && phone && <button type="button" className="btn primary sm plans-new" onClick={() => goTab("free")}><CalendarPlus size={16} aria-hidden="true" />New plan</button>}
     </div>
@@ -62,20 +61,10 @@ export default function Plans() {
 
   if (tab === "free") {
     return (
-      <div className={"page" + (phone ? " plans-phone" : "")}>
-        <h1 className="sr">Find a time</h1>
+      <div className={"page plans-meet" + (phone ? " plans-phone" : "")}>
+        <h1 className="sr">Meet up</h1>
         {switcher}
-        <Suspense fallback={<div className="skeleton sk-card" aria-busy="true" />}><FindATime /></Suspense>
-      </div>
-    );
-  }
-
-  if (tab === "now") {
-    return (
-      <div className={"page" + (phone ? " plans-phone" : "")}>
-        <h1 className="sr">Free now</h1>
-        {switcher}
-        <Suspense fallback={<div className="skeleton sk-card" aria-busy="true" />}><FreeNow /></Suspense>
+        <Suspense fallback={<div className="skeleton sk-card" aria-busy="true" />}><FindATime status={wantsStatus} /></Suspense>
       </div>
     );
   }

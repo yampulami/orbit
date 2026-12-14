@@ -7,6 +7,8 @@ export const INTENTS = [
   { id: "study", label: "Study" },
   { id: "lunch", label: "Lunch" },
   { id: "hang", label: "Just hang out" },
+  { id: "gym", label: "Gym" },
+  { id: "other", label: "Something else" },
 ] as const;
 export type Intent = (typeof INTENTS)[number]["id"];
 export type Status = { intent: Intent; until: Date };
@@ -53,7 +55,7 @@ export function usePresence(me: string) {
     const until = new Date(Date.now() + minutes * 60000);
     if (supabase) {
       const { error } = await supabase.rpc("set_presence", { intent_: intent, minutes_: minutes, audience_: audience });
-      if (error) return MISSING.test(error.message) ? "Free now is not switched on yet." : error.message;
+      if (error) return MISSING.test(error.message) ? "Free now is not switched on yet." : /intent_check/.test(error.message) ? "That activity is not switched on yet. Pick another." : error.message;
     } else {
       try { localStorage.setItem(DEMO, JSON.stringify({ intent, until: until.toISOString() })); } catch { /* ignore */ }
     }
