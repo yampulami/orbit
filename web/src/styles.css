@@ -7794,9 +7794,6 @@ button.aw-item:hover{background:var(--panel)}
 .mu-pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .mu-pick>div:not([class]){flex:1;min-width:160px;display:grid}
 .mu-pick small{font-size:.8rem;color:var(--ink-soft)}
-.mu-body .ftw-custom .dtf-pop{position:static;width:100%;max-width:320px}
-.mu-body .ftw-custom[open]{display:flex;flex-wrap:wrap;gap:8px}
-.mu-body .ftw-custom[open] summary{width:100%}
 .mu-private{display:flex;align-items:center;gap:6px;margin:0;font-size:.8rem;color:var(--ink-soft)}
 .mu-side .fnow-count::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--avail)}
 .mo-list li>svg{box-sizing:content-box;width:18px;height:18px;margin:0;padding:8px;border-radius:8px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
@@ -7850,9 +7847,9 @@ button.aw-item:hover{background:var(--panel)}
   .mu-slots .btn,.mu-foot .btn{min-height:32px}
   .mu-foot .link-btn{min-height:28px}
   /* "Show more times" scrolls inside the list, not the page */
-  .mu-slots{max-height:max(168px,calc(100dvh - 500px));overflow-y:auto}
+  .mu-slots{max-height:max(168px,calc(100dvh - 516px));overflow-y:auto}
   .mu-body>.ftw-custom summary{min-height:24px;font-size:.82rem}
-  .mu-body>.ftw-custom:not([open]){margin-top:-2px}
+  .mu-body>.ftw-custom{margin-top:-2px}
   .mu-grid{border-spacing:4px 3px;margin:-3px 0}
   .mu-grid button{height:clamp(24px,calc((100dvh - 540px)/7),42px)}
   .mu-grid thead th b{font-size:1.05rem}
@@ -7932,3 +7929,31 @@ button.aw-item:hover{background:var(--panel)}
   .mu .mp-name[data-sub]::after{content:" · " attr(data-sub);font-weight:400;color:var(--ink-soft)}
   .mu .mp-person:is(:hover,:focus-visible) .mp-name{opacity:1}
 }
+/* Whatever opens on Meet up floats over the page or scrolls in its own box, so the page never gets longer. */
+.mu .ftw-filters{position:relative}
+.mu .ftw-filters>.ftw-morebox{position:absolute;top:calc(100% + 6px);left:0;z-index:40;width:min(520px,100%);margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 18px 40px -16px rgba(0,0,0,.55)}
+.mu-another{display:grid;gap:8px;padding-top:8px}
+.mu-another .dtf-pop{position:static;width:100%;max-width:320px}
+@media (min-width:1000px){
+  .mu-body>.ftw-custom{position:relative}
+  .mu-another{position:absolute;bottom:100%;left:0;z-index:40;width:340px;max-height:min(440px,calc(100dvh - 260px));overflow-y:auto;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 18px 40px -16px rgba(0,0,0,.55)}
+  .mu .ftw-cols .mu-side{max-height:calc(100dvh - 270px);overflow-y:auto;scrollbar-width:thin}
+  .mu .ftw-head .ft-aside{max-height:calc(100dvh - 130px);overflow-y:auto}
+}
+/* The day and time picker for "Another time": small enough to open whole, above the link. */
+@media (min-width:1000px){
+  .mu-another{width:300px;max-height:calc(100dvh - 120px);padding:8px}
+  .mu-another .dtf-pop{margin:4px 0 0;padding:6px;border:0;box-shadow:none;animation:none}
+  .mu-another .dtf-pop button{min-height:26px}
+  .mu-another .dtf-grid{gap:1px}
+  .mu-another .dtf-grid button{height:26px}
+}
+@media (min-width:1000px){
+  .mu-another .dtf-pop{gap:6px}
+  .mu-another .dtf-head button{width:28px;height:28px}
+  .mu-another .dtf-btn{min-height:36px}
+  .mu-another .dtf-time{padding-top:6px;gap:8px}
+  .mu-another .dtf-time :is(button,select){min-height:30px;height:30px}
+  .mu-another .dtf-foot .btn{min-height:32px}
+}
+@media (min-width:1000px){ .mu-body>.ftw-custom summary{display:flex;align-items:center;height:24px} }

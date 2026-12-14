@@ -357,23 +357,22 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
                 <Dropdown className="fit" label="How long" value={d.duration} onChange={(v) => set({ duration: v })} options={LENGTHS.map((m) => ({ value: m, label: lengthWord(m) }))} />
                 <Dropdown className="fit" label="Time of day" value={d.time} onChange={(v) => set({ time: v })} options={TIMES.map((t) => ({ value: t.id as TimeId, label: t.label }))} />
                 <button type="button" className="ftw-more" aria-expanded={more} onClick={() => setMore((v) => !v)}><SlidersHorizontal size={15} aria-hidden="true" /> More filters</button>
-              </div>
-              {more && (
-                <div className="ftw-morebox">
-                  <div><span>Activity</span>{KINDS.map((k) => <button key={k.id} type="button" className="fat-opt" aria-pressed={d.kind === k.id} onClick={() => set({ kind: k.id })}>{k.label}</button>)}</div>
-                  {chosen.length > 0 && (
-                    <div><span>Must come</span>{chosen.map((f) => {
-                      const must = !d.optional.includes(f.id);
-                      return <button key={f.id} type="button" className="fat-opt" aria-pressed={must} onClick={() => set({ optional: must ? [...d.optional, f.id] : d.optional.filter((x) => x !== f.id) })}>{first(f.name)}</button>;
-                    })}</div>
-                  )}
-                  <div><span>Also</span>
-                    <button type="button" className="fat-opt" aria-pressed={d.buffer} onClick={() => set({ buffer: !d.buffer })}>15 min gaps</button>
-                    <button type="button" className="fat-opt" aria-pressed={d.maybes} onClick={() => set({ maybes: !d.maybes })}>My maybes are busy</button>
+                {more && (
+                  <div className="ftw-morebox">
+                    <div><span>Activity</span>{KINDS.map((k) => <button key={k.id} type="button" className="fat-opt" aria-pressed={d.kind === k.id} onClick={() => set({ kind: k.id })}>{k.label}</button>)}</div>
+                    {chosen.length > 0 && (
+                      <div><span>Must come</span>{chosen.map((f) => {
+                        const must = !d.optional.includes(f.id);
+                        return <button key={f.id} type="button" className="fat-opt" aria-pressed={must} onClick={() => set({ optional: must ? [...d.optional, f.id] : d.optional.filter((x) => x !== f.id) })}>{first(f.name)}</button>;
+                      })}</div>
+                    )}
+                    <div><span>Also</span>
+                      <button type="button" className="fat-opt" aria-pressed={d.buffer} onClick={() => set({ buffer: !d.buffer })}>15 min gaps</button>
+                      <button type="button" className="fat-opt" aria-pressed={d.maybes} onClick={() => set({ maybes: !d.maybes })}>My maybes are busy</button>
+                    </div>
                   </div>
-                </div>
-              )}
-
+                )}
+              </div>
               <section className="mu-work" aria-label="Group scheduling">
                 <header className="mu-title">
                   <h3>Group scheduling</h3>
@@ -504,8 +503,10 @@ export default function FindTime({ preselect, status: askStatus = false }: { pre
                   {ready && view === "times" && !ballot && (
                     <details className="ftw-custom">
                       <summary>Another time</summary>
-                      <DateTimeField label="Your day and time" hideLabel value={custom} onChange={(v) => { setCustom(v); setSlot(null); }} min={toLocalInput(now)} optional placeholder="Pick a day and time" />
-                      {custom && <button type="button" className="btn sm primary" disabled={past} onClick={review}>Make a plan</button>}
+                      <div className="mu-another">
+                        <DateTimeField label="Your day and time" hideLabel value={custom} onChange={(v) => { setCustom(v); setSlot(null); }} min={toLocalInput(now)} optional placeholder="Pick a day and time" />
+                        {custom && <button type="button" className="btn sm primary" disabled={past} onClick={review}>Make a plan</button>}
+                      </div>
                     </details>
                   )}
                 </div>
