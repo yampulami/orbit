@@ -138,7 +138,12 @@ export const dmActions = {
     if (error) {
       const found = await supabase!.from("direct_conversations").select("id").or(`and(user_low.eq.${me},user_high.eq.${otherId}),and(user_low.eq.${otherId},user_high.eq.${me})`).limit(1);
       const there = (found.data ?? [])[0] as { id: string } | undefined;
-      if (there) { await reload(); return there.id; }
+      if (there) {
+        // Asking for this person again brings back a chat you had removed from your list; hidden, it could not be opened.
+        if (hidden[there.id]) { delete hidden[there.id]; try { localStorage.setItem(HIDDEN + me, JSON.stringify(hidden)); } catch { /* it just will not be remembered */ } }
+        await reload();
+        return there.id;
+      }
       notice.show({ icon: "alert", title: "That chat did not start", message: error.message });
       return null;
     }

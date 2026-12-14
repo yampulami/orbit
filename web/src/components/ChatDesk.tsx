@@ -75,7 +75,9 @@ export default function ChatDesk() {
 
   // What is open: the picked one while it exists, otherwise the newest of the kind the address asked for.
   const fallback = rows.find((r) => !r.request && (!wantsGroups || r.group)) ?? rows.find((r) => !r.request);
-  const current = rows.find((r) => r.key === picked) ?? fallback;
+  // A conversation someone asked for by name is waited for: showing another one in its place would be the wrong chat.
+  const awaited = !!state?.thread && picked === `d:${state.thread}`;
+  const current = rows.find((r) => r.key === picked) ?? (awaited ? undefined : fallback);
 
   const needle = q.trim().toLowerCase();
   const found = rows.filter((r) =>
