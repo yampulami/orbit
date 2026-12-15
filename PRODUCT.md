@@ -1,7 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
 ## Platform
 
 web
@@ -41,11 +39,11 @@ Orbit is one campus-life app for a single university. It combines a campus socia
 ## Brand Commitments
 
 - The product is named **Orbit** (renamed from "Campo"; storage keys keep compatibility).
-- The incumbent visual direction is recorded in `FIGMA-DESIGN-PROMPT.md` and in the mobile theme (`mobile/src/theme.ts`). Visual decisions belong to DESIGN.md and new-work, not to this file.
+- Visual decisions are recorded in DESIGN.md and in the mobile theme (`mobile/src/theme.ts`).
 
 ## Evidence on Hand
 
-- Design and verification history: `mobile/DESIGN-REVIEW.md`, `mobile/FEED-DESIGN.md`, `mobile/IMPROVEMENT-ROUNDS.md`, and `mobile/VERIFICATION.md`.
+- Design and verification history: `mobile/FEED-DESIGN.md` and `mobile/VERIFICATION.md`.
 - Schema and policies: `supabase/migrations/`.
 - No real users, testimonials, usage metrics, university partnerships, or press exist. Future work must not invent them.
 
@@ -141,7 +139,7 @@ Schedule Sync answers "when can we meet?"; Moments answers "what could we do tog
 
 ### Navigation, one door per job (2026-11-10)
 
-From the full-app critique (`.impeccable/critique/`): the app had eight equal tabs and told the same things in several places. Now:
+From a full-app review: the app had eight equal tabs and told the same things in several places. Now:
 
 - **Four places and You.** The bar is Home, Chats, Plans, Campus, then Roommates, You (your picture) and a New post button; **More** holds Shortcuts, light/dark, the sidebar choice and Sign out. **Roommates** is on the bar for everyone (anyone can share a household). The phone's bottom bar is Home, Chats, Plans, Campus, More.
 - **Free time is inside Plans** as the "Find a time" tab (`/app/plans?tab=free`); **the map is inside Campus** as the "Map" tab next to Events and Clubs (`/app/campus?tab=map`). The old `/app/sync` and `/app/map` addresses redirect, and keep any state a link carried.

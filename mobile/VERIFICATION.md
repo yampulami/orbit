@@ -23,8 +23,6 @@ The generated `expo-go-qr.png` is a convenience for the current running LAN serv
 - Verified storage-success feedback after a local RSVP change and that Going survived a full reload after restarting Metro. Restored the original RSVP afterwards. Save/load failure recovery is implemented but storage faults were not injected in the browser.
 - Physical-device haptics, pickers, keyboard avoidance, and cancelled gestures remain to be checked in Expo Go. No physical phone was attached.
 
-See DESIGN-REVIEW.md for the transcript-by-transcript decisions, implemented scope, and deferred product capabilities.
-
 ## Round 2 — grocery organization and expense corrections
 
 - Ten shared tests pass, including expense replacement/undo in the original space, exact cent splits, grocery undo preserving unrelated edits, and category grouping without lost items.

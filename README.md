@@ -12,7 +12,6 @@ It is a student capstone project and is not verified by any university.
 | Demo video (MP4, 6 minutes) | [presentation/Orbit-demo.mp4](presentation/Orbit-demo.mp4) |
 | Slides (PDF) | [presentation/Orbit-Final-slides.pdf](presentation/Orbit-Final-slides.pdf) |
 | Slides (PowerPoint) | [presentation/Orbit-Final-slides.pptx](presentation/Orbit-Final-slides.pptx) |
-| Animated slides (opens in the browser) | [Orbit Final](https://claude.ai/artifact/5JMh7hJ67R4pwszrCjjj9m) |
 
 Team: Niko Arsenashvili, Siddant Adhikari, Sumit Yadav and Yam Pulami.
 
@@ -102,8 +101,3 @@ Work on a branch and open a pull request, as described in [TEAM-WORKFLOW.md](TEA
 - [STAFF-ACCESS.md](STAFF-ACCESS.md): coordinators and staff
 - [SUPABASE-PLAN.md](SUPABASE-PLAN.md): how the data moved into Supabase
 
-**History and art prompts**
-
-- [OVERNIGHT-PASS.md](OVERNIGHT-PASS.md)
-- [FIGMA-DESIGN-PROMPT.md](FIGMA-DESIGN-PROMPT.md), [FIGMA-ICON-PROMPT.md](FIGMA-ICON-PROMPT.md)
-- [ONBOARDING-FIGMA-PROMPT.md](ONBOARDING-FIGMA-PROMPT.md), [ONBOARDING-GPT-IMAGE-PROMPT.md](ONBOARDING-GPT-IMAGE-PROMPT.md)

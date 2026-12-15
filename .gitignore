@@ -6,7 +6,6 @@ dist/
 
 # Local tooling, credentials, and generated Expo files
 .expo/
-.claude/
 .git-local-backup/
 expo-go-qr*.png
 *.log

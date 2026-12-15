@@ -49,7 +49,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** A ChatGPT-style dialog for the Orbit assistant: history on the left, the conversation on the right, a composer at the bottom. */
+/** A chat dialog for the Orbit assistant: history on the left, the conversation on the right, a composer at the bottom. */
 export default function AssistantChat({ chats, activeId, freshId, thinking, step, onDecide, onSelect, onNew, onDelete, onClear, onSend, onGo, onClose }: Props) {
   const [draft, setDraft] = useState("");
   const [drawer, setDrawer] = useState(false);

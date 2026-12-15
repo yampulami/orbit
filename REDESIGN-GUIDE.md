@@ -280,16 +280,7 @@ Do each tab in this order. Keep the structure; change only the look and the clut
 
 ---
 
-## 12. Quality scoreboard (impeccable critique, Feed page)
-
-Runs scored 24 to 29 out of 40 across the work (26, 26, 24, 27, 26, 27, 26, 27, 28, 29, 27, 27, 29). The score moves a point or two between runs because an agent judges each time. The measurable parts are clean: the design detector reports 0 findings, no text fails contrast except the faded calendar days, every control has a visible focus ring, and no horizontal overflow at 375 / 1180 / 1400.
-
-Recurring items still worth improving: too many time-related blocks at once, the same "I'm in" appearing in three places, orange being fairly loud above the fold, and phone layouts not re-reviewed after the latest changes.
-
-
----
-
-## 13. Tab progress
+## 12. Tab progress
 
 | Tab | State |
 |---|---|

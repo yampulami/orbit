@@ -3,8 +3,6 @@
 **Old version:** https://github.com/N-niko/Orbit-web-n (live at https://orbit-web-amber.vercel.app/)
 **Current version:** https://github.com/yampulami/orbit (live at https://www.orbitcampus.org/)
 
-*How this was made (2026-11-10):* I read the old repository's code and history and walked through its live demo, then compared it with this repository (289 commits, 2026-09-20 to 2026-11-09) and the live site. I did not sign in to the old site. Items marked **(check)** are things I could not confirm from the code and the team should confirm.
-
 **Timeline in one line:** the midterm (27 October) was presented with the old version; at the meeting after midterms the team decided to move forward with the current version, so the current repository is the project of record from here on.
 
 ---
