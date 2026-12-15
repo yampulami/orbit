@@ -16,7 +16,7 @@ export const CATEGORY: Record<PlaceCategory, { label: string }> = {
 
 /** Campuses with a checked place list. Keys match the campus key stored with a student's membership. */
 type CampusFile = { reviewed: boolean; campus: Campus; places: Place[] };
-/** Every file in src/data/campuses is a campus we have loaded ahead of time (see scripts/import-campus.mjs). Adding a campus is adding a file.
+/** Every file in src/data/campuses is a campus we have loaded ahead of time. Adding a campus is adding a file.
  *  "reviewed" says whether a person has checked the categories and removed non-student places. */
 const files = import.meta.glob<CampusFile>("../data/campuses/*.json", { eager: true, import: "default" });
 const curated: Record<string, CampusFile> = Object.fromEntries(Object.values(files).map((f) => [f.campus.key, f]));

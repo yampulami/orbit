@@ -22,7 +22,7 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 type Weighted = [string, number][];
 const SMALL = 0.3, PERCH = 0.34, BIG = 0.66;
 
-/** What he does for fun, and how often. The clips are in public/omega/omega_clips.json (made by tools/omega). */
+/** What he does for fun, and how often. The clips are in public/omega/omega_clips.json. */
 const FUN: Weighted = [
   ["hop", 3], ["smile", 3], ["blink", 3], ["wiggle", 2], ["nod", 2], ["bow", 1.4], ["perk", 2], ["look_around", 2.2], ["yawn", 1], ["shrug", 1], ["spin", 1.2], ["tap", 1],
   ["stomp", 0.7], ["startle", 0.6], ["flip", 0.8], ["backflip", 0.5], ["shake", 1], ["peek_l", 0.7], ["peek_r", 0.7], ["dizzy", 0.4], ["celebrate", 0.4], ["wave", 0.8],

@@ -1,4 +1,4 @@
-/** Search over the open list of universities (public/data/universities.json, refreshed with `npm run universities:update`).
+/** Search over the open list of universities (public/data/universities.json).
  *  The list is fetched once, the first time someone starts typing, then searched in memory so suggestions appear from the first letter. */
 export type University = { name: string; country: string; region: string; domain: string };
 

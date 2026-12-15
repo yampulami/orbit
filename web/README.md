@@ -18,7 +18,6 @@ npm run typecheck    # TypeScript only
 npm test             # unit tests
 npm run build        # production build into dist/
 npm run preview      # serve the production build on :4173
-npm run icons        # re-render the PNG app icons from public/icon.svg
 ```
 
 ## Where data lives
@@ -48,18 +47,11 @@ src/
   data/          campus map files
   styles.css     one stylesheet: tokens at the top, later rules override earlier ones
 public/          manifest, icons, service worker (sw.js), mascot files
-scripts/         campus import, icon and database helpers
 ```
 
 ## Adding a campus to the map
 
-Each university is one file in `src/data/campuses/`. A student sees the map for the campus they joined; if there is no file for it, the app falls back to a live lookup that can fail when the public map servers are busy, so add the file ahead of time.
-
-```bash
-npm run campus:add -- "Montclair State University"
-```
-
-This finds the campus on OpenStreetMap, pulls its named buildings and writes `src/data/campuses/<key>.json` with `"reviewed": false`. Open the file, fix the categories, delete anything that is not a student place (parking decks, private houses), then set `"reviewed": true`. Pass `--bbox south,west,north,east` if it picks the wrong area, or `--print` to look without writing. The key is the same normalized university name the feed uses. Map data is (c) OpenStreetMap contributors (ODbL).
+Each university is one file in `src/data/campuses/`. A student sees the map for the campus they joined; if there is no file for it, the app falls back to a live lookup that can fail when the public map servers are busy, so add the file ahead of time. Map data is (c) OpenStreetMap contributors (ODbL).
 
 ## Deploying
 

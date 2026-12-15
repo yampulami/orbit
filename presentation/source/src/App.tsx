@@ -15,7 +15,7 @@ const doc = (name: string, head: string[], points: string[], hue: string) =>
   "data:image/svg+xml;utf8," +
   encodeURIComponent(
     `<svg xmlns='http://www.w3.org/2000/svg' width='502' height='759' viewBox='0 0 502 759'><rect width='502' height='759' fill='#F4F1EA'/><rect width='502' height='112' fill='${hue}'/>` +
-      `<text x='32' y='68' font-family='Consolas,monospace' font-size='28' font-weight='700' fill='#fff'>${esc(name)}</text>` +
+      `<text x='32' y='94' font-family='Consolas,monospace' font-size='28' font-weight='700' fill='#fff'>${esc(name)}</text>` +
       head.map((h, k) => `<text x='32' y='${168 + k * 36}' font-family='Georgia,serif' font-size='31' font-weight='700' fill='#151A18'>${esc(h)}</text>`).join("") +
       `<rect x='32' y='${168 + head.length * 36 - 12}' width='72' height='4' fill='${hue}'/>` +
       points.map((p, k) => `<text x='32' y='${168 + head.length * 36 + 40 + k * 52}' font-family='Segoe UI,Arial,sans-serif' font-size='27' fill='#2A3430'>${esc(p)}</text>`).join("") +
@@ -28,7 +28,7 @@ const SHEETS = [
     title: "Team workflow", code: "Guide 01", detail: "How we work together",
   },
   {
-    image: doc("SUPABASE-PLAN.md", ["Moving Orbit’s data", "into Supabase"], ["Before: data sat in each", "person’s own browser", "Now: shared tables", "Row-level security on each", "Changes ship as migrations", "73 tables · 56 migrations"], "#8FA39A"),
+    image: doc("SUPABASE-PLAN.md", ["Moving Orbit’s data", "into Supabase"], ["Before: data sat in each", "person’s own browser", "Now: shared tables", "Row-level security on each", "Changes ship as migrations", "77 tables · 62 migrations"], "#8FA39A"),
     title: "Database plan", code: "Guide 02", detail: "Tables and access rules",
   },
   {
@@ -86,7 +86,7 @@ const Cover = () => (
 );
 
 const DECISIONS = [
-  { title: "Kids’ app → chore splitter → Orbit", note: "Weeks 1–2 · We needed a problem we live with, deep enough for a capstone" },
+  { title: "Parent–child chore app → Orbit", note: "Week 2 · We needed a problem we live with, deep enough for a capstone" },
   { title: "Native mobile → web app", note: "Week 6 · One codebase for every phone and laptop, no app store" },
   { title: "Scope reopened for notifications", note: "Week 8 · The professor’s top request at the midterm" },
   { title: "Two codebases → one", note: "Week 9 · The rebuild had more; reports had drifted from the code" },
@@ -108,7 +108,7 @@ function Decisions() {
       <div className="layers-foot scatter-foot" aria-hidden>
         <span>ORBIT · FINAL</span>
         <span className="layers-dots"><i /><i /><i /><i className="on" /><i /></span>
-        <span>17</span>
+        <span>16</span>
       </div>
     </div>
   );
@@ -118,7 +118,7 @@ const Glow = () => (
   <>
           <div className="absolute inset-0">
             <CellCount
-              value="620"
+              value="646"
               label="Automated tests"
               caption="up from 130 at the midterm, all passing"
               colors={["#FF7A45", "#8FA39A", "#B5472A", "#F2B38F", "#5E7D70", "#E0623A", "#C9D3CD", "#FFD1B8"]}
@@ -140,7 +140,7 @@ const Glow = () => (
             <h2 className="serif mt-4 max-w-[640px] text-balance text-[clamp(32px,4vw,56px)] leading-[1.05] font-normal">Seven weeks later, a much bigger Orbit</h2>
           </div>
           <div className="absolute right-10 bottom-8 flex max-w-[720px] flex-wrap justify-end gap-2 md:right-16" style={{ color: "#151A18" }}>
-            {["73 tables", "Any campus", "Chats", "Meet up", "Campus map", "Marketplace", "Ask Orbit", "Alumni"].map((t) => (
+            {["77 tables", "Any campus", "Chats", "Meet up", "Campus map", "Marketplace", "Ask Orbit", "Alumni"].map((t) => (
               <span key={t} className="pill">{t}</span>
             ))}
           </div>
@@ -311,6 +311,14 @@ export default function App() {
     return () => clearTimeout(t);
   }, [cur]);
 
+  const [full, setFull] = useState(false);
+  const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch?.(() => {});
+  useEffect(() => {
+    const on = () => setFull(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -326,7 +334,7 @@ export default function App() {
       else if (k === "\\") setSqueeze(1);
       else if (k === "c" || k === "C") setCalibrate((v) => !v);
       else if (k === "n" || k === "N") setNotes((v) => !v);
-      else if (k === "f" || k === "F") (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch?.(() => {});
+      else if (k === "f" || k === "F") toggleFull();
       else return;
       e.preventDefault();
       e.stopPropagation();
@@ -344,11 +352,21 @@ export default function App() {
         </div>
         {calibrate && <Calibrate k={squeeze} />}
       </div>
-      <nav className="controls" aria-label="Slide controls">
+      <nav className="controls" aria-label="Slide controls" onMouseDown={(e) => e.preventDefault()}>
         <button onClick={() => move(-1)} aria-label="Previous slide">‹</button>
         <span>{cur + 1} / {ITEMS.length}</span>
         <button onClick={() => move(1)} aria-label="Next slide">›</button>
         <button onClick={() => setNotes((v) => !v)} aria-pressed={notes}>Notes</button>
+        {calibrate && (
+          <>
+            <button onClick={() => nudge(-0.02)} aria-label="Narrower">−</button>
+            <span>{Math.round(squeeze * 100)}%</span>
+            <button onClick={() => nudge(0.02)} aria-label="Wider">+</button>
+            <button onClick={() => setSqueeze(1)}>Reset</button>
+          </>
+        )}
+        <button onClick={() => setCalibrate((v) => !v)} aria-pressed={calibrate}>Resize</button>
+        <button onClick={toggleFull} aria-pressed={full}>{full ? "Exit full screen" : "Full screen"}</button>
       </nav>
       {notes && <aside className="notes">{item.notes}</aside>}
     </main>

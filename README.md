@@ -4,6 +4,18 @@ Orbit is a campus-life web app: a campus feed, direct and group chats, plans and
 
 It is a student capstone project and is not verified by any university.
 
+## Capstone final presentation
+
+| What | Link |
+| --- | --- |
+| Live site | **<https://www.orbitcampus.org>** |
+| Demo video (MP4, 6 minutes) | [presentation/Orbit-demo.mp4](presentation/Orbit-demo.mp4) |
+| Slides (PDF) | [presentation/Orbit-Final-slides.pdf](presentation/Orbit-Final-slides.pdf) |
+| Slides (PowerPoint) | [presentation/Orbit-Final-slides.pptx](presentation/Orbit-Final-slides.pptx) |
+| Animated slides (opens in the browser) | [Orbit Final](https://claude.ai/artifact/5JMh7hJ67R4pwszrCjjj9m) |
+
+Team: Niko Arsenashvili, Siddant Adhikari, Sumit Yadav and Yam Pulami.
+
 ## What is in this repository
 
 | Folder | What it is |
@@ -12,7 +24,6 @@ It is a student capstone project and is not verified by any university.
 | [`supabase/`](supabase/) | Database migrations, server functions, email templates and seed scripts. |
 | [`mobile/`](mobile/README.md) | An Expo (React Native) phone app. It has fewer features than the website. |
 | `src/`, `index.html` | The first prototype. Its `model.ts` is still used by the phone app. |
-| [`tools/omega/`](tools/omega/README.md) | Scripts that build the 3D Omega mascot the website shows. |
 | `demo-schedules/`, `mascot/` | Sample class calendars and mascot artwork. |
 | [`presentation/`](presentation/source/README.md) | The final presentation. |
 
@@ -28,7 +39,7 @@ npm.cmd --prefix web install
 npm.cmd --prefix web run dev
 ```
 
-Open the address Vite prints (normally <http://localhost:5173>). On Windows you can double-click `START-WEB.cmd` instead.
+Open the address Vite prints (normally <http://localhost:5173>).
 
 With no Supabase keys the site runs in demo mode: sample data, no sign-in, nothing saved to a server. To connect a database, copy `web/.env.example` to `web/.env.local` and fill it in. Teammates use the development project, never the live keys; see [TEAM-WORKFLOW.md](TEAM-WORKFLOW.md).
 

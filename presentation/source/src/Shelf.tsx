@@ -56,7 +56,7 @@ const SPRINT_BOOKS: [string, string, string[], string[]][] = [
 
 const BOOKS: BookshelfBook[] = SPRINT_BOOKS.map(([weeks, title, lines, facts], i) => {
   const color = SPRINTS[i].color;
-  return { id: weeks, title, author: weeks, color, textColor: "#FFFFFF", thickness: 100, coverImage: coverArt(weeks, lines, facts, color) };
+  return { id: weeks, title, author: weeks, color, textColor: "#FFFFFF", thickness: 44, coverImage: coverArt(weeks, lines, facts, color) };
 });
 
 /** How the clicker moves through the shelf: the slide asks this first, and only moves on when the shelf has no book left in that direction. */
@@ -96,22 +96,23 @@ export function Sprints() {
   return (
     <div className="absolute inset-0 overflow-hidden">
       <div className="shelf absolute top-1/2 left-1/2" style={{ width: 1920, height: 1080, transform: `translate(-50%,-50%) scale(${k})`, color: "#EEF1EE" }}>
-        <div className="absolute top-[90px] left-[120px]">
+        {/* words on the left, books on the right */}
+        <div className="absolute top-1/2 left-[120px] w-[760px] -translate-y-1/2">
           <p className="eyebrow" style={{ color: "#FF7A45", fontSize: 24 }}>04 — Process · the semester</p>
-          <h2 className="serif mt-5 text-[76px] leading-none font-normal">Four sprints, fourteen weeks</h2>
-          <p className="mt-6 text-[30px]" style={{ color: "#A5AEAA" }}>
+          <h2 className="serif mt-6 text-[88px] leading-[1.05] font-normal">Four sprints,<br />fourteen weeks</h2>
+          <p className="mt-8 text-[30px] leading-[1.4]" style={{ color: "#A5AEAA" }}>
             Each sprint had its own goal, and every week went into the weekly report.
           </p>
-          <div className="mt-8 flex gap-10 text-[24px]">
-            {SPRINTS.map((s, i) => (
-              <span key={s.name} className="flex items-center gap-3 whitespace-nowrap">
+          <div className="mt-12 flex flex-col gap-5 text-[28px]">
+            {SPRINTS.map((s) => (
+              <span key={s.name} className="flex items-center gap-4 whitespace-nowrap">
                 <i className="h-5 w-5 rounded-sm" style={{ background: s.color }} />
                 Weeks {s.weeks} · {s.name}
               </span>
             ))}
           </div>
         </div>
-        <div className="absolute top-[320px] left-0 w-[960px]" style={{ transform: "scale(2)", transformOrigin: "0 0" }}>
+        <div className="absolute top-[222px] left-[880px] w-[520px]" style={{ transform: "scale(2)", transformOrigin: "0 0" }}>
           <Bookshelf books={BOOKS} value={open} onValueChange={setOpen} height={300} sound={false} />
         </div>
       </div>

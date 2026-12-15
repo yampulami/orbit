@@ -42,7 +42,7 @@ The round pen button in the sidebar opens a window to write a post from any page
 ## Performance and deployment
 - Pages other than the feed load on demand; vendor libraries are split into their own cached files. The largest file is 256 kB (was 678 kB), and the build warning is gone.
 - DM Sans is now self-hosted (no Google Fonts request).
-- Web app manifest with real PNG icons (`npm run icons` regenerates them) and a small service worker (`public/sw.js`) so the app opens offline and installs. It only touches this site's own files. **I could not test the service worker here** because the in-app browser blocks service workers, so test it once on a deployed or local preview in Chrome: DevTools > Application > Service Workers.
+- Web app manifest with real PNG icons and a small service worker (`public/sw.js`) so the app opens offline and installs. It only touches this site's own files. **I could not test the service worker here** because the in-app browser blocks service workers, so test it once on a deployed or local preview in Chrome: DevTools > Application > Service Workers.
 - `vercel.json` now sends security headers and long-lived cache headers for built files.
 
 ## Code quality

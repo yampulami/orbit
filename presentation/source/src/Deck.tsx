@@ -62,7 +62,7 @@ export function Page({ html, tone }: { html: string; tone?: string }) {
     return () => { cancelAnimationFrame(raf); counters.forEach((c) => (c.el.textContent = c.full)); };
   }, [html]);
   return (
-    <div ref={box} className="absolute inset-0 overflow-hidden">
+    <div ref={box} className="absolute inset-0">
       <div
         className="deckpage"
         data-tone={tone}

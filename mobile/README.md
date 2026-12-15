@@ -7,7 +7,7 @@ Native React Native + Expo SDK 57 app for Android and iPhone. It uses Expo Go-co
 1. Install or update **Expo Go** on your phone: https://expo.dev/go (select SDK 57).
 2. Sign in to Expo Go on your phone. On the computer, run `npx.cmd expo login --browser` from the `mobile` folder and sign in with the **same Expo account**. SDK 57 Expo Go on iPhone requires both logins. Verify the CLI login with `npx.cmd expo whoami`.
 3. Connect your phone and computer to the same Wi-Fi.
-4. Double-click `START-PHONE.cmd` in the parent folder, or run this in PowerShell:
+4. Run this in PowerShell:
 
 ```powershell
 # from the repository root

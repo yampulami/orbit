@@ -1,7 +1,7 @@
 import { CLUB_ICONS, CLUB_ICON_GROUPS, CLUB_ICON_VIEWBOX, type ClubIconRow } from "./clubIcons.generated";
 
 /** The club icon library. A club keeps its icon as one short string:
- *  "" (the club's first letter), "i:XX" for a drawn icon from the library below (Phosphor, and a few Tabler chess pieces, pulled from Iconify by scripts/pull-club-icons.mjs),
+ *  "" (the club's first letter), "i:XX" for a drawn icon from the library below (Phosphor, and a few Tabler chess pieces, pulled from Iconify),
  *  or one of the emoji clubs could pick before the library existed. Those emoji are drawn as their library twin, so every club looks the same.
  *  The id is two characters so it fits the database column, which allows 8. */
 export { CLUB_ICONS, CLUB_ICON_GROUPS, CLUB_ICON_VIEWBOX };

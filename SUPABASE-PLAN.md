@@ -61,11 +61,7 @@ Applied to the project in `web/.env.local` (`ywhoyolsbgjqgkfziyin`), each first 
 
 1. **Copy first.** Try it on a copy of the project (a Supabase branch or a second project), not your live one.
 2. **Apply.** Paste the migration into the Supabase SQL editor, or run `supabase db push` if you use the CLI. It is written to be re-runnable (`if not exists`, `drop policy if exists`).
-3. **Load a campus.** For each campus file in `web/src/data/campuses/`:
-   ```bash
-   node web/scripts/campus-sql.mjs caldwell-university
-   ```
-   Paste the output into the SQL editor. It loads the campus and its places as live, and running it again updates instead of duplicating. Montclair State is an unreviewed draft, so review it before loading.
+3. **Load a campus.** Add the campus and its places from the files in `web/src/data/campuses/`. Montclair State is an unreviewed draft, so review it before loading.
 4. **Turn on guest sign-in if you want it:** Authentication, Sign In / Providers, Anonymous sign-ins.
 
 ## Checks to run (in the SQL editor, as two different test users)

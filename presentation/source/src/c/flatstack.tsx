@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 
 // top to bottom: [layer, what it is built with, what that gives us]
 const LAYERS: [string, string, string][] = [
-  ["Live", "Vercel · orbitcampus.org", "Code on GitHub; Actions and Vitest check every pull request and preview"],
-  ["Frontend", "Vite 6 · React 19 · TypeScript", "React Router 7, Framer Motion, Three.js, Leaflet map"],
-  ["Server code", "8 Supabase Edge Functions · Deno", "Only for secret keys: Resend email; Groq, Cerebras, OpenRouter AI"],
-  ["Rules", "Row-level security, in SQL", "Every row checked; each campus walled off from the others"],
-  ["Database", "Supabase · PostgreSQL", "Sign-in, file storage and live updates, no server of our own"],
+  ["Frontend", "React · TypeScript · Vite", "One responsive web application"],
+  ["UI and interaction", "Framer Motion · Three.js · Leaflet", "Animations, Omega, campus maps"],
+  ["Managed backend", "Supabase · PostgreSQL", "Database, auth, storage, realtime"],
+  ["Server-side integrations", "Edge Functions · Resend · Groq", "With fallback AI providers"],
+  ["Infrastructure", "Vercel · GitHub", "Hosting, collaboration and CI"],
 ];
 
 const CX = 520, HW = 270, HH = 92, DEPTH = 9;
@@ -36,7 +36,7 @@ export function FlatStack() {
       {/* drawn from the bottom up, so each plate sits on the one under it */}
       {LAYERS.map((_, k) => LAYERS.length - 1 - k).map((i) => {
         const [name, tools, note] = LAYERS[i];
-        const state = hot === i ? " hot" : name === "Rules" ? " main" : "";
+        const state = hot === i ? " hot" : name === "Managed backend" ? " main" : "";
         return (
           <g key={name} className={"fs-layer" + state} style={{ transform: `translateY(${at(i)}px)` }} onMouseEnter={() => setHot(i)} onMouseLeave={() => setHot(null)}>
             <path className="fs-edge" d={plate(DEPTH)} />
